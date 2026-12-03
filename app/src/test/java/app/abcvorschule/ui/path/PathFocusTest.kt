@@ -101,6 +101,25 @@ class PathFocusTest {
     }
 
     @Test
+    fun markerSkipsTheHopOverMoreThanThreeSigns() {
+        // Alle 34 fertig, Lektion 3 noch einmal gespielt: 31 Bögen in 1,5 s wären ein
+        // Rasen über den ganzen Pfad. Der Marker steht sofort auf dem Ziel.
+        assertEquals(33, PathFocus.markerStartIndex(fromIndex = 2, headIndex = 33))
+        assertEquals(5, PathFocus.markerStartIndex(fromIndex = 1, headIndex = 5))
+        // Genau drei Schilder sind noch ein Hüpfer.
+        assertEquals(2, PathFocus.markerStartIndex(fromIndex = 2, headIndex = 5))
+    }
+
+    @Test
+    fun hopsUpToThreeSignsInEitherDirection() {
+        assertTrue(PathFocus.hops(from = 2f, to = 3))
+        assertTrue(PathFocus.hops(from = 2f, to = 5))
+        assertTrue(PathFocus.hops(from = 5f, to = 2))
+        assertTrue(!PathFocus.hops(from = 2f, to = 6))
+        assertTrue(!PathFocus.hops(from = 1.5f, to = 5))
+    }
+
+    @Test
     fun markerStartsOnTheHeadWithoutAUsableFromLesson() {
         assertEquals(3, PathFocus.markerStartIndex(fromIndex = null, headIndex = 3))
         assertEquals(3, PathFocus.markerStartIndex(fromIndex = 3, headIndex = 3))

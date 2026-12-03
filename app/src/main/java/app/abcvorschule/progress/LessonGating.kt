@@ -101,16 +101,9 @@ object LessonGating {
                 !previousCompleted -> LessonState.Locked
                 else -> LessonState.Available
             }
-            if (lesson.status == LessonStatus.authored) {
-                // Eine autorierte Lektion ohne einen einzigen spielbaren Trainer
-                // (alle Kinds pausiert) reicht den Stand ihres Vorgängers durch,
-                // statt die Kette zu kappen: sie ist nicht zu schaffen, also darf
-                // sie auch nichts blockieren — sonst bliebe der ganze restliche
-                // Pfad für immer zu.
-                if (pack.tasksOf(lesson).isNotEmpty()) {
-                    previousCompleted = completed
-                }
-            }
+            // Geplante Lektionen reichen den Stand ihres Vorgängers durch. Eine autorierte
+            // Lektion hat immer Trainer (`ContentValidator`: beginnt mit letter_trace).
+            if (lesson.status == LessonStatus.authored) previousCompleted = completed
             lesson.id to state
         }
     }
@@ -134,15 +127,32 @@ object LessonGating {
     fun nextPlayable(pack: ContentPack, progress: LearnerProgress): Lesson? {
         val states = states(pack, progress)
         val lessons = pack.authoredLessons
-        val open = lessons.indices.filter { i ->
-            val state = states.getValue(lessons[i].id)
-            (state == LessonState.Available || state == LessonState.InProgress) &&
-                // Ohne spielbaren Trainer (alle pausiert) gibt es dort nichts zu tun.
-                pack.tasksOf(lessons[i]).isNotEmpty() &&
-                !isCompleted(pack, lessons[i], progress)
-        }
+        val open = openIndices(pack, progress, states)
         val finishedAt = lessons.indexOfFirst { it.id == progress.lastFinishedLessonId }
         val index = open.firstOrNull { finishedAt >= 0 && it > finishedAt } ?: open.firstOrNull()
         return index?.let(lessons::get) ?: lessons.lastOrNull { isPlayable(states.getValue(it.id)) }
+    }
+
+    /**
+     * Alles geschafft: keine autorierte Lektion ist mehr offen. [nextPlayable] fällt dann
+     * auf die letzte spielbare Lektion zurück, damit der Pfad weiß, wo er steht — eine
+     * Aufforderung ist das aber nicht mehr: Pfeil und Nebelring bleiben in diesem Fall
+     * aus, sonst bäten sie dauerhaft darum, die letzte Lektion noch einmal zu spielen.
+     */
+    fun allFinished(pack: ContentPack, progress: LearnerProgress): Boolean =
+        pack.authoredLessons.isNotEmpty() && openIndices(pack, progress, states(pack, progress)).isEmpty()
+
+    /** Indizes (in `authoredLessons`) der offenen Lektionen: erreicht, spielbar, nicht durchgespielt. */
+    private fun openIndices(
+        pack: ContentPack,
+        progress: LearnerProgress,
+        states: Map<String, LessonState>,
+    ): List<Int> {
+        val lessons = pack.authoredLessons
+        return lessons.indices.filter { i ->
+            val state = states.getValue(lessons[i].id)
+            (state == LessonState.Available || state == LessonState.InProgress) &&
+                !isCompleted(pack, lessons[i], progress)
+        }
     }
 }

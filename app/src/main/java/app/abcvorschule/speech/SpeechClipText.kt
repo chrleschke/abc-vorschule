@@ -29,10 +29,10 @@ object SpeechClipText {
      * gemeint ist, zeigt derselbe Pack: wo ein Silben-Atom existiert, hängt der
      * Baustein daran („se" in Rose spricht „seh").
      *
-     * Für die Schnipsel gibt es keinen Clip, sie laufen also über Android-TTS.
-     * Die richtige Silbe in fremder Stimme ist besser als der falsche Laut in
-     * der eigenen; die fehlenden Clips stehen in
-     * docs/residual-review-findings/.
+     * Nicht für jeden Schnipsel gibt es einen Clip („gel" ja, „Ster" und „Hä"
+     * nicht); die übrigen laufen über Android-TTS. Die richtige Silbe in fremder
+     * Stimme ist besser als der falsche Laut in der eigenen; die fehlenden Clips
+     * stehen in docs/residual-review-findings/.
      */
     fun forWordBlock(pack: ContentPack, atomId: String, display: String): String {
         val atom = pack.atoms[atomId] ?: return display

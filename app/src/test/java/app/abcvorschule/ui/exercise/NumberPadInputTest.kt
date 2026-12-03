@@ -110,12 +110,61 @@ class NumberPadInputTest {
         assertEquals(listOf(5, 5), NumberPadInput.KeyRows.map { it.size })
     }
 
-    /** Fünf Tasten passen auf ein 320-dp-Telefon, ohne unter den Kinder-Boden zu fallen. */
+    /** Breite, die dem Block auf einem Gerät bleibt: Bühnenpolster und Antwort-Insel gehen ab. */
+    private val availableOn360dpPhone = 320f
+    private val availableOn320dpPhone = 280f
+
+    /** Auf einem 360-dp-Telefon bleiben dem Block 320 dp: bequeme Tasten, bequemer Abstand. */
     @Test
-    fun fiveKeysFitANarrowPhoneAndStayTappable() {
-        val narrow = NumberPadInput.keySizeDp(320f)
-        assertTrue(narrow >= NumberPadInput.MinKeyDp)
-        assertTrue(5 * narrow + 4 * NumberPadInput.KeyGapDp <= 320f + 0.01f)
+    fun fiveKeysFitTheUsualPhoneAtTheComfortableSize() {
+        val key = NumberPadInput.keySizeDp(availableOn360dpPhone)
+        assertTrue(key >= NumberPadInput.MinKeyDp)
+        assertEquals(NumberPadInput.KeyGapDp, NumberPadInput.keyGapDp(availableOn360dpPhone), 0f)
+        assertTrue(5 * key + 4 * NumberPadInput.keyGapDp(availableOn360dpPhone) <= availableOn360dpPhone + 0.01f)
         assertEquals(NumberPadInput.MaxKeyDp, NumberPadInput.keySizeDp(900f), 0f)
+    }
+
+    /**
+     * Auf einem 320-dp-Telefon bleiben dem Block nur 280 dp. Mit dem harten 56-dp-Boden
+     * brauchten fünf Tasten 312 dp, und die fünfte jeder Reihe („5", „0") bekam 24 dp.
+     * Jetzt gibt der Boden nach, und alle fünf sind gleich breit.
+     */
+    @Test
+    fun fiveEqualKeysFitANarrowPhone() {
+        val key = NumberPadInput.keySizeDp(availableOn320dpPhone)
+        val gap = NumberPadInput.keyGapDp(availableOn320dpPhone)
+        assertEquals(52f, key, 0.01f)
+        assertTrue(5 * key + 4 * gap <= availableOn320dpPhone + 0.01f)
+    }
+
+    @Test
+    fun theKeyRowFitsEveryWidthAndNeverShrinksAsTheStageGrows() {
+        var previous = 0f
+        var w = 200f
+        while (w <= 900f) {
+            val key = NumberPadInput.keySizeDp(w)
+            assertTrue("$w: Reihe zu breit", 5 * key + 4 * NumberPadInput.keyGapDp(w) <= w + 0.01f)
+            assertTrue("$w: Taste $key < $previous", key >= previous - 0.01f)
+            previous = key
+            w += 1f
+        }
+    }
+
+    /** Löschen, Feld und Absenden passen bei jeder Systemschrift in die Reihe. */
+    @Test
+    fun theTopRowFitsAtEveryFontScaleBecauseTheFieldTextIsCapped() {
+        listOf(availableOn320dpPhone, availableOn360dpPhone).forEach { available ->
+            listOf(1f, 1.3f, 1.7f, 2f).forEach { scale ->
+                val sp = NumberPadInput.fieldTextSp(displayLargeSp, scale)
+                val row = NumberPadInput.topRowWidthDp(available, sp, scale)
+                assertTrue("$available dp bei $scale: Reihe $row", row <= available + 0.01f)
+                // Und die längste Antwort passt weiter ins Feld.
+                val digits = NumberPadInput.MaxDigits * sp * scale * NumberPadInput.DigitAspect
+                assertTrue(digits <= NumberPadInput.fieldWidthDp(sp, scale) - NumberPadInput.FieldPaddingDp + 0.01f)
+            }
+        }
+        // Bis zum Testgerät (1.3) bleibt die Schrift, wie sie war.
+        assertEquals(displayLargeSp, NumberPadInput.fieldTextSp(displayLargeSp, 1.3f), 0f)
+        assertEquals(displayLargeSp * 1.3f, NumberPadInput.fieldTextSp(displayLargeSp, 2f) * 2f, 0.01f)
     }
 }

@@ -29,9 +29,10 @@
       auf einem Motorola edge 60 pro im Dark Mode schwarz. Der Grund ist jetzt
       festgelegt, und zwar auf PaperCenter (#F8F9F8): denselben Ton, in dem der
       radiale Papiergrund der App startet und den auch android:windowBackground
-      oben trägt. Splash und erste App-Fläche sind damit hex-gleich, der Übergang
-      ist nicht wahrnehmbar. Weicht einer der drei Werte ab, blitzt beim Start
-      eine fremde Fläche auf.
+      oben trägt. Splash und Fenstergrund sind damit hex-gleich; weicht einer der
+      drei Werte ab, blitzt beim Start eine fremde Fläche auf. Die erste App-Fläche
+      ist der Pfad unter dem Abendhimmel (DuskSky*, Color.kt) — den Übergang
+      dorthin trägt die Ausblende des Splash in MainActivity (SPLASH_FADE_MILLIS).
 
       Das Icon ist bewusst das Launcher-Icon selbst und keine eigene Zeichnung:
       es zeigt genau das Symbol, das eben angetippt wurde, und läuft beim

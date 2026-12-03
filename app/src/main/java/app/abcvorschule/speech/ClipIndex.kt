@@ -64,8 +64,9 @@ class ClipIndex private constructor(
         }
 
         /**
-         * Lowercase → canonical key, but only when the fold is unambiguous.
-         * Preserves intentional pairs such as `H`/`h` and `Sp`/`sp` in the index.
+         * Lowercase → canonical key, but only when the fold is unambiguous: keys that
+         * differ only in case are left out, so such a pair would stay distinct. The
+         * current index holds none (the former `H`/`h` and `Sp`/`sp` pairs are gone).
          */
         private fun buildCaseInsensitive(clips: Map<String, ClipEntry>): Map<String, String> {
             val folded = mutableMapOf<String, String>()

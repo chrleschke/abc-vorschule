@@ -84,8 +84,11 @@ braucht, hängt also am Test:
 | `WordBuildMorphShotTest` | `filesDir/wordbuildmorphshots` | `run-as` (A) |
 | `SoundFeederShotTest` | `filesDir/feedershots` | `run-as` (A) |
 | `TraceRewardBoundsTest` | `filesDir/rewardshots` | `run-as` (A) |
+| `NightWorldShotTest` | `filesDir/worldshots` | `run-as` (A) |
+| `WordDetectiveShotTest` | `filesDir/detectiveshots` | `run-as` (A) |
+| `PathAdvanceShotTest` | `filesDir/pathshots` | `run-as` (A) |
 | `SymbolHuntMorphShotTest` | `additionalTestOutputDir/huntmorphshots` | Gradle (B) |
-| `SymbolHuntBatteryShotTest` | `additionalTestOutputDir/huntbatteryshots` | Gradle (B) |
+| `MathBoardShotTest` | `additionalTestOutputDir/mathboardshots` | Gradle (B) |
 
 **Weg A — `filesDir` + `run-as`.** `filesDir` statt `externalCacheDir`, weil das auf
 einem frischen Emulator null ist. Gradle deinstalliert die APK nach dem Lauf, also
@@ -104,7 +107,7 @@ for f in $(adb shell run-as app.silbo.abcvorschule ls files/pegshots | tr -d '\r
 ```
 
 `run-as` funktioniert nur auf debuggable Builds und **nicht auf einem nicht gerooteten
-Gerät** — dort ist es gesperrt. Deshalb Weg B für die Jagd-Shots.
+Gerät** — dort ist es gesperrt. Deshalb Weg B für die Jagd- und Rechen-Shots.
 
 **Weg B — `additionalTestOutputDir`, von Gradle abgeholt.** Diese Tests lesen den
 Ordner aus den Instrumentation-Argumenten; AGP setzt ihn selbst und zieht die Dateien
@@ -112,11 +115,11 @@ nach dem Lauf herunter. Kein `run-as`, kein manuelles Installieren:
 
 ```bash
 ANDROID_SERIAL=emulator-5554 ./gradlew :app:connectedDebugAndroidTest \
-  -Pandroid.testInstrumentationRunnerArguments.class=app.abcvorschule.ui.exercise.SymbolHuntBatteryShotTest
+  -Pandroid.testInstrumentationRunnerArguments.class=app.abcvorschule.ui.exercise.SymbolHuntMorphShotTest
 ```
 
 Die PNGs liegen danach lokal unter
-`app/build/outputs/connected_android_test_additional_output/…/huntbatteryshots/` — AGP legt
+`app/build/outputs/connected_android_test_additional_output/…/huntmorphshots/` — AGP legt
 darunter noch je einen Ordner pro Variante und Gerät an.
 Kommt der Lauf ohne das AGP-Argument (etwa per `adb shell am instrument`), fallen beide
 Tests auf `getExternalFilesDir(null)` zurück — den sieht die adb-Shell wegen Scoped
@@ -224,7 +227,7 @@ Quellen liegen nicht im Repo:
   `silbo_emoji.ttf` (Quell-URLs und Aufruf im Skriptkopf, braucht `fonttools`). Neu
   bauen, sobald ein neues Emoji in den Content kommt — `EmojiFontCoverageTest` meldet es.
   Lizenztexte (SIL OFL) liegen unter `assets/licenses/`.
-- `tools/sfx/generate_sfx.py` erzeugt die elf Geräusche unter `assets/sfx/` (nur
+- `tools/sfx/generate_sfx.py` erzeugt die zwölf Geräusche unter `assets/sfx/` (nur
   Python-Standardbibliothek plus `ffmpeg` mit libopus).
 - `tools/glyph_curves.py` erzeugt die **runden** Nachzeichen-Pfade in `atoms.json`
   (O, C, G, S, J, U, B, P, R, D, ß und ihre Mehrzeichen-Formen) aus Ellipsen und
@@ -251,11 +254,13 @@ Quellen liegen nicht im Repo:
    (die gezogene Kachel liegt sichtbar über den Zielfeldern, nie darunter) und eine per Tippen
    (Tap-Alternative: Kachel antippen, dann Zielfeld antippen).
 5. Bei jeder richtigen Antwort: Antwort wird vorgesprochen → Stern oben → dann nächste Runde.
-6. Eine Rechenaufgabe zweimal falsch beantworten → gesprochener Hinweis, danach **Auflösen** nutzen:
-   keine Punkte, Session läuft weiter.
+6. Eine Rechenaufgabe falsch beantworten → nur ein weicher Klang und ein Stups, keine Sprache,
+   kein Rot; schnelles Trommeln auf dieselbe Kachel gibt höchstens einen Klang je 300 ms. Türme
+   antippen → die Blöcke springen (das ist die Hilfe, ein „Auflösen" gibt es beim Rechnen nicht),
+   ein Tipp auf einen Turm sagt seine Zahl.
 7. Langer Druck auf ⋯ → Hilfestufe **Ohne Hilfe** erzwingen → nächste Rechenrunde zeigt den
    Kinder-Ziffernblock (zwei Fünferreihen, Löschen, Absenden; getippte Zahl wird vorgesprochen);
-   **Mit Hilfe** → drei visuelle Antworten.
+   **Mit Hilfe** → überall drei Zahlkacheln (nur die Zahl, keine Bilder).
 8. Mitten in der Lektion App killen und neu öffnen → dieselbe Lektion, dieselbe Runde.
 9. Lektion beenden → Belohnungszusammenfassung → Weiter → zurück auf dem Pfad, Lektion 1
    als gemeistert markiert, Lektion 2 freigeschaltet. Der Marker hüpft dabei von Schild 1 zu
@@ -268,5 +273,5 @@ Quellen liegen nicht im Repo:
 ## Product notes
 
 - Keine Werbung, keine Netz-Permission für die Kernpraxis.
-- Eltern-Hilfestufe: Auto / Mit Hilfe / Ohne Hilfe hinter Long-Press-Gate; in Debug-Builds zusätzlich „TTS Debug“ im Eltern-Sheet.
+- Eltern-Hilfestufe: Auto / Mit Hilfe / Ohne Hilfe hinter Long-Press-Gate.
 

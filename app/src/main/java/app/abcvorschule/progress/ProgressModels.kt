@@ -33,6 +33,11 @@ data class SessionSnapshot(
     val trainerIndex: Int = 0,
     /** Index into the current trainer's rounds. */
     val roundIndex: Int = 0,
+    /**
+     * Wird seit Dezember 2026 nicht mehr geschrieben oder gelesen (der Sitzungs-Zähler
+     * dahinter wurde nie angezeigt). Das Feld bleibt, damit gespeicherte Stände und das
+     * Serialisierungsformat unverändert lesbar sind.
+     */
     val pointsEarned: Int = 0,
     val packId: String = "",
     /**

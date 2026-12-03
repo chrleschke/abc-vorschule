@@ -77,29 +77,50 @@ object WordBuildTray {
     /** Preschoolers must be able to scan the whole tray at a glance. */
     const val MaxTrayTiles = 5
 
-    fun tiles(round: WordBuildRound, placedDisplays: List<String>, seed: Int): List<WordBlock> =
-        slottedTiles(round, placedDisplays, seed).map { it.value }
+    /**
+     * Der Tray nach Displays: jedes gesetzte Display nimmt das **erste** passende
+     * Vorkommen heraus. Nur für Aufrufer, denen egal ist, *welche* von zwei gleichen
+     * Kacheln fehlt (Tests auf die Menge) — der Trainer führt die Plätze selbst und
+     * nimmt [slottedTiles].
+     */
+    fun tiles(round: WordBuildRound, placedDisplays: List<String>, seed: Int): List<WordBlock> {
+        val arranged = arranged(round, seed)
+        val placedSlots = mutableSetOf<Int>()
+        placedDisplays.forEach { display ->
+            arranged.withIndex()
+                .firstOrNull { (slot, block) -> slot !in placedSlots && block.display == display }
+                ?.let { placedSlots += it.index }
+        }
+        return slottedTiles(round, placedSlots, seed).map { it.value }
+    }
 
     /**
-     * Wie [tiles], aber jede Kachel mit ihrem Platz im **vollen** Tray. Der Platz ist
+     * Jede verbliebene Kachel mit ihrem Platz im **vollen** Tray. Der Platz ist
      * ihre feste Identität: rückt nach einem Treffer die Nachbarkachel nach, darf sie
      * weder Schlüssel noch Animationszustand (Lift, Rückflug) der eingesetzten erben —
      * bei „Hallo" flog sonst das zweite l sichtbar aus dem Rahmen zurück in den Tray.
+     *
+     * Entfernt wird nach [placedSlots], nicht nach Display: bei zwei gleichen Kacheln
+     * („Hallo", „Spinne", „Qualle") verschwand sonst immer die vordere, auch wenn das
+     * Kind die hintere gezogen hatte — der Rahmen füllte sich, aber die gezogene
+     * Kachel flog in den Tray zurück und las sich wie eine Ablehnung.
      */
-    fun slottedTiles(round: WordBuildRound, placedDisplays: List<String>, seed: Int): List<IndexedValue<WordBlock>> {
-        val capped = (round.blocks + round.distractors).take(MaxTrayTiles)
-        val arranged = TrayOrder.arrange(capped, seed) { it.display }
-        val remaining = arranged.withIndex().toMutableList()
-        placedDisplays.forEach { display ->
-            val hit = remaining.indexOfFirst { it.value.display == display }
-            if (hit >= 0) remaining.removeAt(hit)
-        }
+    fun slottedTiles(round: WordBuildRound, placedSlots: Set<Int>, seed: Int): List<IndexedValue<WordBlock>> {
+        val remaining = arranged(round, seed).withIndex().filterNot { it.index in placedSlots }
         return if (remaining.none { (_, block) -> round.blocks.any { it.display == block.display } }) {
             emptyList()
         } else {
             remaining
         }
     }
+
+    /** Der volle Tray in Anzeige-Reihenfolge; der Index ist der feste Platz der Kachel. */
+    private fun arranged(round: WordBuildRound, seed: Int): List<WordBlock> =
+        TrayOrder.arrange((round.blocks + round.distractors).take(MaxTrayTiles), seed) { it.display }
+
+    /** Zeichen des längsten Bausteins, der im Tray liegen kann — für die Kachelschrift. */
+    fun longestDisplayChars(round: WordBuildRound): Int =
+        (round.blocks + round.distractors).take(MaxTrayTiles).maxOfOrNull { it.display.length } ?: 1
 
     fun frameKey(index: Int): String = "frame-$index"
 
@@ -139,6 +160,9 @@ fun WordBuildTrainer(
     val roundKey = "$roundIndex-${round.targetAtomId}-${round.blocks.size}"
     val field = rememberDragFieldState(roundKey)
     val placed = remember(roundKey) { mutableStateMapOf<Int, String>() }
+    // Rahmen → Platz der eingesetzten Kachel im vollen Tray: genau die gezogene
+    // Kachel verlässt den Tray, nicht die erste mit gleichem Display.
+    val placedSlots = remember(roundKey) { mutableStateMapOf<Int, Int>() }
     var misses by remember(roundKey) { mutableIntStateOf(0) }
     var resolved by remember(roundKey) { mutableStateOf(false) }
     var completed by remember(roundKey) { mutableStateOf(false) }
@@ -146,7 +170,7 @@ fun WordBuildTrainer(
     val scoredIds = remember(roundKey) {
         (round.blocks.map { it.atomId } + round.targetAtomId).distinct()
     }
-    val tiles = WordBuildTray.slottedTiles(round, placed.values.toList(), seed = round.targetAtomId.hashCode())
+    val tiles = WordBuildTray.slottedTiles(round, placedSlots.values.toSet(), seed = round.targetAtomId.hashCode())
     val haptics = LocalAbcHaptics.current
     // Der letzte Baustein spricht erst zu Ende, dann kommt der Erfolg. Das läuft
     // in einem LaunchedEffect mit roundKey statt in scope.launch: ein Chevron-Tap
@@ -171,12 +195,13 @@ fun WordBuildTrainer(
     val wordRowReserve = remember(roundKey) { mutableIntStateOf(0) }
     val trayReserve = remember(roundKey) { mutableIntStateOf(0) }
 
-    fun place(index: Int, block: WordBlock) {
+    fun place(index: Int, slot: Int, block: WordBlock) {
         if (resolved || placed[index] != null) return
         field.select(null)
         if (OrderedPlacement.isCorrectPlacement(index, block.display, solution)) {
             val placedBefore = placed.toMap()
             placed[index] = block.display
+            placedSlots[index] = slot
             haptics.tick()
             val blockSpeech = SpeechClipText.forWordBlock(pack, block.atomId, block.display)
             when (
@@ -223,16 +248,13 @@ fun WordBuildTrainer(
             )
             BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
                 val fontScale = LocalDensity.current.fontScale
-                val longest = solution.maxOfOrNull { it.length } ?: 1
-                val shareWidth = WordFrameSizing.frameWidthDp(maxWidth.value, solution.size)
-                val gap = WordFrameSizing.gapDp(maxWidth.value, solution.size)
-                // Mit fontScale, sonst wächst der gerenderte Glyph aus dem festen
-                // Rahmen (live: „Mam" statt „Mama" bei font_scale 1.3); gewinnt
-                // trotzdem der MinGlyphSp-Floor, weitet fittedFrameWidthDp den
-                // Rahmen, statt dass maxLines = 1 den Text clippt.
-                val glyphSp = WordFrameSizing.glyphSp(shareWidth, longest, fontScale)
-                val frameWidth =
-                    WordFrameSizing.fittedFrameWidthDp(shareWidth, glyphSp, longest, fontScale)
+                // Breite je Baustein, die Reihe passt immer auf die Bühne — Regeln
+                // und Reißleine stehen in WordFrameSizing.solve. Mit fontScale, sonst
+                // wächst der gerenderte Glyph aus dem festen Rahmen (live: „Mam"
+                // statt „Mama" bei font_scale 1.3).
+                val row = WordFrameSizing.solve(maxWidth.value, solution)
+                val gap = row.gapDp
+                val glyphSp = WordFrameSizing.glyphSp(row.glyphDp, fontScale)
                 // Der Kasten hält die Höhe der Rahmenreihe, damit das fertige
                 // Wort danach genau dort steht, wo die Rahmen standen, statt den
                 // ganzen Block hochzuziehen.
@@ -288,12 +310,18 @@ fun WordBuildTrainer(
                                         // Satz-Architekten).
                                         morphOnFill = !resolved,
                                         onTap = {
+                                            // Nicht während eines laufenden Drags:
+                                            // startDrag wählt die gezogene Kachel aus,
+                                            // und ein zweiter Finger auf einem Rahmen
+                                            // setzte sie sonst, während der erste sie
+                                            // noch hält.
                                             val selected = field.selectedKey
+                                                .takeIf { field.draggingKey == null }
                                             tiles
                                                 .firstOrNull { (i, block) ->
                                                     WordBuildTray.tileKey(i, block) == selected
                                                 }
-                                                ?.let { (_, block) -> place(index, block) }
+                                                ?.let { (slot, block) -> place(index, slot, block) }
                                             if (filled != null) {
                                                 onSpeak(
                                                     SpeechClipText.forWordBlock(
@@ -306,7 +334,10 @@ fun WordBuildTrainer(
                                         },
                                         registerWith = field,
                                         index = index,
-                                        frameWidthDp = frameWidth,
+                                        frameWidthDp = row.frameWidthsDp.getOrElse(index) {
+                                            WordFrameSizing.MinFrameDp
+                                        },
+                                        frameHeightDp = row.frameHeightDp,
                                         glyphSp = glyphSp,
                                         enabled = !interactionLocked,
                                         opacity = interactionOpacity,
@@ -319,6 +350,15 @@ fun WordBuildTrainer(
             }
         },
         answers = {
+            // Nur für die Breite: die Kachelschrift wird auf den längsten Baustein
+            // gedeckelt, damit keine einzelne Kachel breiter wird als der Tray
+            // (WordFrameSizing.trayGlyphSp).
+            BoxWithConstraints(contentAlignment = Alignment.Center) {
+            val trayGlyphSp = WordFrameSizing.trayGlyphSp(
+                maxWidth.value,
+                WordBuildTray.longestDisplayChars(round),
+                LocalDensity.current.fontScale,
+            )
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(14.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -338,7 +378,7 @@ fun WordBuildTrainer(
                                 onSpeak(SpeechClipText.forWordBlock(pack, block.atomId, block.display))
                             },
                             onDropped = { zoneKey ->
-                                WordBuildTray.frameIndex(zoneKey ?: "")?.let { place(it, block) }
+                                WordBuildTray.frameIndex(zoneKey ?: "")?.let { place(it, index, block) }
                             },
                             modifier = Modifier
                                 .defaultMinSize(
@@ -357,12 +397,13 @@ fun WordBuildTrainer(
                                     brush = if (field.selectedKey == key) SolidColor(SkyBlue) else MapleBlock,
                                     shape = RoundedCornerShape(22.dp),
                                 )
-                                .padding(horizontal = 18.dp, vertical = 12.dp)
+                                .padding(horizontal = WordFrameSizing.TrayTilePaddingDp.dp, vertical = 12.dp)
                                 .testTag("block_${block.display}"),
                         ) {
                             Text(
                                 text = block.display,
-                                fontSize = AbcDimens.syllableSp,
+                                fontSize = trayGlyphSp.sp,
+                                maxLines = 1,
                                 // Cream on SkyBlue ~3.88:1 (large glyph; Herleitung wie
                                 // SymbolHuntTrainer's TilePalette, see Color.kt);
                                 // WarmInk on CreamElevated ~8.9:1.
@@ -371,6 +412,7 @@ fun WordBuildTrainer(
                         }
                     }
                 }
+            }
             }
             // „Zeig mir" verschwindet, sobald die Lösung steht — nicht erst, wenn
             // `completed` nach dem Vorsprechen des fertigen Wortes gesetzt wird.
@@ -433,6 +475,7 @@ private fun Frame(
     registerWith: DragFieldState,
     index: Int,
     frameWidthDp: Float,
+    frameHeightDp: Float,
     glyphSp: Float,
     enabled: Boolean = true,
     opacity: Float = 1f,
@@ -462,7 +505,7 @@ private fun Frame(
         enabled = enabled,
         modifier = Modifier
             .width(frameWidthDp.dp)
-            .defaultMinSize(minHeight = frameWidthDp.dp)
+            .defaultMinSize(minHeight = frameHeightDp.dp)
             .graphicsLayer {
                 scaleX = SlotFillMorph.scaleX(settle.value)
                 scaleY = SlotFillMorph.scaleY(settle.value)

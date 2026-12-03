@@ -22,6 +22,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -44,6 +45,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.abcvorschule.content.ContentPack
 import app.abcvorschule.content.FeederSide
+import app.abcvorschule.content.SoundFeederCard
 import app.abcvorschule.content.SoundFeederRound
 import app.abcvorschule.content.SoundFeederSpeech
 import app.abcvorschule.content.SymbolInWordDerivation
@@ -75,6 +77,17 @@ private const val ZoneRight = "feeder_right"
 private const val CardKey = "feeder_card"
 
 private enum class FeederPhase { Intro, Playing, Busy, Done }
+
+/**
+ * Ein gewerteter Drop, dessen Nachspiel noch aussteht. Bewusst keine data class: zwei
+ * Fehlgriffe mit derselben Karte sind zwei Ereignisse und müssen den Effekt, der auf
+ * diesen Wert gekeyt ist, beide Male starten.
+ */
+private class PendingDrop(
+    val card: SoundFeederCard,
+    val outcome: SoundFeederDropOutcome,
+    val after: SoundFeederState,
+)
 
 /**
  * Untergrenze für die Skalierung der Bildkarte, solange sie noch nicht aufgeploppt ist.
@@ -159,7 +172,6 @@ fun SoundFeederTrainer(
     // ausgerechnet das, was ein Erwachsener dann vorlesen muss (PRODUCT_PRINCIPLES §7).
     val showWord = !ttsAvailable
     val cardHeight = SoundFeederSizing.cardHeightDp(fontScale, showWord)
-    val cardSizePx = with(density) { cardSize.dp.toPx() }
     // Pro Karte ein frisches Animatable bei 0: die nächste Karte ist unsichtbar, bis
     // presentCard() sie aufploppt — die gefressene verschwindet damit im selben
     // Frame, in dem der Zustand weiterrückt, ohne eigene Ausblend-Animation.
@@ -235,6 +247,8 @@ fun SoundFeederTrainer(
     // darüber — zwei Stimmen gleichzeitig, ausgerechnet für das Kind, das gerade
     // zweimal danebenlag.
 
+    var pendingDrop by remember(roundKey) { mutableStateOf<PendingDrop?>(null) }
+
     fun handleDrop(zoneKey: String?) {
         if (!currentEnabled.value) return
         val side = when (zoneKey) {
@@ -247,78 +261,96 @@ fun SoundFeederTrainer(
         if (result.outcome == SoundFeederDropOutcome.Ignored) return
         phase = FeederPhase.Busy
         state = result.state
-        scope.launch {
-            when (result.outcome) {
-                SoundFeederDropOutcome.Eaten, SoundFeederDropOutcome.RoundComplete -> {
-                    haptics.tick()
-                    // Die Karte ist mit dem Zustandswechsel schon weg (siehe cardPop);
-                    // der Fresser kaut und spricht Laut + Wort.
-                    val chewing = launch { animatorFor(card.side).chew() }
-                    if (ttsAvailable) onSpeakParts(SoundFeederSpeech.eatParts(round, card, pack))
-                    chewing.join()
-                    if (result.outcome == SoundFeederDropOutcome.RoundComplete) {
-                        phase = FeederPhase.Done
-                        haptics.celebrate()
-                        // Beide werden gleichzeitig satt (design doc §6) — nacheinander
-                        // sähe aus, als hätte einer mehr gefressen.
-                        val filling = listOf(
-                            launch { leftAnimator.fill() },
-                            launch { rightAnimator.fill() },
-                        )
-                        if (ttsAvailable) onSpeakParts(SoundFeederSpeech.finishParts(round, pack))
-                        filling.joinAll()
-                        delay(HuntCelebration.HoldMs)
-                        onResult(true, false, scoredIds)
-                    } else {
-                        presentCard()
-                        phase = FeederPhase.Playing
-                    }
-                }
-                SoundFeederDropOutcome.Miss, SoundFeederDropOutcome.MissAlreadyReported -> {
-                    haptics.nudge()
-                    if (result.outcome == SoundFeederDropOutcome.Miss) onResult(false, false, scoredIds)
-                    // `drop` trägt die falsche Seite in den Zustand ein; der Fallback ist
-                    // unerreichbar (ohne Seite gäbe es kein Miss) und steht nur, weil das
-                    // Feld nullable ist.
-                    val wrong = result.state.wrongSide ?: FeederSide.left
-                    val spitting = launch { animatorFor(wrong).spit() }
-                    launch {
-                        cardBounce.snapTo(1f)
-                        cardBounce.animateTo(0f, AbcMotion.Wobble.spec())
-                    }
-                    if (ttsAvailable) {
-                        onSpeakParts(SoundFeederSpeech.missParts(round, card, wrong, pack))
-                        // Erst danach summt der richtige Fresser seinen Laut — nacheinander
-                        // auf demselben Kanal, nie übereinander (design doc §6/§7).
-                        if (result.state.hintActive) {
-                            onSpeakParts(listOf(SoundFeederSpeech.soundPart(round, card.side, pack)))
-                        }
-                    }
-                    spitting.join()
+        pendingDrop = PendingDrop(card, result.outcome, result.state)
+    }
+
+    // Was auf einen Drop folgt — Kauen, Sprechen, Pause, dann onResult — läuft auf die
+    // Runde gekeyt statt in scope.launch (wie im Wort-Bauer): ein Chevron-Tipp mitten
+    // im Kauen wechselt die Runde, und eine scope-Coroutine überlebte das. Ihr
+    // verspätetes onResult(true) würde der NEUEN Runde gutgeschrieben. Überlappen kann
+    // hier nichts: bis die Sequenz durch ist, hält `Busy` jeden weiteren Drop ab.
+    LaunchedEffect(roundKey, pendingDrop) {
+        val drop = pendingDrop ?: return@LaunchedEffect
+        val card = drop.card
+        when (drop.outcome) {
+            SoundFeederDropOutcome.Eaten, SoundFeederDropOutcome.RoundComplete -> {
+                haptics.tick()
+                // Die Karte ist mit dem Zustandswechsel schon weg (siehe cardPop);
+                // der Fresser kaut und spricht Laut + Wort.
+                val chewing = launch { animatorFor(card.side).chew() }
+                if (ttsAvailable) onSpeakParts(SoundFeederSpeech.eatParts(round, card, pack))
+                chewing.join()
+                if (drop.outcome == SoundFeederDropOutcome.RoundComplete) {
+                    phase = FeederPhase.Done
+                    haptics.celebrate()
+                    // Beide werden gleichzeitig satt (design doc §6) — nacheinander
+                    // sähe aus, als hätte einer mehr gefressen.
+                    val filling = listOf(
+                        launch { leftAnimator.fill() },
+                        launch { rightAnimator.fill() },
+                    )
+                    if (ttsAvailable) onSpeakParts(SoundFeederSpeech.finishParts(round, pack))
+                    filling.joinAll()
+                    delay(HuntCelebration.HoldMs)
+                    onResult(true, false, scoredIds)
+                } else {
+                    presentCard()
                     phase = FeederPhase.Playing
                 }
-                // `Ignored` ist oben schon herausgesprungen; der Zweig steht nur, weil
-                // Kotlin das `when` über die Enum-Klasse vollständig sehen will.
-                SoundFeederDropOutcome.Ignored -> Unit
             }
+            SoundFeederDropOutcome.Miss, SoundFeederDropOutcome.MissAlreadyReported -> {
+                haptics.nudge()
+                if (drop.outcome == SoundFeederDropOutcome.Miss) onResult(false, false, scoredIds)
+                // `SoundFeederProgress.drop` trägt die falsche Seite in den Zustand ein; der Fallback ist
+                // unerreichbar (ohne Seite gäbe es kein Miss) und steht nur, weil das
+                // Feld nullable ist.
+                val wrong = drop.after.wrongSide ?: FeederSide.left
+                val spitting = launch { animatorFor(wrong).spit() }
+                launch {
+                    cardBounce.snapTo(1f)
+                    cardBounce.animateTo(0f, AbcMotion.Wobble.spec())
+                }
+                if (ttsAvailable) {
+                    onSpeakParts(SoundFeederSpeech.missParts(round, card, wrong, pack))
+                    // Erst danach summt der richtige Fresser seinen Laut — nacheinander
+                    // auf demselben Kanal, nie übereinander (design doc §6/§7).
+                    if (drop.after.hintActive) {
+                        onSpeakParts(listOf(SoundFeederSpeech.soundPart(round, card.side, pack)))
+                    }
+                }
+                spitting.join()
+                phase = FeederPhase.Playing
+            }
+            // `Ignored` ist in handleDrop schon herausgesprungen; der Zweig steht nur, weil
+            // Kotlin das `when` über die Enum-Klasse vollständig sehen will.
+            SoundFeederDropOutcome.Ignored -> Unit
         }
     }
 
     // Maul folgt dem Finger: die Karte liegt über einer Zone → dieser Fresser öffnet.
-    val hoverSide = dragState.draggingKey?.let { key ->
-        // DragFieldState kennt die Zonen nur intern; die Nähe wird über den Drag-Offset
-        // gegen die Kartenposition geschätzt: links der Mitte → links, sonst rechts,
-        // sobald die Karte nach unten in den Antwortblock gezogen wurde.
-        if (key != CardKey) null else dragState.dragOffset.takeIf { it.y > cardSizePx }?.let { o ->
-            if (o.x < 0f) FeederSide.left else FeederSide.right
+    // Die Zone kommt aus derselben Rechnung wie der Drop (DragFieldState.hoverZone) —
+    // früher wurde sie aus dem Drag-Versatz gegen die Ruhelage geschätzt, und weil die
+    // Karte nicht mittig liegt, öffnete beim geraden Zug nach unten der falsche. Der
+    // Wert wechselt nur beim Betreten und Verlassen einer Zone: der Trainer
+    // rekomponiert nicht mehr bei jedem Drag-Frame.
+    val hoverSide by remember(dragState) {
+        derivedStateOf {
+            when (dragState.hoverZone) {
+                ZoneLeft -> FeederSide.left
+                ZoneRight -> FeederSide.right
+                else -> null
+            }
         }
     }
     // Nur während des Spielens: Kauen, Spucken und Sattwerden animieren dasselbe Maul,
     // und das Zurücksetzen nach dem Loslassen liefe genau in ihre Sequenz hinein
     // (Animatable bricht die laufende Animation ab). Beim Rückweg nach Playing steht
     // hoverSide auf null, das Maul geht also zuverlässig wieder in Ruhe.
+    // Die Vorstellung (Intro) wackelt nur und fasst das Maul nicht an: tippt ein zweiter
+    // Finger mitten im Zug den Lautsprecher, wird die Karte gesperrt und fliegt heim —
+    // dann muss das Maul gleich zugehen, nicht erst nach der ganzen Ansage.
     LaunchedEffect(hoverSide, phase) {
-        if (phase != FeederPhase.Playing) return@LaunchedEffect
+        if (phase != FeederPhase.Playing && phase != FeederPhase.Intro) return@LaunchedEffect
         leftAnimator.hover(hoverSide == FeederSide.left)
         rightAnimator.hover(hoverSide == FeederSide.right)
     }

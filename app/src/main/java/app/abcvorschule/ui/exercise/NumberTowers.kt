@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -151,8 +152,13 @@ fun NumberTowers(
     onSpeakNumber: (Int) -> Unit,
     height: Dp,
     modifier: Modifier = Modifier,
+    /**
+     * Identität der Runde. Ohne sie hinge der Zustand nur an der Aufgabe, und zwei
+     * gleiche Aufgaben hintereinander stünden in der zweiten Runde sofort verschmolzen da.
+     */
+    roundKey: String? = null,
 ) {
-    val key = "$left-$operation-$right"
+    val key = "$roundKey|$left-$operation-$right"
     val intro = remember(key) { Animatable(0f) }
     val jump = remember(key) { Animatable(-1f) }
     val merge = remember(key) { Animatable(-1f) }
@@ -162,14 +168,30 @@ fun NumberTowers(
     val scope = rememberCoroutineScope()
     val measurer = rememberTextMeasurer()
     val speak = rememberUpdatedState(onSpeakNumber)
-    val digitStyle = MaterialTheme.typography.headlineMedium.copy(fontFamily = SilboUi, fontWeight = FontWeight.Bold)
-    val jumpTotal = TowerTiming.jumpTotal(operation, right)
+    // Die Zahlen auf der Platte wachsen mit der Systemschrift nur bis zum Deckel — die
+    // Platte ist eine feste Fläche (MathBoardSizing.cappedSp).
+    val fontScale = LocalDensity.current.fontScale
+    val digitStyle = MaterialTheme.typography.headlineMedium.let { base ->
+        val sp = MathBoardSizing.cappedSp(base.fontSize.value, fontScale)
+        base.copy(
+            fontFamily = SilboUi,
+            fontWeight = FontWeight.Bold,
+            fontSize = sp.sp,
+            lineHeight = (base.lineHeight.value * sp / base.fontSize.value).sp,
+        )
+    }
+    // Der Takt des Sprungs: Abstand zweier Blöcke auf der Sprung-Uhr. Auf Tipp der
+    // gemächliche Takt; antwortet das Kind ohne Tipp, der gestauchte (TowerTiming.solvedStep).
+    val step = remember(key) { mutableFloatStateOf(TowerTiming.step(operation)) }
+    // Als Funktion, nicht als Wert: pointerInput startet bei einem Taktwechsel nicht neu.
+    fun jumpTotal(): Float = TowerTiming.jumpTotal(operation, right, step.floatValue)
 
     fun startJump() {
         if (operation == MathOperation.Multiply || jump.value >= 0f) return
         scope.launch {
+            val total = jumpTotal()
             jump.snapTo(0f)
-            jump.animateTo(jumpTotal, tween((jumpTotal * 1000).toInt(), easing = LinearEasing))
+            jump.animateTo(total, tween((total * 1000).toInt(), easing = LinearEasing))
         }
     }
 
@@ -190,10 +212,20 @@ fun NumberTowers(
     LaunchedEffect(key, solved, revealed) {
         if (!solved && !revealed) return@LaunchedEffect
         if (operation != MathOperation.Multiply && jump.value < 0f) {
+            // Gelöst ohne vorherigen Tipp: die Erfolgszeremonie wartet nicht auf die Türme.
+            // Die Blöcke springen darum überlappend, jeder in seinem normalen Bogen, und
+            // der ganze Sprung bleibt unter TowerTiming.SolvedJumpCapS. Auflösen (revealed)
+            // behält den gemächlichen Takt.
+            if (solved) step.floatValue = TowerTiming.solvedStep(operation, right)
+            val total = jumpTotal()
             jump.snapTo(0f)
-            jump.animateTo(jumpTotal, tween((jumpTotal * 1000).toInt(), easing = LinearEasing))
-        } else if (operation != MathOperation.Multiply && jump.value < jumpTotal) {
-            jump.animateTo(jumpTotal, tween(((jumpTotal - jump.value) * 1000).toInt().coerceAtLeast(1), easing = LinearEasing))
+            jump.animateTo(total, tween((total * 1000).toInt(), easing = LinearEasing))
+        } else if (operation != MathOperation.Multiply && jump.value < jumpTotal()) {
+            // Mitten im Sprung gelöst: der Takt bleibt (sonst sprängen Blöcke in der Luft
+            // um), aber die Uhr läuft für den Rest schneller, wenn er sonst zu lang wäre.
+            val total = jumpTotal()
+            val restS = TowerTiming.restOfJumpS(total - jump.value, capped = solved)
+            jump.animateTo(total, tween((restS * 1000).toInt().coerceAtLeast(1), easing = LinearEasing))
         }
         if (!solved) return@LaunchedEffect
         merge.snapTo(0f)
@@ -235,19 +267,18 @@ fun NumberTowers(
                 if (!enabled) return@pointerInput
                 detectTapGestures { tap ->
                     val lay = layoutFor(Size(size.width.toFloat(), size.height.toFloat()))
-                    val onLeft = tap.x in lay.leftX - 8f..lay.leftX + lay.leftWidth + 8f
-                    val onRight = lay.rightWidth > 0f && tap.x in lay.rightX - 8f..lay.rightX + lay.rightWidth + 8f
                     val mergedDone = merge.value >= 0f
-                    val jumped = jump.value >= jumpTotal
-                    when {
-                        onLeft -> {
+                    val jumped = jump.value >= jumpTotal()
+                    when (lay.hit(tap.x, jumped)) {
+                        TowerHit.Left -> {
                             scope.launch { hop(hopLeft) }
                             speak.value(TowerTiming.leftNumber(operation, left, right, jumped, mergedDone))
                         }
-                        onRight && !(operation == MathOperation.Add && jumped) -> {
+                        TowerHit.Right -> {
                             scope.launch { hop(hopRight) }
                             speak.value(right)
                         }
+                        TowerHit.None -> Unit
                     }
                     startJump()
                 }
@@ -293,7 +324,7 @@ fun NumberTowers(
             }
             var moved = 0
             for (k in 0 until right) {
-                val p = if (j < 0f) 0f else ((j - 0.1f - k * TowerTiming.AddStepS) / TowerTiming.AddDurS).coerceIn(0f, 1f)
+                val p = if (j < 0f) 0f else ((j - TowerTiming.LeadS - k * step.floatValue) / TowerTiming.AddDurS).coerceIn(0f, 1f)
                 val from = NumberTowerGeometry.slot(k, b, gap)
                 val to = NumberTowerGeometry.slot(left + k, b, gap)
                 val pe = ease(p)
@@ -322,7 +353,7 @@ fun NumberTowers(
                 val idx = left - 1 - k
                 val s = NumberTowerGeometry.slot(idx, b, gap)
                 val to = NumberTowerGeometry.slot(k, b, gap)
-                val p = if (j < 0f) 0f else ((j - 0.1f - k * TowerTiming.SubStepS) / TowerTiming.SubDurS).coerceIn(0f, 1f)
+                val p = if (j < 0f) 0f else ((j - TowerTiming.LeadS - k * step.floatValue) / TowerTiming.SubDurS).coerceIn(0f, 1f)
                 if (p > 0f) departed++
                 // Die blauen Plätze über der rechten Zahl stehen von Anfang an da.
                 if (p < 1f) drawGhost(Offset(lay.rightX + to.x, ground + to.y - hopR), b, 0.85f * (1f - mergeP), SkyGhost)
@@ -355,11 +386,59 @@ internal object TowerTiming {
     const val NudgeDownMs = 220
     const val NudgeRepeatMs = 4_500L
 
-    fun jumpTotal(operation: MathOperation, right: Int): Float = when (operation) {
-        MathOperation.Add -> 0.1f + right * AddStepS + AddDurS
-        MathOperation.Subtract -> 0.1f + right * SubStepS + SubDurS
+    /** Anlauf der Sprung-Uhr, bevor der erste Block abhebt. */
+    const val LeadS = 0.1f
+
+    /**
+     * Deckel für den Sprung, wenn das Kind ohne vorherigen Tipp richtig antwortet. Im
+     * gemächlichen Takt dauerte er bei „30 − 15" 5,8 s, mit dem Verschmelzen 7,4 s — die
+     * Erfolgszeremonie (Lob + Zahl ~2 s, SuccessBurst 1,85 s, dann Rundenwechsel) wartet
+     * nicht, das Kind sah Verschmelzen und Gesicht nie.
+     */
+    const val SolvedJumpCapS = 1.2f
+
+    /** Sprung und Verschmelzen zusammen müssen sicher in die Erfolgszeremonie passen. */
+    const val SolvedSequenceCapS = 3.2f
+
+    /** Der gemächliche Takt: Abstand zweier Blöcke, wenn das Kind die Türme antippt. */
+    fun step(operation: MathOperation): Float = when (operation) {
+        MathOperation.Add -> AddStepS
+        MathOperation.Subtract -> SubStepS
         MathOperation.Multiply -> 0f
     }
+
+    /** Dauer des Bogens eines einzelnen Blocks. */
+    fun blockDur(operation: MathOperation): Float = when (operation) {
+        MathOperation.Add -> AddDurS
+        MathOperation.Subtract -> SubDurS
+        MathOperation.Multiply -> 0f
+    }
+
+    /** Dauer des ganzen Sprungs im Takt [step] (Standard: der gemächliche). */
+    fun jumpTotal(operation: MathOperation, right: Int, step: Float = step(operation)): Float =
+        if (operation == MathOperation.Multiply) 0f else LeadS + right * step + blockDur(operation)
+
+    /**
+     * Der gestauchte Takt für „gelöst ohne Tipp": die Blöcke springen überlappend, jeder
+     * behält seinen Bogen ([blockDur]), und der ganze Sprung bleibt unter
+     * [SolvedJumpCapS]. Nie langsamer als der gemächliche Takt.
+     */
+    fun solvedStep(operation: MathOperation, right: Int): Float {
+        if (operation == MathOperation.Multiply || right <= 0) return step(operation)
+        val room = SolvedJumpCapS - LeadS - blockDur(operation)
+        return min(step(operation), room / right)
+    }
+
+    /**
+     * Wie lange der Rest eines laufenden Sprungs ([restOnClockS] auf der Sprung-Uhr) noch
+     * dauern darf: gelöst ([capped]) höchstens [SolvedJumpCapS], sonst so lang wie er ist.
+     */
+    fun restOfJumpS(restOnClockS: Float, capped: Boolean): Float =
+        if (capped) min(restOnClockS, SolvedJumpCapS) else restOnClockS
+
+    /** Längste Gelöst-Sequenz der Türme: Sprung (gestaucht) plus Verschmelzen. */
+    fun solvedSequenceS(operation: MathOperation, right: Int): Float =
+        jumpTotal(operation, right, solvedStep(operation, right)) + MergeTotalS
 
     /** Welche Zahl der linke Turm gerade ist — das sagt er, wenn man ihn antippt. */
     fun leftNumber(operation: MathOperation, left: Int, right: Int, jumped: Boolean, merged: Boolean): Int = when (operation) {
@@ -369,17 +448,43 @@ internal object TowerTiming {
     }
 }
 
-/** Wo die Figuren stehen. */
-private data class TowerLayout(
+/** Welchen Turm ein Tipp trifft. */
+internal enum class TowerHit { Left, Right, None }
+
+/** Wo die Figuren stehen. Compose-frei: die Trefferzonen sind unit-getestet. */
+internal data class TowerLayout(
     val block: Float,
     val leftX: Float,
+    /** Breite des linken Turms, wie er vor dem Sprung dasteht (beim Malnehmen: alle Türme). */
     val leftWidth: Float,
     val rightX: Float,
     val rightWidth: Float,
     val pairGap: Float,
     val ground: Float,
+    /** Breite der Summe am Platz des linken Turms — erst nach dem Sprung steht sie da. */
+    val sumWidth: Float = leftWidth,
+    /** Plus: nach dem Sprung stehen die blauen Blöcke links, der rechte Platz ist leer. */
+    val rightJoinsLeft: Boolean = false,
 ) {
+    /**
+     * Welchen Turm ein Tipp bei [x] trifft. Die Trefferzone des linken Turms hat erst
+     * dann die Breite der Summe, wenn der Sprung fertig ist ([jumped]): vorher ragte sie
+     * bei „12 + 9" über die erste Säule des blauen Turms, und ein Tipp darauf sagte
+     * „zwölf". Nach dem Sprung ist der rechte Platz leer (Plus) und sagt nichts mehr.
+     */
+    fun hit(x: Float, jumped: Boolean, slop: Float = TapSlopPx): TowerHit {
+        val summed = jumped && rightJoinsLeft
+        val leftZone = if (summed) sumWidth else leftWidth
+        return when {
+            x in leftX - slop..leftX + leftZone + slop -> TowerHit.Left
+            rightWidth > 0f && !summed && x in rightX - slop..rightX + rightWidth + slop -> TowerHit.Right
+            else -> TowerHit.None
+        }
+    }
+
     companion object {
+        const val TapSlopPx = 8f
+
         fun of(operation: MathOperation, left: Int, right: Int, b: Float, width: Float, towerHeight: Float): TowerLayout {
             val gap = b * NumberTowerGeometry.ColumnGapFraction
             val ground = towerHeight - 2f
@@ -392,8 +497,9 @@ private data class TowerLayout(
             val wR = NumberTowerGeometry.width(right, b, gap)
             val pairGap = b * NumberTowerGeometry.PairGapBlocks
             val leftX = width / 2f - (wL + pairGap + wR) / 2f
-            val leftWidth = if (operation == MathOperation.Add) NumberTowerGeometry.width(left + right, b, gap) else wL
-            return TowerLayout(b, leftX, leftWidth, leftX + wL + pairGap, wR, pairGap, ground)
+            val add = operation == MathOperation.Add
+            val sumWidth = if (add) NumberTowerGeometry.width(left + right, b, gap) else wL
+            return TowerLayout(b, leftX, wL, leftX + wL + pairGap, wR, pairGap, ground, sumWidth, rightJoinsLeft = add)
         }
     }
 }

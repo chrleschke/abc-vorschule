@@ -25,7 +25,6 @@ import app.abcvorschule.ui.components.AbcStarCount
 import app.abcvorschule.ui.rewards.StarCounterAnchor
 import app.abcvorschule.ui.theme.AbcDimens
 import app.abcvorschule.ui.theme.StarGoldDeep
-import app.abcvorschule.ui.theme.WarmInk
 import app.abcvorschule.ui.world.LocalChromeColors
 
 /**

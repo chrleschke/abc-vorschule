@@ -13,11 +13,9 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalIconButton
@@ -227,24 +225,5 @@ fun AbcNavChevron(
         } else {
             IconChevronLeft(tint = tint)
         }
-    }
-}
-
-@Composable
-fun AbcCloseButton(
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    contentDescription: String = stringResource(R.string.close_lesson),
-) {
-    FilledTonalIconButton(
-        onClick = onClick,
-        modifier = modifier
-            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-            .semantics { this.contentDescription = contentDescription },
-        colors = IconButtonDefaults.filledTonalIconButtonColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant,
-        ),
-    ) {
-        IconClose(tint = MaterialTheme.colorScheme.onSurface, size = 22.dp)
     }
 }

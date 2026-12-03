@@ -81,9 +81,25 @@ internal object PathFocus {
      * reads as progress being taken away (§2: no punishment language, visual or
      * otherwise). The marker starts directly on the head instead; the detour lesson
      * shows its own progress on its own sign.
+     *
+     * Dasselbe gilt für einen Weg über mehr als [MaxHopNodes] Schilder — eine frühe
+     * Lektion noch einmal gespielt, während das Ziel weit hinten liegt (alle 34 fertig,
+     * Lektion 3 wiederholt: 31 Bögen und ~5200 dp Scroll in 1,5 s). Das ist kein
+     * „von dort nach hier" mehr, sondern ein Rasen über den ganzen Pfad; der Marker
+     * steht dann sofort auf dem Ziel.
      */
     fun markerStartIndex(fromIndex: Int?, headIndex: Int): Int =
-        if (fromIndex != null && fromIndex in 0 until headIndex) fromIndex else headIndex
+        if (fromIndex != null && fromIndex in 0 until headIndex && hops(fromIndex.toFloat(), headIndex)) {
+            fromIndex
+        } else {
+            headIndex
+        }
+
+    /** Weiter als so viele Schilder hüpft der Marker nicht — er steht dann direkt am Ziel. */
+    const val MaxHopNodes = 3
+
+    /** Ob der Marker den Weg von [from] zum Schild [to] läuft (true) oder springt (false). */
+    fun hops(from: Float, to: Int): Boolean = abs(to - from) <= MaxHopNodes
 
     fun hopMillis(from: Float, to: Float): Int =
         (abs(to - from) * HopMillisPerNode).roundToInt().coerceIn(MinHopMillis, MaxHopMillis)

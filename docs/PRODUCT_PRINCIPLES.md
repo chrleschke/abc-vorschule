@@ -351,7 +351,9 @@ Der Bildwortschatz ist der Teil des Contents, der am schnellsten altert. Zwei Re
 - **Pfad-Screen ist der Einstieg**: ein gepunkteter Trittspuren-Weg durch eine **Abendlandschaft**
   (Himmel von Nachtblau über Pflaume zu warmem Orange, tief stehende Sonne hinter den Hügeln,
   Sterne, drei dunkle Hügelbänder mit Bäumen als Silhouetten und Parallaxe; bis September 2026
-  ein heller Tag). Hinter den Hügeln steigen **ständig Himmelslaternen** auf (`SkyLanterns`):
+  ein heller Tag). Die Parallaxe ist **gedeckelt** (`HillParallax`): über den ganzen Pfad steigt
+  ein Band höchstens um 3 / 6 / 9 % der Bildhöhe, der Himmel behält gut zwei Drittel des Bildes —
+  ungedeckelt verdeckten die Hügel bei 34 Lektionen ab etwa Lektion 25 Himmel, Sterne und Laternen. Hinter den Hügeln steigen **ständig Himmelslaternen** auf (`SkyLanterns`):
   im Mittel alle 10 s eine, jede braucht 90–150 s bis über den oberen Rand und pendelt dabei
   leicht; ferne sind kleiner, langsamer und blasser. Sie sind reine Stimmung, ohne Aufgabe, und
   stehen bei „Bewegung reduzieren" still — der Himmel ist dann trotzdem voll. Erreichbare
@@ -407,6 +409,9 @@ niemals mit einem stummen No-Op.
   „angefangen", der Pfad zieht trotzdem weiter. Bis Oktober 2026 blieb er dort (und nach einem
   Abstecher an der ersten Lücke) stehen, und die Kinder spielten dieselbe Lektion noch einmal,
   weil sie einfach das markierte Schild antippten. Ein Abbruch mitten in der Lektion bewegt nichts.
+  **Sind alle Lektionen durchgespielt** (`LessonGating.allFinished`), gibt es weder Pfeil noch
+  Nebelring: sie bäten sonst dauerhaft darum, die letzte Lektion noch einmal zu spielen. Der Pfad
+  steht dann am letzten spielbaren Schild, alle Schilder bleiben antippbar.
 - **Nach dem Abschluss animiert der Fortschritt**, egal ob allein gelöst, mit Hilfe oder als
   Wiederholung: das gerade geschaffte Schild springt einmal hoch und wirft einen Kranz aus zehn
   Glühsternen samt Lichtring ab (`PathCelebration`, 1,1 s, ab 0,25 s). Danach (ab 1,15 s) hüpft
@@ -414,7 +419,10 @@ niemals mit einem stummen No-Op.
   wächst am neuen auf, die Trittspuren dazwischen werden warm, und die Ansicht scrollt mit.
   Woher das Kind kam und was jetzt dran ist, wird also gezeigt statt geschrieben. Der Wechsel
   läuft genau einmal pro Rückkehr auf den Pfad; nach einem Abbruch hüpft nur der Pfeil (falls
-  sich das Ziel geändert hat), ohne Feier. Frames: `PathAdvanceShotTest`.
+  sich das Ziel geändert hat), ohne Feier. Liegt das Ziel **mehr als drei Schilder** entfernt
+  (`PathFocus.MaxHopNodes` — etwa eine frühe Lektion wiederholt, während das Ziel weit hinten
+  liegt), läuft der Marker den Weg nicht ab, sondern steht sofort am Ziel: sonst raste er in
+  1,5 s über den ganzen Pfad. Frames: `PathAdvanceShotTest`.
 - Mit der Eltern-Freigabe der Reihenfolge bleiben **noch nicht erreichte** gesperrte Schilder
   abgedunkelt und behalten ihre Silhouetten, verlieren aber Schloss und „später“-Hinweis und sind
   antippbar. Noch nicht autorierte Lektionen bleiben in jedem Fall gesperrt — sie haben keinen Inhalt.
@@ -432,8 +440,7 @@ niemals mit einem stummen No-Op.
   183 der 226 spielbaren Trainer haben genau eine Runde — ein einziges „Zeig mir" sperrte dort
   die Folgelektion dauerhaft, obwohl die Lektion samt Feier zu Ende gespielt war. Das traf
   genau das Kind, das die Hilfe gebraucht hat, war für es nicht erkennbar und ist damit eine
-  Strafe (§8). Eine autorierte Lektion, deren Trainer alle pausiert sind, reicht den Stand
-  ihres Vorgängers durch, statt die Kette zu kappen.
+  Strafe (§8).
 - Tippen auf ein freigeschaltetes Schild startet die Trainer-Session dieser Lektion — die
   sechs autorierten Typen (Abschnitt 3), ergänzt um etwaige abgeleitete Zusatz-Trainer
   (Jagd, Wort-Detektiv).
@@ -443,7 +450,9 @@ niemals mit einem stummen No-Op.
 - Back in der Übung und der Zurück-Pfeil verlassen die Lektion **direkt** zum Pfad, ohne
   End-Screen — unabhängig von den Punkten. Der Zurück-Pfeil oben links verlangt dafür
   **Gedrückthalten** (0,8 s, `AbcHoldToExitButton`): ein Ring in `SunCoral` füllt sich,
-  ein kurzer Tipp lässt den Pfeil nur wackeln. Er sitzt dort, wo die Hand beim Halten des
+  ein kurzer Tipp lässt den Pfeil nur wackeln. Die 0,8 s sind **Echtzeit**, der Ring ist nur
+  Anzeige: mit der Systemeinstellung „Animationen aus" endet jede Animation im ersten Frame —
+  hinge das Verlassen an ihr, beendete jeder Tipp die Lektion. Er sitzt dort, wo die Hand beim Halten des
   Telefons aufliegt, und eine Rückfrage-Box kann ein Vorschulkind nicht lesen. TalkBack
   behält die direkte Aktion; die System-Zurück-Geste bleibt unverändert (sie ist im
   Vollbild ohnehin Elternweg).
@@ -544,16 +553,19 @@ niemals mit einem stummen No-Op.
   220 ms, kein Fehler, kein Mischen. Maßgeblich ist das Aufsetzen des Fingers: eine in der Ruhe
   gedrückte Blase wackelt auch dann nur, wenn erst nach der Freigabe losgelassen wird
   (`HuntPressLatch.pressedResting`). Ausgenommen ist der Lautsprecher selbst (über seine Lage,
-  `LocalSpeakerBounds`): er spielt die Ansage auch während der Sperre ab. Während er spricht,
+  `LocalSpeakerBounds`): er spielt die Ansage auch während der Sperre ab — **entsperrt aber
+  nicht vorzeitig**. Sein Lauf löst die laufende Ansage ab; freigeben darf nur der jeweils
+  jüngste Ansage-Lauf, an demselben Freigabe-Punkt wie der erste (`PromptTurn` in `TaskShell`),
+  sonst wäre das Feld offen, während die Ansage gerade neu beginnt. Während er spricht,
   atmet er sanft mit. Die Herzmuschel ruht mit dem Feld und lugt erst nach der Freigabe.
-- **Geräusche (`AbcSfx`, `assets/sfx/`).** Elf kurze, synthetisierte Klänge, erzeugt von
+- **Geräusche (`AbcSfx`, `assets/sfx/`).** Zwölf kurze, synthetisierte Klänge, erzeugt von
   `tools/sfx/generate_sfx.py` (keine Aufnahmen, keine Fremdlizenz; Ogg/Opus wie die Clips,
   zusammen ~35 KB, Spitze −8 dBFS und mit 0,7 gespielt — leiser als die Stimme). **Eine Tat,
   ein Klang**, wie beim Haptik-Vokabular: `pop` Jagd-Kugel eingesammelt · `snap` Einrasten
   (Wort-Bauer, Satz-Architekt, Silben-Verschmelzer) · `boing` Karte federt zurück · `whoosh`/
   `ding` Erfolgs-Stern fliegt los/landet im Punktestand · `chime` Runde geschafft · `fanfare`
   Lektion geschafft (der Finale-Satz beginnt 0,7 s danach) · `tap` Ziffernblock · `blip`
-  Spurensucher-Stern (Tonleiter über die Abspielrate) · `shuffle` Jagd mischt · `blocked`
+  Spurensucher-Stern (Tonleiter über die Abspielrate) · `shuffle` Jagd mischt · `blubb` Tipp in der Ansage-Sperre · `blocked`
   gesperrt, Fehlversuch im Rechnen. Kein Klang klingt nach „falsch" — auch `boing` und `blocked` sind weich.
   **Tief und warm, nicht hell:** Grundtöne 150–800 Hz, reine Sinus-Töne mit höchstens einer
   leisen Oktave, keine Glocken-Obertöne, Tiefpass 3 kHz; der Generator bricht ab, wenn ein
@@ -628,7 +640,10 @@ niemals mit einem stummen No-Op.
     wird Honig (Plus), Geister und Weggenommenes gehen (Minus), die Türme rücken zusammen
     (Mal) — und die fertige Figur bekommt ein **großes Gesicht** über ihr größtes voll
     gefülltes Rechteck (`NumberTowerGeometry.faceRect`). Ohne vorherigen Tipp läuft erst der
-    Sprung, dann das Verschmelzen.
+    Sprung, dann das Verschmelzen — der Sprung dann **gestaucht auf höchstens 1,2 s**
+    (`TowerTiming.SolvedJumpCapS`, die Blöcke springen überlappend): die Erfolgszeremonie
+    wartet nicht, im gemächlichen Takt (bei „30 − 15" 5,8 s) sah das Kind Verschmelzen und
+    Gesicht nie.
   - **Malnehmen:** „3 mal 4" sind drei gleiche Vierertürme, jeder mit eigenem kleinen Gesicht,
     die nacheinander hereinfallen; nach der Antwort rücken sie zusammen, und aus den kleinen
     Gesichtern wird ein großes.
@@ -647,7 +662,10 @@ niemals mit einem stummen No-Op.
 
 - Rechenaufgaben im Kachel-Modus: genau **3** Antwortoptionen, gleich groß, nur die Zahl. Die
   drei Kacheln stehen in **einer** Reihe und behalten ihre volle Trefferfläche; wird es eng,
-  gibt der Abstand nach (`MathBoardSizing`). Die Türme nehmen gut zwei Fünftel der Bühne,
+  gibt der Abstand nach (`MathBoardSizing`). Die Zahlen auf Kacheln und Tasten wachsen mit der
+  Systemschrift nur bis Skala 1,3 (`MathBoardSizing.cappedSp`) — eine Zahl in einer festen
+  Fläche ist keine Prosa, bei 2,0 passten drei zweistellige Kacheln nicht mehr in die Reihe.
+  Die Türme nehmen gut zwei Fünftel der Bühne,
   im Ziffernblock-Modus gut ein Drittel. Geprüft von `MathBoardBoundsTest` (gerendertes
   Layout auf drei Breiten, drei Höhen, drei Schriftgrößen) und `NumberTowerGeometryTest`
   (jede Aufgabe bis 30 passt auf die schmalste Bühne).
@@ -655,14 +673,19 @@ niemals mit einem stummen No-Op.
 - Korrekte Antwort bestätigt sich **grün** (Kachel bzw. Zahlenfeld), solange sie vorgesprochen wird.
   Falsche Antwort wird **nicht** rot markiert und **nicht** kommentiert: ein Fehlversuch ist
   nur ein Klang (`Sfx.Blocked`) mit `nudge`-Haptik, ohne Sprache — kein Echo der getippten
-  Zahl, kein „nah dran", kein generischer Miss-Hinweis.
+  Zahl, kein „nah dran", kein generischer Miss-Hinweis. **Trommel-Sperre** (`MissLockout`):
+  nach einem Fehlversuch zählen weitere Fehlversuche 300 ms lang nicht — fünf schnelle Tipps
+  auf dieselbe falsche Kachel sind ein Fehler und ein Klang, nicht fünf. Ein richtiger Treffer
+  zählt immer sofort. Dieselbe Sperre gilt im Satz-Versteher, wo sonst der Satz bei jedem Tipp
+  von vorn begann.
 - **Eingabeart:** Zahlen-Eingabe bei fortgeschrittenem Scaffold **oder** sobald das Ergebnis über 10 liegt (Band `hard`/`expert`) — außer die Eltern haben ausdrücklich „Mit Hilfe“ (`ParentMode.Beginner`) gewählt, dann bleiben überall die drei Kacheln. Die Regel prüft den Eltern-Modus, nicht das abgeleitete Scaffold: im Default `Auto` startet ein frisches Kind auf `Beginner`, gegen das Scaffold geprüft liefe sie beim Normalnutzer ins Leere. Grund: drei Kacheln mit Nachbar-Distraktoren machen Raten zur billigsten Strategie. Regel in `MathHinting.inputFor`.
 - **Kinder-Ziffernblock statt System-Tastatur** (`NumberPad`, seit September 2026; revidiert
   die frühere Regel „System-Tastatur im Zahlenmodus, kein Custom-Nummernblock"). Oben das
   Antwortfeld (blasses „?", solange leer) zwischen Löschen (Icon) und Absenden (SunCoral,
   Pfeil-Icon), darunter zwei Fünferreihen Ziffern 1–5 / 6–0 — dieselbe Gliederung wie die
-  Fünfersäulen der Zahlentürme. Tasten 56–72 dp (`NumberPadInput.keySizeDp`: fünf je Reihe
-  passen auf 320 dp), federn beim Drücken ein, geben `tick` und **sprechen die Zahl, die jetzt
+  Fünfersäulen der Zahlentürme. Tasten 56–72 dp (`NumberPadInput.keySizeDp`); unter 312 dp
+  Blockbreite gibt erst der Abstand nach, dann die Taste — alle fünf bleiben gleich breit
+  (52 dp auf den 280 dp eines 320-dp-Geräts). Sie federn beim Drücken ein, geben `tick` und **sprechen die Zahl, die jetzt
   im Feld steht** („eins", dann „zwölf") auf dem Zählkanal. Eine führende Null wird ersetzt,
   mehr als drei Ziffern gibt es nicht. Grund: die System-Tastatur kam in fast der Hälfte der
   Rechenrunden, war Erwachsenen-UI (Komma, Minus, „Fertig"), klappte von selbst auf und
@@ -734,7 +757,11 @@ niemals mit einem stummen No-Op.
   lässt, hält dessen größte Höhe fest (`holdTallest` in `WordBuildTrainer`,
   gemessen statt gerechnet — Zeilenumbruch des Trays, Zeilenhöhe und
   Systemschriftgröße kennt die Geometrie nicht). Das Kind soll die Lösung im Blick
-  behalten, nicht dem Wort nachsehen.
+  behalten, nicht dem Wort nachsehen. Dasselbe gilt für „Zeig mir", das im Spurensucher
+  und in der Jagd erst im Lauf der Runde erscheint: der Knopf **reserviert seinen Platz von
+  Anfang an** (`Modifier.reserveSpace` in `ExerciseStage.kt` — gemessen, aber unsichtbar,
+  nicht antippbar, für TalkBack nicht vorhanden), sonst schöbe er den Glyph unter dem
+  ziehenden Finger weg.
 - Keine doppelte Aufgabe+Vorschau desselben Tokens.
 - Ausnahme Buchstaben-/Silben-Jagd: Kacheln verstreuen sich über den gesamten Aufgabenbereich statt in einer geordneten Antwortliste; die Herzmuschel liegt im Antwortbereich unten.
 - Ausnahme Wort-Detektiv: **kein Antwortbereich**. Die einzige Auswahl ist das Wort selbst;
@@ -757,6 +784,13 @@ niemals mit einem stummen No-Op.
   kleiner, wenn ihr längstes Wort sonst nicht in eine Zeile passt, (2) das Bild nimmt die
   Resthöhe und fällt unter einem Viertel seiner Größe ganz weg. Gemessen im echten Layout
   (`TraceRewardBoundsTest`, Breiten 394/320/280dp, font_scale 1/1,3/2).
+- **Wort-Bauer: die Rahmenreihe passt immer in die Bühne.** `WordFrameSizing.solve` löst
+  die Reihe je Baustein, mit derselben Rechnung wie der Satz-Architekt: (1) die Reihe passt,
+  (2) jeder Rahmen fasst seinen Glyphen, (3) jeder Rahmen ist so breit wie **sein eigener**
+  Baustein, mindestens 56dp, höchstens 84dp. Der 56dp-Boden gibt nur dort nach, wo fünf
+  Bausteine auf einem 320dp-Gerät physikalisch nicht passen — dann schrumpft die ganze Reihe
+  gleichmäßig auf rund 48dp je Rahmen. Vorher (gleiche Breite für alle, Boden vor Passform)
+  lief die Reihe über: der fünfte Rahmen von „Wolke" war dort 16dp breit.
 - **Satz-Architekt: die Peg-Reihe bricht nie um.** Ein Satz steht immer in *einer*
   Zeile. Damit das auf jeder Breite und bei jeder Systemschriftgröße gilt, ist die
   Rangfolge in `SentencePegSizing` verbindlich: (1) die Reihe passt, (2) jeder Peg

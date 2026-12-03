@@ -113,6 +113,8 @@ class SentencePictureDragTest {
         repeat(4) {
             rule.onNodeWithTag("sentence_picture_card_wrong").performClick()
             rule.waitForIdle()
+            // Über die Trommel-Sperre hinaus warten, sonst zählt nur der erste Fehlversuch.
+            Thread.sleep(MissLockout.DefaultWindowMs + 50)
         }
         val label = InstrumentationRegistry.getInstrumentation().targetContext.getString(R.string.resolve)
         rule.onNodeWithText(label).assertDoesNotExist()

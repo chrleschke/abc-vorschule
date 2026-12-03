@@ -25,12 +25,6 @@ class StarFlightTest {
     }
 
     @Test
-    fun theStarShrinksToTheSizeOfTheCounterStar() {
-        assertEquals(1.3f, StarFlight.scale(from = 1.3f, t = 0f), 1e-6f)
-        assertEquals(StarFlight.LandedScale, StarFlight.scale(from = 1.3f, t = 1f), 1e-6f)
-    }
-
-    @Test
     fun aStarWithNowhereToFlyStaysPut() {
         assertEquals(Offset.Zero, StarFlight.offset(start, start, 0.5f))
     }

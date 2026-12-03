@@ -4,8 +4,10 @@
       Im Dark Mode ist allein der Grund ein anderer; Icon und
       postSplashScreenTheme kommen unverändert aus der Basis in values/.
 
-      #16222F ist die Nachtfassung von DaySkyTop (#9CCAEE, Color.kt) — derselbe
-      Blauton, auf die Helligkeit eines Nachthimmels gezogen. Bewusst kein reines
+      #16222F ist die Nachtfassung des Tageshimmel-Blaus #9CCAEE (heute nur noch
+      im Launcher-Icon, ic_launcher_background.xml; die frühere Konstante
+      DaySkyTop in Color.kt gibt es nicht mehr) — derselbe Blauton, auf die
+      Helligkeit eines Nachthimmels gezogen. Bewusst kein reines
       Schwarz: das helle Landschafts-Icon soll auf einer Fläche stehen, die zur
       App gehört, nicht auf der Abwesenheit einer Farbe.
 
@@ -15,8 +17,8 @@
 
       Theme.AbcVorschule wird hier absichtlich NICHT überschrieben: die App
       selbst kennt keinen Dark Mode, ihre Kontraste sind alle gegen den
-      Papiergrund gerechnet. Den Helligkeitssprung beim Eintritt nimmt der
-      300-ms-Crossfade in MainActivity auf.
+      Papiergrund gerechnet. Den Helligkeitssprung beim Eintritt nimmt die
+      Ausblende des Splash in MainActivity auf (SPLASH_FADE_MILLIS).
     -->
     <style name="Theme.AbcVorschule.Splash" parent="Base.Theme.AbcVorschule.Splash">
         <item name="windowSplashScreenBackground">#FF16222F</item>

@@ -4,9 +4,8 @@ package app.abcvorschule.content
  * Splits a written word into the grapheme units the curriculum has actually
  * taught so far — the segments the Wort-Detektiv makes tappable (design doc §3).
  *
- * The table is derived from the pack instead of hardcoded (unlike
- * [app.abcvorschule.ui.exercise.SoundWordSegments], which only tints three train
- * carriages and can afford a fixed list). Two reasons:
+ * The table is derived from the pack instead of hardcoded (a fixed digraph list
+ * existed once as `SoundWordSegments` and has since been removed). Two reasons:
  *
  * 1. **Correctness.** The table must be lesson-scoped. L07 builds "Nest" and hunts
  *    the `S`; a global table would fuse `st` into one segment (`N·e·st`) and the

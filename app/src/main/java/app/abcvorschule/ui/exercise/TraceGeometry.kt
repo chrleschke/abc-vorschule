@@ -561,3 +561,92 @@ object TraceProgress {
         )
     }
 }
+
+/** Ein Zeiger in einem Zeiger-Ereignis, so wie [TraceStrokeTracker] ihn braucht. */
+data class TracePointer(
+    val id: Long,
+    val position: TracePoint,
+    val pressed: Boolean,
+    /** In diesem Ereignis aufgesetzt. */
+    val wentDown: Boolean,
+    /** Position hat sich seit dem letzten Ereignis geändert. */
+    val moved: Boolean,
+    /** Ein anderer Erkenner hat die Bewegung für sich beansprucht. */
+    val consumed: Boolean = false,
+)
+
+/** Was ein Zeiger-Ereignis für die Spur bedeutet. */
+sealed interface TraceStrokeStep {
+    data object None : TraceStrokeStep
+
+    /** Der Strich ist zu Ende: die nächste Probe darf nicht an die letzte anknüpfen. */
+    data object StrokeEnd : TraceStrokeStep
+
+    /** Der schreibende Finger [pointerId] steht jetzt an [position]. */
+    data class Sample(val pointerId: Long, val position: TracePoint) : TraceStrokeStep
+}
+
+/**
+ * Entscheidet für **eine** Geste (vom ersten Aufsetzen bis alle Finger oben sind),
+ * welcher Finger schreibt. Reine Logik, damit sie ohne Gerät prüfbar ist.
+ *
+ * Mit einem Finger genau das, was `detectDragGestures` tat: nichts, bis der Finger
+ * [slopPx] vom Aufsetzpunkt weg ist, dann jede Bewegung eine Probe, Abheben beendet
+ * den Strich.
+ *
+ * Der Unterschied liegt bei mehreren Zeigern. `detectDragGestures` hing am zuerst
+ * aufgesetzten Zeiger und wechselte beim Abheben still auf einen noch liegenden —
+ * ohne Strich-Ende. Lag ein Handballen mit im Kasten, sah es den Finger nicht mehr,
+ * der für den nächsten Strich neu aufsetzte, und beim stillen Wechsel blieb die
+ * Brücke zur letzten Probe stehen: sie konnte einen Stern einsammeln, den niemand
+ * gefahren ist. Hier gilt:
+ *
+ * - Wer schreibt (über der Schwelle), behält den Strich, solange er liegt. Ein
+ *   Handballen, der mitten im Strich aufsetzt, nimmt ihn dem Finger nicht weg.
+ * - Hebt der Schreibende ab, ist der Strich zu Ende ([TraceStrokeStep.StrokeEnd]).
+ *   Ein noch liegender Zeiger rückt nach, muss aber von seinem jetzigen Platz aus
+ *   erst wieder über die Schwelle — ein ruhender Handballen schreibt also nicht.
+ * - Solange der aktuelle Zeiger nur liegt (unter der Schwelle), übernimmt jeder neu
+ *   aufgesetzte Finger: das ist der Finger, der den nächsten Strich beginnt.
+ */
+class TraceStrokeTracker(private val slopPx: Float) {
+    private var writerId: Long? = null
+    private var origin = TracePoint(0f, 0f)
+    private var writing = false
+
+    /** Ein anderer Erkenner hat übernommen: bis alle Finger oben sind, ruht die Spur. */
+    private var yielded = false
+
+    fun onEvent(pointers: List<TracePointer>): TraceStrokeStep {
+        if (yielded) return TraceStrokeStep.None
+        val writer = pointers.firstOrNull { it.id == writerId && it.pressed }
+        if (writer == null) {
+            val hadWriter = writerId != null
+            adopt(pointers.lastOrNull { it.pressed && it.wentDown } ?: pointers.firstOrNull { it.pressed })
+            return if (hadWriter) TraceStrokeStep.StrokeEnd else TraceStrokeStep.None
+        }
+        if (writer.consumed) {
+            yielded = true
+            return TraceStrokeStep.StrokeEnd
+        }
+        if (writing) {
+            return if (writer.moved) TraceStrokeStep.Sample(writer.id, writer.position) else TraceStrokeStep.None
+        }
+        val newcomer = pointers.lastOrNull { it.pressed && it.wentDown && it.id != writer.id }
+        if (newcomer != null) {
+            adopt(newcomer)
+            return TraceStrokeStep.StrokeEnd
+        }
+        if (hypot(writer.position.x - origin.x, writer.position.y - origin.y) < slopPx) {
+            return TraceStrokeStep.None
+        }
+        writing = true
+        return TraceStrokeStep.Sample(writer.id, writer.position)
+    }
+
+    private fun adopt(pointer: TracePointer?) {
+        writerId = pointer?.id
+        origin = pointer?.position ?: origin
+        writing = false
+    }
+}

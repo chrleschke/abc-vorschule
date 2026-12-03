@@ -83,7 +83,8 @@ android {
         release {
             // R8 an: ohne ihn liegen rund 23 MB DEX im Release, fast alles
             // ungenutzter Compose-, Lifecycle- und Coroutines-Code. Mit Shrinking
-            // bleiben davon 2,6 MB, das APK fällt von 16,0 auf 8,9 MB. Was beim
+            // bleiben davon 2,6 MB; das Release-APK liegt damit bei 10,6 MB (Stand
+            // Dezember 2026, davon rund 7,5 MB Audio) statt gut 7 MB mehr. Was beim
             // Anfassen dieser Zeile zu prüfen ist, steht in proguard-rules.pro.
             isMinifyEnabled = true
             isShrinkResources = true
@@ -110,7 +111,6 @@ android {
 
     buildFeatures {
         compose = true
-        buildConfig = true
     }
 
     packaging {
@@ -132,7 +132,7 @@ android {
 // weil er auch In-App-Produkte über die von Google abgeschaltete alte
 // inappproducts-API lädt — Silbo verkauft nichts, also weglassen).
 // Standard ist der interne Track: `./gradlew publishReleaseBundle` lädt dorthin
-// hoch, `promoteReleaseArtifact --track internal --promote-track production`
+// hoch, `promoteReleaseArtifact --from-track internal --promote-track production`
 // hebt ein geprüftes Release weiter. Hochladen braucht keystore.properties, sonst
 // ist das Bundle debug-signiert (siehe oben).
 play {

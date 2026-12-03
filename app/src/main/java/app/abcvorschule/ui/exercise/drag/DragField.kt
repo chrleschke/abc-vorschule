@@ -5,15 +5,18 @@ import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.offset
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -44,11 +47,23 @@ class DragFieldState {
     var dragOffset by mutableStateOf(Offset.Zero)
         private set
 
+    /**
+     * Die Zone, auf der die gezogene Karte **jetzt** landen würde — dieselbe Rechnung
+     * wie in [endDrag], also nie ein anderer Treffer als der, der beim Loslassen
+     * gewertet wird. Wechselt nur, wenn die Karte eine Zone betritt oder verlässt:
+     * wer das liest, rekomponiert nicht bei jedem Drag-Frame.
+     */
+    var hoverZone by mutableStateOf<String?>(null)
+        private set
+
     private val cards = mutableMapOf<String, Rect>()
     private val zones = mutableMapOf<String, Rect>()
 
     fun putCard(key: String, bounds: Rect) {
         cards[key] = bounds
+        // Die Bounds der gezogenen Karte wandern mit dem Finger; genau hier liegt der
+        // Stand vor, gegen den auch der Drop rechnet.
+        if (key == draggingKey) hoverZone = landingZone(key)
     }
 
     fun putZone(key: String, bounds: Rect) {
@@ -62,6 +77,20 @@ class DragFieldState {
      */
     fun removeCard(key: String) {
         cards.remove(key)
+    }
+
+    /**
+     * Die Karte verlässt die Komposition: Bounds weg — und alles, was noch an ihr hing.
+     * Ohne das bliebe ein laufender Drag stehen (Wort-Bauer: Finger 1 zieht einen
+     * Baustein, Finger 2 tippt einen Rahmen, der Baustein wird gesetzt und verschwindet),
+     * die Geste endet mit dem Knoten ohne onDragEnd, und [startDrag] wiese danach jede
+     * andere Karte ab. Eine Auswahl auf einer Karte, die es nicht mehr gibt, zeigte ins
+     * Leere.
+     */
+    fun forgetCard(key: String) {
+        cancelDrag(key)
+        if (selectedKey == key) selectedKey = null
+        removeCard(key)
     }
 
     fun removeZone(key: String) {
@@ -83,6 +112,7 @@ class DragFieldState {
         draggingKey = key
         selectedKey = key
         dragOffset = from
+        hoverZone = null
         return true
     }
 
@@ -94,16 +124,18 @@ class DragFieldState {
     /** @return the zone the card landed on, or null when it should snap back. */
     fun endDrag(key: String): String? {
         if (draggingKey != key) return null
-        val travelled = dragOffset.getDistance()
-        val bounds = cards[key]
-        val hit = if (bounds != null && DragHitTest.shouldCommit(travelled)) {
-            DragHitTest.bestZone(bounds.toDragRect(), zones.mapValues { it.value.toDragRect() })
-        } else {
-            null
-        }
+        val hit = landingZone(key)
         draggingKey = null
         dragOffset = Offset.Zero
+        hoverZone = null
         return hit
+    }
+
+    /** Eine Rechnung für Hover und Drop: größte Überlappung, erst ab echter Zugstrecke. */
+    private fun landingZone(key: String): String? {
+        val bounds = cards[key] ?: return null
+        if (!DragHitTest.shouldCommit(dragOffset.getDistance())) return null
+        return DragHitTest.bestZone(bounds.toDragRect(), zones.mapValues { it.value.toDragRect() })
     }
 
     /**
@@ -115,12 +147,14 @@ class DragFieldState {
         if (draggingKey != key) return
         draggingKey = null
         dragOffset = Offset.Zero
+        hoverZone = null
     }
 
     fun reset() {
         selectedKey = null
         draggingKey = null
         dragOffset = Offset.Zero
+        hoverZone = null
         cards.clear()
         zones.clear()
     }
@@ -211,7 +245,22 @@ private fun DragCardBody(
     // Rundenwechsel eine neue Instanz bei gleichem Karten-Key, würde ein nur
     // key-gekeyter Effect/Gesture-Block sonst im verwaisten Alt-State schreiben.
     DisposableEffect(state, key) {
-        onDispose { state.removeCard(key) }
+        // forgetCard statt removeCard: verschwindet die Karte mitten im Zug oder
+        // ausgewählt, darf weder ihr Drag noch ihre Auswahl im State zurückbleiben.
+        onDispose { state.forgetCard(key) }
+    }
+    // Wird die Karte unter dem Finger gesperrt (Laut-Fresser: ein zweiter Finger tippt
+    // den Lautsprecher), fällt unten der pointerInput-Knoten weg und die Geste endet
+    // ohne onDragEnd/onDragCancel. Der Zug wird darum hier wie ein Cancel abgeräumt:
+    // Snap-back, kein Drop — sonst bliebe die Karte angehoben in der Luft stehen.
+    val currentOnDropped = rememberUpdatedState(onDropped)
+    LaunchedEffect(state, key, enabled) {
+        if (!enabled && state.draggingKey == key) {
+            val releasedAt = state.dragOffset
+            state.cancelDrag(key)
+            releaseFrom(releasedAt)
+            currentOnDropped.value(null)
+        }
     }
     Box(
         // zIndex/offset/scale sit BEFORE the caller's modifier on purpose: a later
@@ -290,7 +339,13 @@ private fun DragCardBody(
                     Modifier
                 },
             )
-            .clickable(enabled = enabled) { onTap() },
+            // Ohne Ripple: der Standard-Ripple kennt die Form der Karte nicht und
+            // blitzte als graues Rechteck über ihre runden Ecken.
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                enabled = enabled,
+            ) { onTap() },
         contentAlignment = Alignment.Center,
         content = content,
     )
@@ -318,7 +373,13 @@ fun DropZone(
         // an 8dp dead ring around every frame.
         modifier = Modifier
             .onGloballyPositioned { state.putZone(key, it.boundsInRoot()) }
-            .clickable(enabled = enabled) { onTap() }
+            // Ohne Ripple, wie die Karte: er läge als graues Rechteck über Rahmen
+            // und Figur, die der Aufrufer erst dahinter in Form bringt.
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                enabled = enabled,
+            ) { onTap() }
             .then(modifier),
         contentAlignment = Alignment.Center,
         content = content,

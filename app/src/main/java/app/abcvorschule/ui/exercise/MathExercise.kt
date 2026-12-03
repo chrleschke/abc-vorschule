@@ -1,5 +1,6 @@
 package app.abcvorschule.ui.exercise
 
+import android.os.SystemClock
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -48,6 +49,7 @@ fun MathExercise(
         MathHinting.threeChoices(round.answer).shuffled(kotlin.random.Random(roundKey.hashCode()))
     }
     val speakNumber: (Int) -> Unit = { onSpeakCounting(GermanNumberWord.of(it)) }
+    val missLockout = remember(roundKey) { MissLockout() }
 
     fun handleGuess(guess: Int) {
         if (solved != null) return
@@ -55,6 +57,8 @@ fun MathExercise(
             solved = guess
             onResult(MathAttempt(resolved = false, correct = true))
         } else {
+            // Trommeln auf eine falsche Kachel ist ein Fehlversuch, nicht fünf.
+            if (!missLockout.registerMiss(SystemClock.uptimeMillis())) return
             // Ein Fehlversuch ist nur ein Klang, keine Sprache (PRODUCT_PRINCIPLES §8):
             // das ViewModel spricht für Rechnen keinen Miss-Hinweis, also muss der Tipp
             // hier hörbar werden — mit und ohne deutsche Stimme.
@@ -90,6 +94,7 @@ fun MathExercise(
                         enabled = !interactionLocked,
                         onSpeakNumber = speakNumber,
                         height = towersHeight,
+                        roundKey = roundKey,
                     )
                 },
                 answers = {
@@ -116,6 +121,7 @@ fun MathExercise(
             speaking = speaking,
             onSpeakPrompt = onSpeakPrompt,
             onSpeakNumber = speakNumber,
+            roundKey = roundKey,
             modifier = modifier.fillMaxSize(),
         )
     }

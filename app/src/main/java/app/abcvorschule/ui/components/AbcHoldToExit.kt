@@ -26,11 +26,9 @@ import androidx.compose.ui.unit.dp
 import app.abcvorschule.ui.rewards.LocalAbcHaptics
 import app.abcvorschule.ui.theme.AbcMotion
 import app.abcvorschule.ui.theme.SunCoral
-import app.abcvorschule.ui.theme.WarmInk
 import app.abcvorschule.ui.world.LocalChromeColors
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Wie lange das Kind den Zurück-Pfeil halten muss, bis die Lektion verlassen wird
@@ -77,18 +75,20 @@ fun AbcHoldToExitButton(
             .pointerInput(onExit) {
                 detectTapGestures(
                     onPress = {
-                        var fill: Job? = null
-                        fill = scope.launch {
-                            try {
-                                progress.animateTo(1f, tween(HoldToExit.HoldMs, easing = LinearEasing))
-                                haptics.tick()
-                                onExit()
-                            } catch (_: CancellationException) {
-                                // Losgelassen, bevor der Ring voll war.
-                            }
+                        // Der Ring ist nur Anzeige. Die Schwelle misst die echte Zeit
+                        // (wie die Elterntür, ParentGate): mit der Systemeinstellung
+                        // „Animationen aus" endet jede Animation im ersten Frame — hinge
+                        // das Verlassen an ihr, beendete jeder Tipp die Lektion.
+                        val fill = scope.launch {
+                            progress.animateTo(1f, tween(HoldToExit.HoldMs, easing = LinearEasing))
                         }
-                        val released = tryAwaitRelease()
-                        if (progress.value < 1f) {
+                        // null = Schwelle erreicht, der Finger liegt noch auf.
+                        val released = withTimeoutOrNull(HoldToExit.HoldMs.toLong()) { tryAwaitRelease() }
+                        if (released == null) {
+                            haptics.tick()
+                            onExit()
+                        } else {
+                            // Losgelassen, bevor die Zeit um war.
                             fill.cancel()
                             scope.launch { progress.animateTo(0f, tween(AbcMotion.QuickMs)) }
                             if (released) {

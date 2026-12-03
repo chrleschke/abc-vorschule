@@ -87,31 +87,53 @@ object SentenceOrderTray {
         distractors: List<WordBlock>,
         placedDisplays: List<String>,
         seed: Int,
-    ): List<WordBlock> = slottedCards(words, atomIds, distractors, placedDisplays, seed).map { it.value }
+    ): List<WordBlock> {
+        // Nach Display: das erste passende Vorkommen geht — nur für Aufrufer, denen
+        // egal ist, welche von zwei gleichen Karten fehlt (wie `WordBuildTray.tiles`).
+        val arranged = arranged(words, atomIds, distractors, seed)
+        val placedSlots = mutableSetOf<Int>()
+        placedDisplays.forEach { display ->
+            arranged.withIndex()
+                .firstOrNull { (slot, card) -> slot !in placedSlots && card.display == display }
+                ?.let { placedSlots += it.index }
+        }
+        return slottedCards(words, atomIds, distractors, placedSlots, seed).map { it.value }
+    }
 
-    /** Wie [cards], mit festem Platz im vollen Tray — Begründung bei `WordBuildTray.slottedTiles`. */
+    /**
+     * Die verbliebenen Karten mit festem Platz im vollen Tray, entfernt nach
+     * [placedSlots] statt nach Display — Begründung bei `WordBuildTray.slottedTiles`
+     * (bei „Mama ist Mama" verschwand sonst die vordere Karte, wenn das Kind die
+     * hintere aufhängte).
+     */
     fun slottedCards(
         words: List<String>,
         atomIds: List<String>,
         distractors: List<WordBlock>,
-        placedDisplays: List<String>,
+        placedSlots: Set<Int>,
         seed: Int,
     ): List<IndexedValue<WordBlock>> {
-        val solution = words.mapIndexed { index, word ->
-            WordBlock(atomId = atomIds.getOrElse(index) { word }, display = word)
-        }
-        val capped = (solution + distractors).take(MaxTrayTiles)
-        val arranged = TrayOrder.arrange(capped, seed) { it.display }
-        val remaining = arranged.withIndex().toMutableList()
-        placedDisplays.forEach { display ->
-            val hit = remaining.indexOfFirst { it.value.display == display }
-            if (hit >= 0) remaining.removeAt(hit)
-        }
+        val remaining = arranged(words, atomIds, distractors, seed)
+            .withIndex()
+            .filterNot { it.index in placedSlots }
         return if (remaining.none { (_, card) -> words.any { it == card.display } }) {
             emptyList()
         } else {
             remaining
         }
+    }
+
+    /** Der volle Tray in Anzeige-Reihenfolge; der Index ist der feste Platz der Karte. */
+    private fun arranged(
+        words: List<String>,
+        atomIds: List<String>,
+        distractors: List<WordBlock>,
+        seed: Int,
+    ): List<WordBlock> {
+        val solution = words.mapIndexed { index, word ->
+            WordBlock(atomId = atomIds.getOrElse(index) { word }, display = word)
+        }
+        return TrayOrder.arrange((solution + distractors).take(MaxTrayTiles), seed) { it.display }
     }
 
     fun pegKey(index: Int): String = "peg-$index"
@@ -145,6 +167,9 @@ fun SentenceOrderTrainer(
     val roundKey = "$roundIndex-${round.sentenceId}"
     val field = rememberDragFieldState(roundKey)
     val placed = remember(roundKey) { mutableStateMapOf<Int, String>() }
+    // Peg → Platz der aufgehängten Karte im vollen Tray: genau die gezogene Karte
+    // verlässt den Tray, nicht die erste mit gleichem Wort.
+    val placedSlots = remember(roundKey) { mutableStateMapOf<Int, Int>() }
     var misses by remember(roundKey) { mutableIntStateOf(0) }
     var resolved by remember(roundKey) { mutableStateOf(false) }
     var completed by remember(roundKey) { mutableStateOf(false) }
@@ -153,18 +178,19 @@ fun SentenceOrderTrainer(
         words,
         atomIds,
         round.distractors,
-        placed.values.toList(),
+        placedSlots.values.toSet(),
         seed = round.sentenceId.hashCode(),
     )
     val haptics = LocalAbcHaptics.current
     // Ruhen statt dimmen (PromptRest): kaum gedämpft, die Ansage-Sperre hält die Taps.
     val interactionOpacity = rememberRestOpacity()
 
-    fun place(index: Int, card: WordBlock) {
+    fun place(index: Int, slot: Int, card: WordBlock) {
         if (resolved || placed[index] != null) return
         field.select(null)
         if (OrderedPlacement.isCorrectPlacement(index, card.display, words)) {
             placed[index] = card.display
+            placedSlots[index] = slot
             haptics.tick()
             onSpeak(card.display)
             if (OrderedPlacement.isSolved(placed.toMap(), words)) {
@@ -303,11 +329,15 @@ fun SentenceOrderTrainer(
                                         // Kind nicht geschafft hat.
                                         morphOnFill = !resolved,
                                         onTap = {
+                                            // Nicht während eines laufenden Drags:
+                                            // ein zweiter Finger auf einem Peg hängte
+                                            // sonst die Karte auf, die der erste noch
+                                            // hält (startDrag wählt sie aus).
                                             val selected = field.selectedKey
+                                                .takeIf { field.draggingKey == null }
                                             val card = cards
                                                 .firstOrNull { (i, c) -> cardKey(i, c) == selected }
-                                                ?.value
-                                            if (card != null) place(index, card)
+                                            if (card != null) place(index, card.index, card.value)
                                             if (filled != null) onSpeak(filled)
                                         },
                                         registerWith = field,
@@ -345,7 +375,7 @@ fun SentenceOrderTrainer(
                                 onSpeak(card.display)
                             },
                             onDropped = { zoneKey ->
-                                SentenceOrderTray.pegIndex(zoneKey ?: "")?.let { place(it, card) }
+                                SentenceOrderTray.pegIndex(zoneKey ?: "")?.let { place(it, cardIndex, card) }
                             },
                             modifier = Modifier
                                 .defaultMinSize(minHeight = AbcDimens.kidTouch - 8.dp)

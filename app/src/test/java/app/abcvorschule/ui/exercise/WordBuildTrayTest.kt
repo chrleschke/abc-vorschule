@@ -116,6 +116,22 @@ class WordBuildTrayTest {
         )
     }
 
+    private val hallo = WordBuildRound(
+        promptTts = "Baue Hallo.",
+        targetAtomId = "hallo",
+        blocks = listOf(WordBlock("ha", "Ha"), WordBlock("letter-l", "l"), WordBlock("letter-l", "l"), WordBlock("letter-o", "o")),
+    )
+    private val halloSeed = hallo.targetAtomId.hashCode()
+
+    /** Die Plätze der beiden l im vollen Tray, in Anzeige-Reihenfolge (vorn, hinten). */
+    private fun lSlots(): List<Int> =
+        WordBuildTray.slottedTiles(hallo, emptySet(), halloSeed)
+            .filter { it.value.display == "l" }
+            .map { it.index }
+
+    private fun keys(tiles: List<IndexedValue<WordBlock>>): List<String> =
+        tiles.map { (slot, block) -> WordBuildTray.tileKey(slot, block) }
+
     /**
      * „Hallo" hat zwei gleiche l. Setzt das Kind das erste ein, behält das zweite
      * seinen eigenen Platz und damit seinen eigenen Schlüssel — sonst erbt es den
@@ -123,19 +139,41 @@ class WordBuildTrayTest {
      */
     @Test
     fun aRemainingDuplicateKeepsItsOwnSlotAndKey() {
-        val hallo = WordBuildRound(
-            promptTts = "Baue Hallo.",
-            targetAtomId = "hallo",
-            blocks = listOf(WordBlock("ha", "Ha"), WordBlock("letter-l", "l"), WordBlock("letter-l", "l"), WordBlock("letter-o", "o")),
-        )
-        val seed = hallo.targetAtomId.hashCode()
-        val before = WordBuildTray.slottedTiles(hallo, emptyList(), seed)
-        val after = WordBuildTray.slottedTiles(hallo, listOf("l"), seed)
-        val keysBefore = before.map { (slot, block) -> WordBuildTray.tileKey(slot, block) }
-        val keysAfter = after.map { (slot, block) -> WordBuildTray.tileKey(slot, block) }
+        val (front, rear) = lSlots()
+        val before = WordBuildTray.slottedTiles(hallo, emptySet(), halloSeed)
+        val after = WordBuildTray.slottedTiles(hallo, setOf(front), halloSeed)
+        val keysBefore = keys(before)
+        val keysAfter = keys(after)
 
         assertEquals(before.size - 1, after.size)
         assertTrue("jeder verbliebene Schlüssel war schon vorher genau diese Kachel", keysBefore.containsAll(keysAfter))
         assertEquals("genau ein Schlüssel ist weg", 1, (keysBefore - keysAfter.toSet()).size)
+        assertTrue("das hintere l bleibt auf seinem Platz", after.any { it.index == rear })
+        assertTrue("das gesetzte vordere l ist weg", after.none { it.index == front })
+    }
+
+    /**
+     * Der umgekehrte Griff: das Kind zieht das **hintere** l. Nach Display entfernt
+     * verschwand dann das vordere, und die gezogene Kachel blieb mit ihrem Schlüssel
+     * im Tray — sie flog vom Rahmen zurück, als wäre sie abgelehnt worden.
+     */
+    @Test
+    fun theDraggedRearDuplicateIsTheOneThatLeavesTheTray() {
+        val (front, rear) = lSlots()
+        val before = WordBuildTray.slottedTiles(hallo, emptySet(), halloSeed)
+        val after = WordBuildTray.slottedTiles(hallo, setOf(rear), halloSeed)
+        val rearKey = WordBuildTray.tileKey(rear, hallo.blocks[1])
+        val frontKey = WordBuildTray.tileKey(front, hallo.blocks[1])
+
+        assertEquals(before.size - 1, after.size)
+        assertTrue("die gezogene Kachel ist weg", rearKey !in keys(after))
+        assertTrue("das vordere l liegt unverändert im Tray", frontKey in keys(after))
+        assertEquals("genau der Schlüssel der gezogenen Kachel fehlt", listOf(rearKey), keys(before) - keys(after).toSet())
+    }
+
+    @Test
+    fun theTrayEmptiesOnceBothDuplicatesAndTheRestArePlaced() {
+        val all = WordBuildTray.slottedTiles(hallo, emptySet(), halloSeed).map { it.index }.toSet()
+        assertTrue(WordBuildTray.slottedTiles(hallo, all, halloSeed).isEmpty())
     }
 }

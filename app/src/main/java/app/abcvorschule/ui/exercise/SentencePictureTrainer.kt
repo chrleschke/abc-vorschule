@@ -1,5 +1,6 @@
 package app.abcvorschule.ui.exercise
 
+import android.os.SystemClock
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -173,6 +174,8 @@ fun SentencePictureTrainer(
         glowLevel * breath
     }
 
+    val missLockout = remember(roundKey) { MissLockout() }
+
     fun choose(correct: Boolean, tappedLeft: Boolean) {
         if (solvedCorrect) return
         if (correct) {
@@ -180,6 +183,9 @@ fun SentencePictureTrainer(
             haptics.success()
             onResult(true, false, scoredIds)
         } else {
+            // Trommeln auf das falsche Bild ist ein Fehlversuch, nicht fünf — sonst
+            // begänne der Satz bei jedem Tipp von vorn ([MissLockout]).
+            if (!missLockout.registerMiss(SystemClock.uptimeMillis())) return
             wrongOnLeft = tappedLeft
             wrongTick += 1
             haptics.nudge()

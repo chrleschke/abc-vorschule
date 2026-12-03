@@ -23,7 +23,6 @@ import app.abcvorschule.ui.rewards.StarCounterAnchor
 import app.abcvorschule.ui.theme.AbcMotion
 import app.abcvorschule.ui.theme.StarGold
 import app.abcvorschule.ui.theme.StarGoldDeep
-import app.abcvorschule.ui.theme.WarmInk
 import app.abcvorschule.ui.world.LocalChromeColors
 
 /** Kantenlänge des Sterns neben der Zahl. */

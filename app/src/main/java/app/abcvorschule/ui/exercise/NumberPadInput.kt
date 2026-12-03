@@ -61,19 +61,57 @@ object NumberPadInput {
     /** Abstand zwischen den Tasten. */
     const val KeyGapDp = 8f
 
+    /** Enger Abstand, wenn fünf Tasten mit [MinKeyDp] und [KeyGapDp] nicht in die Reihe passen. */
+    const val NarrowKeyGapDp = 5f
+
     /** Größte Taste — darüber wird der Block auf Tablets zur Fläche statt zur Tastatur. */
     const val MaxKeyDp = 72f
 
     /**
-     * Unterste Taste: der Boden aller Kinder-Trefferflächen (Satz-Architekt,
+     * Bequeme kleinste Taste: der Boden aller Kinder-Trefferflächen (Satz-Architekt,
      * Wort-Bauer-Rahmen), nicht [app.abcvorschule.ui.theme.AbcDimens.kidTouch] —
-     * fünf 80-dp-Tasten passen auf keinem 360-dp-Telefon in eine Reihe.
+     * fünf 80-dp-Tasten passen auf keinem 360-dp-Telefon in eine Reihe. Kein harter
+     * Boden: auf einem 320-dp-Gerät bleiben dem Block 280 dp, und fünf 56-dp-Tasten
+     * brauchen 312 — die fünfte Taste jeder Reihe („5", „0") bekam dann nur den Rest
+     * (24 dp). Dort gibt erst der Abstand nach, dann die Taste, und alle fünf bleiben
+     * gleich breit.
      */
     const val MinKeyDp = 56f
 
-    /** Kantenlänge einer Taste für die verfügbare Breite: fünf Tasten plus vier Abstände. */
-    fun keySizeDp(availableWidthDp: Float): Float =
-        ((availableWidthDp - 4 * KeyGapDp) / 5f).coerceIn(MinKeyDp, MaxKeyDp)
+    /** Ob fünf Tasten mit [MinKeyDp] und dem bequemen Abstand in die Reihe passen. */
+    private fun fitsComfortably(availableWidthDp: Float): Boolean =
+        5 * MinKeyDp + 4 * KeyGapDp <= availableWidthDp
+
+    /** Abstand zwischen den Tasten für die verfügbare Breite. */
+    fun keyGapDp(availableWidthDp: Float): Float =
+        if (fitsComfortably(availableWidthDp)) KeyGapDp else NarrowKeyGapDp
+
+    /**
+     * Kantenlänge einer Taste für die verfügbare Breite: fünf gleich breite Tasten plus
+     * vier Abstände ([keyGapDp]) passen immer hinein. Auf 280 dp sind das 52 dp.
+     */
+    fun keySizeDp(availableWidthDp: Float): Float {
+        val fit = ((availableWidthDp - 4 * keyGapDp(availableWidthDp)) / 5f).coerceAtLeast(0f)
+        return if (fitsComfortably(availableWidthDp)) minOf(MaxKeyDp, fit) else minOf(MinKeyDp, fit)
+    }
+
+    /** Ziffer auf einer Taste: `headlineMedium`, gedeckelt wie alle Zahlen des Rechnens. */
+    fun keyTextSp(baseSp: Float, fontScale: Float): Float = MathBoardSizing.cappedSp(baseSp, fontScale)
+
+    /**
+     * Schriftgröße im Antwortfeld. Ungedeckelt wuchs das Feld mit der Systemschrift
+     * ([fieldWidthDp]) und quetschte ab etwa 1.7 die Absende-Taste aus der Reihe;
+     * gedeckelt ([MathBoardSizing.MaxFontScale]) bleibt es bei höchstens ~144 dp.
+     */
+    fun fieldTextSp(baseSp: Float, fontScale: Float): Float = MathBoardSizing.cappedSp(baseSp, fontScale)
+
+    /** Breite der oberen Reihe: Löschen, Antwortfeld, Absenden mit ihren Abständen. */
+    fun topRowWidthDp(availableWidthDp: Float, fieldTextSp: Float, fontScale: Float): Float =
+        2 * keySizeDp(availableWidthDp) + fieldWidthDp(fieldTextSp, fontScale) +
+            2 * (keyGapDp(availableWidthDp) + TopRowExtraGapDp)
+
+    /** Die obere Reihe steht etwas luftiger als die Ziffern. */
+    const val TopRowExtraGapDp = 4f
 
     fun resetToken(roundKey: String, misses: Int): String = "$roundKey#$misses"
 }

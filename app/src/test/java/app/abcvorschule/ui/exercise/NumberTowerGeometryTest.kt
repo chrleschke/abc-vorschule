@@ -64,4 +64,107 @@ class NumberTowerGeometryTest {
         assertEquals(4, TowerTiming.leftNumber(MathOperation.Multiply, 3, 4, jumped = false, merged = false))
         assertEquals(12, TowerTiming.leftNumber(MathOperation.Multiply, 3, 4, jumped = false, merged = true))
     }
+
+    // --- Trefferzonen -----------------------------------------------------------
+
+    private fun layout(op: MathOperation, left: Int, right: Int): TowerLayout =
+        TowerLayout.of(op, left, right, b = 20f, width = 400f, towerHeight = 120f)
+
+    /**
+     * „12 + 9": die Summe (21, fünf Säulen) ist breiter als der linke Turm plus Lücke und
+     * ragt über die erste blaue Säule. Vor dem Sprung gehört die dem rechten Turm — ein
+     * Tipp darauf sagte sonst „zwölf".
+     */
+    @Test
+    fun beforeTheJumpTheFirstBlueColumnBelongsToTheRightTower() {
+        val lay = layout(MathOperation.Add, 12, 9)
+        val firstBlueColumn = lay.rightX + lay.block / 2f
+        assertTrue("Die Summe muss hier überlappen", lay.leftX + lay.sumWidth > firstBlueColumn)
+        assertEquals(TowerHit.Right, lay.hit(firstBlueColumn, jumped = false))
+        assertEquals(TowerHit.Left, lay.hit(lay.leftX + lay.block / 2f, jumped = false))
+        assertEquals(TowerHit.Left, lay.hit(lay.leftX + lay.leftWidth - 1f, jumped = false))
+    }
+
+    /** Nach dem Sprung steht dort die Summe; der leere rechte Platz sagt nichts mehr. */
+    @Test
+    fun afterTheJumpTheSumOwnsItsWholeWidthAndTheEmptyRightPlaceIsSilent() {
+        val lay = layout(MathOperation.Add, 12, 9)
+        assertEquals(TowerHit.Left, lay.hit(lay.rightX + lay.block / 2f, jumped = true))
+        assertEquals(TowerHit.Left, lay.hit(lay.leftX + lay.sumWidth - 1f, jumped = true))
+        assertEquals(TowerHit.None, lay.hit(lay.rightX + lay.rightWidth, jumped = true))
+        // Auch wenn die Summe nicht breiter ist als der linke Turm (2 + 1).
+        val small = layout(MathOperation.Add, 2, 1)
+        assertEquals(TowerHit.Right, small.hit(small.rightX + 1f, jumped = false))
+        assertEquals(TowerHit.None, small.hit(small.rightX + small.block / 2f, jumped = true))
+    }
+
+    /** Bei keiner Plus-Aufgabe überdeckt die linke Zone vor dem Sprung den rechten Turm. */
+    @Test
+    fun noAdditionLetsTheLeftZoneCoverTheRightTowerBeforeTheJump() {
+        for (l in 1..29) for (r in 1..(30 - l)) {
+            val lay = layout(MathOperation.Add, l, r)
+            for (col in 0 until NumberTowerGeometry.columns(r)) {
+                val x = lay.rightX + col * lay.block * (1f + NumberTowerGeometry.ColumnGapFraction) + lay.block / 2f
+                assertEquals("$l + $r, Säule $col", TowerHit.Right, lay.hit(x, jumped = false))
+            }
+        }
+    }
+
+    /** Minus: beide Türme bleiben stehen und antippbar, auch nach dem Sprung. */
+    @Test
+    fun subtractionKeepsBothTowersTappable() {
+        val lay = layout(MathOperation.Subtract, 9, 6)
+        listOf(false, true).forEach { jumped ->
+            assertEquals(TowerHit.Left, lay.hit(lay.leftX + 1f, jumped))
+            assertEquals(TowerHit.Right, lay.hit(lay.rightX + 1f, jumped))
+        }
+        assertEquals(TowerHit.None, lay.hit(0f, jumped = false))
+    }
+
+    // --- Takt -------------------------------------------------------------------
+
+    private val shippedRounds = app.abcvorschule.content.ContentRepository.fromClasspath().load()
+        .tasks.values.filterIsInstance<app.abcvorschule.content.CountAddSpec>().flatMap { it.rounds }
+
+    /**
+     * Antwortet das Kind ohne vorherigen Tipp, laufen Sprung und Verschmelzen
+     * hintereinander — und müssen in die Erfolgszeremonie passen, die nicht wartet.
+     * Im gemächlichen Takt wären es bei „30 − 15" 7,4 s.
+     */
+    @Test
+    fun theSolvedSequenceOfEveryShippedRoundStaysUnderTheCap() {
+        val rounds = shippedRounds.mapNotNull { round ->
+            MathOperation.fromWireName(round.operation)?.takeIf { it != MathOperation.Multiply }?.let { it to round }
+        }
+        assertTrue("Der Pack muss Plus- und Minus-Runden haben", rounds.size > 10)
+        rounds.forEach { (op, round) ->
+            val name = "${round.left} ${op.symbol} ${round.right}"
+            val jump = TowerTiming.jumpTotal(op, round.right, TowerTiming.solvedStep(op, round.right))
+            assertTrue("$name: Sprung $jump s", jump <= TowerTiming.SolvedJumpCapS + 0.001f)
+            val sequence = TowerTiming.solvedSequenceS(op, round.right)
+            assertTrue("$name: $sequence s", sequence < TowerTiming.SolvedSequenceCapS)
+            // Gestaucht heißt nie langsamer als auf Tipp.
+            assertTrue(name, jump <= TowerTiming.jumpTotal(op, round.right) + 0.001f)
+        }
+        // Der Befund selbst: ungestaucht läge die längste Runde weit über dem Deckel.
+        val slowest = rounds.maxOf { (op, round) -> TowerTiming.jumpTotal(op, round.right) + TowerTiming.MergeTotalS }
+        assertTrue("längste ungestauchte Sequenz: $slowest s", slowest > TowerTiming.SolvedSequenceCapS)
+    }
+
+    /** Der Sprung auf Tipp vor der Antwort behält sein Tempo. */
+    @Test
+    fun theTappedJumpKeepsItsPace() {
+        assertEquals(0.1f + 15 * 0.34f + 0.6f, TowerTiming.jumpTotal(MathOperation.Subtract, 15), 0.001f)
+        assertEquals(0.1f + 9 * 0.32f + 0.55f, TowerTiming.jumpTotal(MathOperation.Add, 9), 0.001f)
+        // Kurze Sprünge werden auch gelöst nicht gestaucht.
+        assertEquals(TowerTiming.AddStepS, TowerTiming.solvedStep(MathOperation.Add, 1), 0f)
+    }
+
+    /** Mitten im Sprung gelöst: der Rest läuft höchstens bis zum Deckel. */
+    @Test
+    fun aRunningJumpIsOnlyHurriedOnceSolved() {
+        assertEquals(4f, TowerTiming.restOfJumpS(4f, capped = false), 0f)
+        assertEquals(TowerTiming.SolvedJumpCapS, TowerTiming.restOfJumpS(4f, capped = true), 0f)
+        assertEquals(0.5f, TowerTiming.restOfJumpS(0.5f, capped = true), 0f)
+    }
 }

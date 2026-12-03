@@ -12,7 +12,7 @@ data class FinalePicture(
 
 /**
  * Ableitung und Maße der Finale-Bildreihe. Compose-frei, damit die Entscheidungen
- * testbar bleiben — das Repo hat keine androidTests.
+ * als JVM-Unit-Test prüfbar bleiben, ohne Gerät oder Emulator.
  *
  * Deterministisch wie [app.abcvorschule.content.LessonSigns]: kein Random, keine
  * Sortierung. Die Reihenfolge ist die des Satzes, weil sie den Satz erzählt.

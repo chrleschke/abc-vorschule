@@ -92,7 +92,6 @@ data class SessionUiState(
     val trainerIndex: Int = 0,
     val roundIndex: Int = 0,
     val points: Int = 0,
-    val sessionPoints: Int = 0,
     /**
      * Das Finale der abgeschlossenen Lektion — gesetzt **nur** beim echten Abschluss.
      * Bleibt es null, greift die schlanke End-Screen-Variante — ein Defensivpfad für

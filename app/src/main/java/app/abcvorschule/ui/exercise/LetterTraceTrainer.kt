@@ -5,7 +5,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,6 +21,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -41,6 +42,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -132,7 +134,10 @@ fun LetterTraceTrainer(
     LaunchedEffect(morphAnim, reward || resolved) {
         morphAnim.animateTo(if (reward || resolved) 1f else 0f)
     }
-    val morph = morphAnim.value
+    // Gebraucht wird nur der Umschlag am Ende der Feder (Glyph → Belohnungskarte).
+    // `morphAnim.value` direkt in der Komposition gelesen rekomponierte den ganzen
+    // Trainer bei jedem Frame der Feder, ohne dass sich dazwischen etwas zeigte.
+    val showReward by remember(roundKey) { derivedStateOf { morphAnim.value >= 1f } }
 
     // The completed glyph holds for a beat before the reward page takes over. The
     // delay has to sit in front of onResult: reporting the result starts the spoken
@@ -176,7 +181,7 @@ fun LetterTraceTrainer(
                     // nur der Deckel GlyphBoxMax übrig.
                     if (maxHeight.isFinite) maxHeight / bandOverhang else GlyphBoxMax,
                 )
-                if (morph < 1f) {
+                if (!showReward) {
                     Box(
                         modifier = Modifier.size(glyphSide),
                         contentAlignment = Alignment.Center,
@@ -297,14 +302,22 @@ fun LetterTraceTrainer(
         answers = {
             // Repeated off-road nudges make the resolve available (R10) — and so do
             // repeated fruitless taps, which is how a child who cannot drag gets on (R15).
-            if (TraceProgress.resolveAvailable(offRoadCount, tapsWithoutTrace) && !done && !resolved) {
-                AbcResolveButton(
-                    onClick = {
-                        resolved = true
-                        onResult(false, true, listOf(atom.id))
-                    },
-                )
-            }
+            //
+            // Der Knopf belegt seinen Platz von Anfang an (§9, „Der Aufgabenblock steht
+            // still"): er erscheint mitten im Ziehen — beim Verlassen der Straße —, und
+            // ein Antwortblock, der erst dann um ihn wächst, schöbe den Glyph unter dem
+            // Finger weg. Bei höhenbegrenztem Kasten würde zudem `layout` neu gebaut,
+            // der Zeiger-Block startete neu und der Zug wäre abgebrochen.
+            val resolveShown =
+                TraceProgress.resolveAvailable(offRoadCount, tapsWithoutTrace) && !done && !resolved
+            AbcResolveButton(
+                onClick = {
+                    if (done || resolved) return@AbcResolveButton
+                    resolved = true
+                    onResult(false, true, listOf(atom.id))
+                },
+                modifier = Modifier.reserveSpace(shown = resolveShown),
+            )
         },
     )
 }
@@ -493,20 +506,18 @@ private fun TraceCanvas(
             // the strokes, and a gesture block holding the old layout would hit-test
             // against pixels the canvas no longer draws.
             .pointerInput(atom.id, layout) {
-                detectDragGestures(
-                    onDrag = { change, _ ->
-                        change.consume()
-                        val current = layout ?: return@detectDragGestures
+                detectTraceStrokes(
+                    onSample = { finger ->
+                        val current = layout ?: return@detectTraceStrokes
                         onFinger(
-                            TracePoint(change.position.x, change.position.y),
+                            finger,
                             current.boxSize,
                             current.corridorFraction,
                             current.strokes,
                             current.stars,
                         )
                     },
-                    onDragEnd = { onDragFinished() },
-                    onDragCancel = { onDragFinished() },
+                    onStrokeEnd = onDragFinished,
                 )
             }
             // A tap collects nothing — this trainer practices the writing movement, and
@@ -626,6 +637,54 @@ private fun TraceCanvas(
                 gait = gait,
             )
         }
+    }
+}
+
+/**
+ * Zeiger-Schleife des Spurensuchers. Mit einem Finger verhält sie sich wie
+ * `detectDragGestures` (erst nach der Touch-Slop-Schwelle, dann jede Bewegung als
+ * Probe); welcher Finger schreibt und wann ein Strich endet, entscheidet
+ * [TraceStrokeTracker] — dort steht auch, warum `detectDragGestures` nicht reichte.
+ *
+ * [onStrokeEnd] kommt auch, wenn der Block selbst endet (neues Layout, Runde vorbei):
+ * die Brücke zur letzten Probe darf keinen Neustart überleben.
+ */
+private suspend fun PointerInputScope.detectTraceStrokes(
+    onSample: (TracePoint) -> Unit,
+    onStrokeEnd: () -> Unit,
+) {
+    try {
+        awaitEachGesture {
+            val tracker = TraceStrokeTracker(viewConfiguration.touchSlop)
+            do {
+                val event = awaitPointerEvent()
+                val step = tracker.onEvent(
+                    event.changes.map { change ->
+                        val wentDown = change.pressed && !change.previousPressed
+                        TracePointer(
+                            id = change.id.value,
+                            position = TracePoint(change.position.x, change.position.y),
+                            pressed = change.pressed,
+                            wentDown = wentDown,
+                            moved = change.position != change.previousPosition,
+                            // Das Aufsetzen verbraucht der Tipp-Erkenner daneben immer;
+                            // das zählt nicht als „jemand anders hat die Geste".
+                            consumed = change.isConsumed && !wentDown,
+                        )
+                    },
+                )
+                when (step) {
+                    is TraceStrokeStep.Sample -> {
+                        event.changes.firstOrNull { it.id.value == step.pointerId }?.consume()
+                        onSample(step.position)
+                    }
+                    TraceStrokeStep.StrokeEnd -> onStrokeEnd()
+                    TraceStrokeStep.None -> Unit
+                }
+            } while (event.changes.any { it.pressed })
+        }
+    } finally {
+        onStrokeEnd()
     }
 }
 

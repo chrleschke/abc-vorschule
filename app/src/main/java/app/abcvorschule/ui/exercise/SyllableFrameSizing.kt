@@ -69,8 +69,7 @@ object SyllableFrameSizing {
      *    die Skala den sp-Wert, die *gerenderte* Kachel bleibt so breit wie bei 1.0.
      * 2. Reicht das nicht, gibt die Spur Breite ab — bis [MinGapDp].
      * 3. Erst dann schrumpft der Glyph unter seine Basisgröße, nie unter
-     *    [WordFrameSizing.MinGlyphSp] (unlesbar ist schlimmer als übergelaufen,
-     *    derselbe Trade wie dort).
+     *    [WordFrameSizing.MinGlyphSp] (unlesbar ist schlimmer als übergelaufen).
      */
     fun mergeLayout(
         availableDp: Float,
@@ -116,8 +115,8 @@ object SyllableFrameSizing {
     }
 
     /**
-     * Kachelbreite aus der *gerenderten* Glyphbreite (sp × fontScale), Muster
-     * [WordFrameSizing.fittedFrameWidthDp]. [MinWidthDp] bleibt der Boden: zwei
+     * Kachelbreite aus der *gerenderten* Glyphbreite (sp × fontScale).
+     * [MinWidthDp] bleibt der Boden: zwei
      * Böden plus [MinGapDp] sind 240dp und passen auf jede unterstützte Bühne.
      */
     fun tileWidthDp(chars: Int, glyphSp: Float, fontScale: Float): Float =

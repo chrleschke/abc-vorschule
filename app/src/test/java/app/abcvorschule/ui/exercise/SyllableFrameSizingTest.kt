@@ -139,8 +139,9 @@ class SyllableFrameSizingTest {
     fun anUnauthoredMonsterPairDegradesToTheLegibilityFloorInsteadOfVanishing() {
         // "schwer"+"chen" (10 chars) is beyond anything authored. At 296dp and
         // scale 2.0 even MinGapDp does not save the fit — then MinGlyphSp wins
-        // over the fit, the same trade WordFrameSizing.glyphSp makes: an
-        // illegible tile is worse than an overflowing one.
+        // over the fit: an illegible tile is worse than an overflowing one.
+        // (The Wort-Bauer no longer makes that trade — WordFrameSizing.solve
+        // always fits the stage.)
         val layout = SyllableFrameSizing.mergeLayout(296f, "schwer", "chen", 2f)
         assertEquals(WordFrameSizing.MinGlyphSp, layout.glyphSp, 0.01f)
         assertTrue(layout.leftWidthDp >= SyllableFrameSizing.MinWidthDp)

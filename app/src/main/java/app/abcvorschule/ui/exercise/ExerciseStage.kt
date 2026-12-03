@@ -15,6 +15,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.isFinite
 import androidx.compose.ui.zIndex
@@ -173,3 +175,22 @@ fun ExerciseStage(
         }
     }
 }
+
+/**
+ * Hält den Platz eines Bauteils frei, solange es nicht [shown] ist: gemessen wird es
+ * wie immer, aber nicht platziert — damit ist es weder zu sehen noch antippbar, und
+ * für Vorlese-Dienste gibt es es nicht. Für „Zeig mir", das erst im Lauf einer Runde
+ * erscheint: der Antwortblock hat so von Anfang an seine endgültige Höhe, und der
+ * darüber zentrierte Aufgabenblock steht still (§9). Gemessen statt gerechnet, aus
+ * demselben Grund wie `holdTallest` im Wort-Bauer — die Knopfhöhe hängt an der
+ * Systemschriftgröße.
+ */
+internal fun Modifier.reserveSpace(shown: Boolean): Modifier =
+    if (shown) {
+        this
+    } else {
+        layout { measurable, constraints ->
+            val placeable = measurable.measure(constraints)
+            layout(placeable.width, placeable.height) {}
+        }.clearAndSetSemantics {}
+    }

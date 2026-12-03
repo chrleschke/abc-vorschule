@@ -176,6 +176,10 @@ fun SyllableMergeTrainer(
         }
     }
 
+    // Wohin die Finger die Kacheln gerade ziehen. Kein State: gelesen und geschrieben
+    // nur in den Zieh-Rückrufen, gezeichnet wird weiter aus `fraction`.
+    val dragTarget = remember(roundKey) { MergeDragTarget() }
+
     fun speakTile(fromRightTile: Boolean) {
         onSpeak(if (fromRightTile) round.rightDisplay else round.stretchTts)
     }
@@ -204,31 +208,56 @@ fun SyllableMergeTrainer(
     // der gemessenen Bühnenbreite, und ein pointerInput fängt seine Captures beim
     // Start ein — ohne den Key rechnete eine nach Breiten-/Skalenwechsel laufende
     // Geste mit der alten Distanz weiter.
+    //
+    // Fällt `enabled` oder `travelPx` mitten im Zug weg, endet dieser Block ohne
+    // onDragEnd/onDragCancel. Das `finally` schwingt dann genauso ein wie ein
+    // Loslassen — sonst bliebe `dragging` wahr (die Einladung zum Schieben käme nie
+    // wieder) und die Kacheln stünden auf dem Zwischenwert.
     fun Modifier.mergeDrag(fromRightTile: Boolean, enabled: Boolean, travelPx: Float): Modifier =
         if (!enabled) this else pointerInput(roundKey, travelPx) {
-            detectDragGestures(
-                onDragStart = {
-                    dragging = true
-                    // Der Finger übernimmt: ein laufender Anzieh-Schnapp gibt ab
-                    // (sein snapTo unten cancelt ihn ohnehin), und die Bitte wird
-                    // zurückgesetzt, damit das nächste Loslassen wieder als NEUER
-                    // Wert ankommt und den Effect startet.
-                    attractRequest = 0
-                    scope.launch { idleNudge.snapTo(0f) }
-                    speakTile(fromRightTile)
-                },
-                onDrag = { change, amount ->
-                    change.consume()
-                    val target = MergeProgress.applyDrag(fraction.value, amount.x, travelPx, fromRightTile)
-                    scope.launch { fraction.snapTo(target) }
-                    if (MergeProgress.isContact(target)) {
-                        dragging = false
-                        commit()
-                    }
-                },
-                onDragEnd = { settle() },
-                onDragCancel = { settle() },
-            )
+            var holding = false
+            // Gibt den Zug dieses Erkenners ab; wahr, wenn damit kein Finger mehr zieht.
+            fun release(): Boolean {
+                if (!holding) return false
+                holding = false
+                dragTarget.fingers--
+                return dragTarget.fingers == 0
+            }
+            try {
+                detectDragGestures(
+                    onDragStart = {
+                        holding = true
+                        if (dragTarget.fingers++ == 0) dragTarget.value = fraction.value
+                        dragging = true
+                        // Der Finger übernimmt: ein laufender Anzieh-Schnapp gibt ab
+                        // (sein snapTo unten cancelt ihn ohnehin), und die Bitte wird
+                        // zurückgesetzt, damit das nächste Loslassen wieder als NEUER
+                        // Wert ankommt und den Effect startet.
+                        attractRequest = 0
+                        scope.launch { idleNudge.snapTo(0f) }
+                        speakTile(fromRightTile)
+                    },
+                    onDrag = { change, amount ->
+                        change.consume()
+                        // Vom gemerkten Ziel aus weitergerechnet, nicht von `fraction.value`:
+                        // das snapTo unten läuft erst später, und zwei Finger (je einer pro
+                        // Kachel) im selben Ereignis läsen sonst denselben alten Wert — der
+                        // Weg des ersten ginge verloren.
+                        val target = MergeProgress.applyDrag(dragTarget.value, amount.x, travelPx, fromRightTile)
+                        dragTarget.value = target
+                        scope.launch { fraction.snapTo(target) }
+                        if (MergeProgress.isContact(target)) {
+                            release()
+                            dragging = false
+                            commit()
+                        }
+                    },
+                    onDragEnd = { if (release()) settle() },
+                    onDragCancel = { if (release()) settle() },
+                )
+            } finally {
+                if (release()) settle()
+            }
         }
 
     // Invitation to slide: after a quiet moment the tiles breathe towards each
@@ -366,6 +395,12 @@ fun SyllableMergeTrainer(
         },
         answers = {},
     )
+}
+
+/** Gemeinsames Zieh-Ziel beider Kacheln und wie viele Finger gerade ziehen. */
+private class MergeDragTarget {
+    var value = 0f
+    var fingers = 0
 }
 
 /**

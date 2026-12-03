@@ -539,7 +539,7 @@ identisch. `poolSalt` in `profiles.json` hochzählen würfelt bewusst alles neu.
 | `profiles.json` | ja | Instruktionen, Sampling, Seed-Pools — **kuratierte Entscheidungen** |
 | `locks.json` | ja | pro Clip festgenagelte Seeds, Produktionstext `textOverride`, Entwurf `draftText`, optional `speaker`, `language`, `generateSeed` und `cleared` — **kuratierte Entscheidungen** |
 | `extra-strings.json` | ja | hartkodierte Kotlin-Strings |
-| `out/` | nein | Manifest, Render-State, Audio, Kandidaten — jederzeit neu erzeugbar |
+| `out/` | nein | Manifest, Render-State, Audio, Kandidaten — **nicht** vollständig neu erzeugbar: unter `out/candidates/` liegen die Mikrofon-Rohaufnahmen (`<seed>.raw.wav`) und die Sidecars mit den Hand-Schnitten. Eigenes Backup nötig. |
 
 `profiles.json` und `locks.json` nie automatisiert überschreiben: darin steckt Hörarbeit.
 

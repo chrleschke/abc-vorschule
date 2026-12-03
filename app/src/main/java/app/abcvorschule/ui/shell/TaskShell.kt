@@ -201,6 +201,7 @@ fun TaskShell(
                     advanceFromLessonId = state.pathAdvanceFromLessonId,
                     advanceFinished = state.pathAdvanceFinished,
                     points = state.points,
+                    allFinished = viewModel.pathAllFinished(),
                     onOpenLesson = { viewModel.openLesson(it) },
                     onLockedTap = {
                         // A tap must never be a silent no-op, with or without TTS.
@@ -285,19 +286,32 @@ private fun PracticeBody(
     val round = state.currentRound
     val haptics = LocalAbcHaptics.current
     val scope = rememberCoroutineScope()
-    val speakPrompt = {
-        scope.launch {
-            onSpeakPromptSequence(viewModel.currentPromptParts())
-        }
-        Unit
-    }
-
     // Zurückgesetzt auf true, sobald Runde/Task wechseln — sofort in derselben
     // Composition, damit kein Frame lang die neue Runde fälschlich entsperrt
     // aussieht, bevor der Effekt unten läuft (siehe design doc).
     var interactionLocked by remember(task?.spec?.id, state.roundIndex) { mutableStateOf(true) }
     // Ruhen und Aufwachen (PromptRest): die Aufgabe ruht, solange die Ansage läuft, und
     // ein Tipp in dieser Zeit bekommt eine leise Antwort statt zu verpuffen.
+    // Wem die Ansage gerade gehört (§7, Ansage-Sperre). Tippt das Kind während der
+    // Rundenansage den Lautsprecher, löst dessen Sequenz die laufende ab: die abgelöste
+    // kehrt zurück, ohne zu Ende gesprochen zu haben, und darf das Feld dann nicht
+    // freigeben — sonst ist es offen, während die Ansage gerade neu beginnt. Entsperren
+    // darf nur der jeweils jüngste Lauf, und zwar an derselben Stelle wie der erste.
+    // Der jüngste Lauf entsperrt immer, auch wenn ihn etwas anderes abschneidet (App im
+    // Hintergrund, ein anderer Sprechaufruf) — das Feld kann also nicht gesperrt hängen.
+    val promptTurn = remember(task?.spec?.id, state.roundIndex) { PromptTurn() }
+    val announce: suspend (List<String>) -> Unit = { parts ->
+        val turn = ++promptTurn.latest
+        val unlockIndex = viewModel.currentPromptUnlockIndex()
+        onSpeakIntroSequence(parts) { index ->
+            if (index == unlockIndex && promptTurn.latest == turn) interactionLocked = false
+        }
+        if (promptTurn.latest == turn) interactionLocked = false
+    }
+    val speakPrompt = {
+        scope.launch { announce(viewModel.currentPromptParts()) }
+        Unit
+    }
     val promptRest = rememberPromptRest(interactionLocked)
     val earlyTaps = remember { MutableSharedFlow<Offset>(extraBufferCapacity = 8) }
     var promptNudge by remember { mutableIntStateOf(0) }
@@ -318,11 +332,7 @@ private fun PracticeBody(
             if (parts.isEmpty()) {
                 interactionLocked = false
             } else {
-                val unlockIndex = viewModel.currentPromptUnlockIndex()
-                onSpeakIntroSequence(parts) { index ->
-                    if (index == unlockIndex) interactionLocked = false
-                }
-                interactionLocked = false
+                announce(parts)
             }
         } else {
             interactionLocked = false
@@ -475,7 +485,7 @@ private fun PracticeBody(
                             val up = waitForUpOrCancellation(pass = PointerEventPass.Final) ?: return@awaitEachGesture
                             val at = stageOrigin.topLeft + up.position
                             // Der Lautsprecher spielt die Ansage — ein Tipp auf ihn ist gewollt.
-                            if (speakerBounds.rect.inflate(SpeakerSlopPx).contains(at)) return@awaitEachGesture
+                            if (speakerBounds.rect.inflate(SpeakerSlop.toPx()).contains(at)) return@awaitEachGesture
                             if ((up.position - down.position).getDistance() > viewConfiguration.touchSlop) return@awaitEachGesture
                             val now = System.currentTimeMillis()
                             if (now - stageOrigin.lastEarlyTap < EarlyTapCooldownMs) return@awaitEachGesture
@@ -526,6 +536,11 @@ private fun PracticeBody(
     }
 }
 
+/** Zähler der Ansage-Läufe einer Runde: nur der jüngste darf entsperren. Kein State. */
+private class PromptTurn {
+    var latest: Int = 0
+}
+
 /** Wo die Übungsfläche im Root liegt, und wann zuletzt früh getippt wurde. Kein State. */
 private class StageOrigin {
     var topLeft: Offset = Offset.Zero
@@ -562,6 +577,7 @@ private fun EarlyTapRings(rings: SnapshotStateList<EarlyTapRing>, modifier: Modi
 
 /** Frühe Tipps antworten höchstens so oft — ein Trommeln bleibt ein leises Blubbern. */
 private const val EarlyTapCooldownMs = 220L
-private const val SpeakerSlopPx = 24f
+/** Rand um den Lautsprecher, der noch als Tipp auf ihn zählt. */
+private val SpeakerSlop = 8.dp
 private const val EarlyTapVolume = 0.6f
 private const val EarlyTapRingMs = 600

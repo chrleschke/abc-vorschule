@@ -6,10 +6,11 @@ package app.abcvorschule.ui.exercise
  * und [TraceGeometry]).
  *
  * **Warum ein eigenes Objekt und nicht [WordFrameSizing].** Dessen Mathematik ist
- * für den Wort-Bauer gebaut, wo ein Rahmen *einen Buchstaben* hält: sie verteilt
- * die Bühne gleichmäßig, löst den Glyphen gegen den längsten Eintrag und weitet
+ * für den Wort-Bauer gebaut, wo ein Rahmen *einen Buchstaben* hält: sie verteilte
+ * die Bühne gleichmäßig, löste den Glyphen gegen den längsten Eintrag und weitete
  * dann mit `fittedFrameWidthDp` den Rahmen, wenn der `MinGlyphSp`-Floor gewonnen
- * hat. Auf ganze Wörter angewandt ist genau diese Kette der Fehler gewesen: „der
+ * hatte (inzwischen löst [WordFrameSizing.solve] seine Reihe mit der Rechnung von
+ * hier). Auf ganze Wörter angewandt ist genau diese Kette der Fehler gewesen: „der
  * Fisch schwimmt" ergab drei Pegs à 20sp × 0,72 × 8 Zeichen + Polster = 131dp,
  * also 418dp Reihenbreite gegen die 396dp, die [ExerciseStage] überhaupt hergibt
  * — bei `font_scale 1.3` 521dp. `Arrangement.spacedBy(…, CenterHorizontally)`
@@ -62,9 +63,8 @@ object SentencePegSizing {
 
     /**
      * Ab hier ist der bequeme [MaxGapDp] den Platz nicht mehr wert: gewinnt der
-     * Abstand, schrumpft das Wort. Gleiche Rangfolge wie
-     * [WordFrameSizing.gapDp] („Rahmen gewinnen über Weißraum"), nur an der
-     * Lesbarkeitsschwelle des Wort-Bauers aufgehängt.
+     * Abstand, schrumpft das Wort („Rahmen gewinnen über Weißraum"), aufgehängt
+     * an der Lesbarkeitsschwelle des Wort-Bauers.
      */
     const val ComfortGlyphDp = WordFrameSizing.MinGlyphSp
 
@@ -100,14 +100,19 @@ object SentencePegSizing {
 
     /**
      * Löst die Reihe für [words] auf [availableDp]. Erst mit dem bequemen
-     * [MaxGapDp]; nur wenn der Glyph dann unter [ComfortGlyphDp] fiele, wird der
-     * Abstand auf [MinGapDp] gezogen — ein engerer Abstand kann Breite nur
-     * freigeben, also ist das Ergebnis nie schlechter.
+     * [MaxGapDp]; nur wenn der Glyph dann unter [ComfortGlyphDp] fiele **oder die
+     * Reißleine ziehen müsste** (ein Peg unter [MinPegWidthDp]), wird der Abstand
+     * auf [MinGapDp] gezogen — ein engerer Abstand kann Breite nur freigeben, also
+     * ist das Ergebnis nie schlechter. Die zweite Bedingung fehlte zuerst: fünf
+     * kurze Einträge auf 296dp liegen alle am Boden, der Glyph blieb damit groß,
+     * und die Reihe wurde mit 12dp Abstand auf 49,6dp je Peg gestaucht, obwohl sie
+     * mit 4dp Abstand genau mit vollen 56dp passt.
      */
     fun solve(availableDp: Float, words: List<String>): Row {
         if (words.isEmpty()) return Row(MaxGlyphDp, MaxGapDp, emptyList())
         val comfortable = solveAtGap(availableDp, words, MaxGapDp)
-        return if (comfortable.glyphDp >= ComfortGlyphDp) {
+        val fullTargets = comfortable.pegWidthsDp.all { it >= MinPegWidthDp - 0.01f }
+        return if (comfortable.glyphDp >= ComfortGlyphDp && fullTargets) {
             comfortable
         } else {
             solveAtGap(availableDp, words, MinGapDp)

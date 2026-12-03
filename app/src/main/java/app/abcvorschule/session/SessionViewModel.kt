@@ -8,7 +8,6 @@ import app.abcvorschule.content.ContentRepository
 import app.abcvorschule.content.CountAddRound
 import app.abcvorschule.content.LessonSign
 import app.abcvorschule.content.LessonSigns
-import app.abcvorschule.content.LetterTraceRound
 import app.abcvorschule.content.Lesson
 import app.abcvorschule.content.MathPromptSpeech
 import app.abcvorschule.content.PromptUnlock
@@ -17,13 +16,11 @@ import app.abcvorschule.content.SentencePictureRound
 import app.abcvorschule.content.SentencePictureSpec
 import app.abcvorschule.content.SentencePictureSpeech
 import app.abcvorschule.content.SoundFeederRound
-import app.abcvorschule.content.SyllableMergeRound
 import app.abcvorschule.content.SymbolHuntRound
 import app.abcvorschule.content.SymbolHuntSpeech
 import app.abcvorschule.content.SymbolInWordRound
 import app.abcvorschule.content.SymbolInWordSpeech
 import app.abcvorschule.content.TaskSpec
-import app.abcvorschule.content.WordBuildRound
 import app.abcvorschule.content.rounds
 import app.abcvorschule.content.scoredAtomIds
 import app.abcvorschule.progress.AttemptOutcome
@@ -88,7 +85,6 @@ class SessionViewModel(
                     snapshot!!.lessonId,
                     snapshot.trainerIndex,
                     snapshot.roundIndex,
-                    snapshot.pointsEarned,
                     expectedTrainerCount = snapshot.trainerCount,
                 )
             } else {
@@ -120,6 +116,10 @@ class SessionViewModel(
 
     fun highlightedLessonId(): String? =
         if (this::pack.isInitialized) LessonGating.nextPlayable(pack, progress)?.id else null
+
+    /** Alles geschafft — der Pfad blendet Pfeil und Ring dann aus ([LessonGating.allFinished]). */
+    fun pathAllFinished(): Boolean =
+        this::pack.isInitialized && LessonGating.allFinished(pack, progress)
 
     /**
      * Path sign content (blocks, pictures, review badge) per lesson id. Computed once in [bootstrap] when the pack
@@ -153,7 +153,6 @@ class SessionViewModel(
         lessonId: String,
         trainerIndex: Int = 0,
         roundIndex: Int = 0,
-        sessionPoints: Int = 0,
         expectedTrainerCount: Int? = null,
     ) {
         viewModelScope.launch {
@@ -190,7 +189,6 @@ class SessionViewModel(
                     trainerIndex = step.trainerIndex,
                     roundIndex = safeRound,
                     points = progress.points,
-                    sessionPoints = sessionPoints,
                     parentMode = progress.parentMode,
                     unlockAllLessons = progress.unlockAllLessons,
                     ready = true,
@@ -211,30 +209,15 @@ class SessionViewModel(
      * [continueAfterSummary] ends the session for good.
      */
     fun backToPath(clearSnapshot: Boolean) {
+        // Schon auf dem Pfad (Doppeltipp auf „Weiter" oder den Zurück-Pfeil): nichts tun.
+        if (_ui.value.screen == AppScreen.Path) return
         viewModelScope.launch {
+            _ui.update { it.returnedToPath(points = progress.points) }
+            // Nach dem Screenwechsel, nicht davor: advance() hat den Snapshot beim
+            // Abschluss schon gelöscht, das hier ist nur noch ein Sicherheitsnetz —
+            // und auf einen DataStore-Schreibvorgang (50–200 ms) soll der Tipp auf
+            // „Weiter" nicht warten.
             if (clearSnapshot) progressRepository.saveSession(null)
-            _ui.update {
-                it.copy(
-                    screen = AppScreen.Path,
-                    // Set on every return, not only on a finished lesson: the path
-                    // itself decides whether that is a move at all — the marker only
-                    // hops if the highlight has actually left this lesson.
-                    pathAdvanceFromLessonId = it.lessonId,
-                    // Nur über den End-Screen kommt man von einer zu Ende gespielten
-                    // Lektion zurück; ein Abbruch mitten drin feiert nichts.
-                    pathAdvanceFinished = it.screen == AppScreen.RewardSummary,
-                    lessonId = null,
-                    trainers = emptyList(),
-                    trainerIndex = 0,
-                    roundIndex = 0,
-                    sessionPoints = 0,
-                    completedFinaleId = null,
-                    speakCue = null,
-                    successPhase = SuccessPhase.Idle,
-                    successSpeakParts = emptyList(),
-                    points = progress.points,
-                )
-            }
         }
     }
 
@@ -466,7 +449,13 @@ class SessionViewModel(
                 if (correct && !resolved) next = ProgressionEngine.awardPoints(next, POINTS_PER_CORRECT)
                 next
             }
-            if (!stillAt(position)) return@launch
+            if (!stillAt(position)) {
+                // Der Punkt ist gebucht, die Zeremonie entfällt — den Stand trotzdem
+                // spiegeln: wer im Schreibfenster weitergeblättert oder die Lektion
+                // verlassen hat, bekam dort noch den alten Stand in die Kopfzeile.
+                _ui.update { it.copy(points = progress.points) }
+                return@launch
+            }
             afterAttempt(correct && !resolved, resolved, !correct && !resolved)
         }
     }
@@ -487,7 +476,13 @@ class SessionViewModel(
                 if (correct && !resolved) next = ProgressionEngine.awardPoints(next, POINTS_PER_CORRECT)
                 next
             }
-            if (!stillAt(position)) return@launch
+            if (!stillAt(position)) {
+                // Der Punkt ist gebucht, die Zeremonie entfällt — den Stand trotzdem
+                // spiegeln: wer im Schreibfenster weitergeblättert oder die Lektion
+                // verlassen hat, bekam dort noch den alten Stand in die Kopfzeile.
+                _ui.update { it.copy(points = progress.points) }
+                return@launch
+            }
             afterAttempt(
                 correct = correct && !resolved,
                 resolved = resolved,
@@ -533,7 +528,6 @@ class SessionViewModel(
             _ui.update {
                 it.copy(
                     points = progress.points,
-                    sessionPoints = it.sessionPoints + POINTS_PER_CORRECT,
                     speakCue = null,
                     successSpeakParts = parts,
                     successPhase = SuccessPhase.SpeakAnswer,
@@ -662,7 +656,6 @@ class SessionViewModel(
                 lessonId = lessonId,
                 trainerIndex = state.trainerIndex,
                 roundIndex = state.roundIndex,
-                pointsEarned = state.sessionPoints,
                 packId = pack.manifest.packId,
                 trainerCount = state.trainers.size,
             ),
@@ -685,3 +678,34 @@ class SessionViewModel(
         }
     }
 }
+
+/**
+ * Der Zustand nach der Rückkehr auf den Pfad. Idempotent: wer schon auf dem Pfad steht,
+ * bleibt unverändert — ein zweiter Aufruf (Doppeltipp) überschriebe sonst
+ * [SessionUiState.pathAdvanceFromLessonId] mit null und
+ * [SessionUiState.pathAdvanceFinished] mit false, und Feier und Hüpfer entfielen.
+ */
+internal fun SessionUiState.returnedToPath(points: Int): SessionUiState =
+    if (screen == AppScreen.Path) {
+        this
+    } else {
+        copy(
+            screen = AppScreen.Path,
+            // Set on every return, not only on a finished lesson: the path
+            // itself decides whether that is a move at all — the marker only
+            // hops if the highlight has actually left this lesson.
+            pathAdvanceFromLessonId = lessonId,
+            // Nur über den End-Screen kommt man von einer zu Ende gespielten
+            // Lektion zurück; ein Abbruch mitten drin feiert nichts.
+            pathAdvanceFinished = screen == AppScreen.RewardSummary,
+            lessonId = null,
+            trainers = emptyList(),
+            trainerIndex = 0,
+            roundIndex = 0,
+            completedFinaleId = null,
+            speakCue = null,
+            successPhase = SuccessPhase.Idle,
+            successSpeakParts = emptyList(),
+            points = points,
+        )
+    }

@@ -31,8 +31,10 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import app.abcvorschule.speech.GermanNumberWord
 import app.abcvorschule.ui.components.IconBackspace
 import app.abcvorschule.ui.components.IconChevronRight
@@ -100,13 +102,18 @@ fun NumberPad(
 
     BoxWithConstraints(modifier = modifier.fillMaxWidth().alpha(opacity), contentAlignment = Alignment.Center) {
         val key = NumberPadInput.keySizeDp(maxWidth.value).dp
-        val gap = NumberPadInput.KeyGapDp.dp
+        val gap = NumberPadInput.keyGapDp(maxWidth.value).dp
+        val topGap = gap + NumberPadInput.TopRowExtraGapDp.dp
+        // Die Ziffern wachsen mit der Systemschrift nur bis zum Deckel: die Taste ist
+        // eine feste Fläche, und eine 56-sp-Ziffer passt in keine 56-dp-Taste.
+        val fontScale = LocalDensity.current.fontScale
+        val keyStyle = MaterialTheme.typography.headlineMedium.cappedFor(fontScale, NumberPadInput::keyTextSp)
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(gap + 4.dp),
+            verticalArrangement = Arrangement.spacedBy(topGap),
         ) {
             Row(
-                horizontalArrangement = Arrangement.spacedBy(gap + 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(topGap),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 PadKey(
@@ -149,8 +156,9 @@ fun NumberPad(
                         ) {
                             Text(
                                 text = "$digit",
-                                style = MaterialTheme.typography.headlineMedium,
+                                style = keyStyle,
                                 color = WarmInk,
+                                maxLines = 1,
                             )
                         }
                     }
@@ -168,10 +176,14 @@ private fun AnswerField(
     height: Dp,
 ) {
     // Breite aus der effektiven Textgröße statt fest: bei großer System-Schrift
-    // passte die Antwort sonst nicht mehr ins Feld (NumberPadInput.fieldWidthDp).
+    // passte die Antwort sonst nicht mehr ins Feld (NumberPadInput.fieldWidthDp). Die
+    // Schrift selbst ist gedeckelt (fieldTextSp), sonst wüchse das Feld weiter und
+    // quetschte die Absende-Taste.
+    val fontScale = LocalDensity.current.fontScale
+    val style = MaterialTheme.typography.displayLarge.cappedFor(fontScale, NumberPadInput::fieldTextSp)
     val width = NumberPadInput.fieldWidthDp(
-        textSp = MaterialTheme.typography.displayLarge.fontSize.value,
-        fontScale = LocalDensity.current.fontScale,
+        textSp = style.fontSize.value,
+        fontScale = fontScale,
     ).dp
     // Grün heißt nur eins: richtig (§8). Während des Tippens neutral im Aktiv-Blau.
     val borderColor = if (solved) LeafGreen else SkyBlue
@@ -187,8 +199,9 @@ private fun AnswerField(
         Box(contentAlignment = Alignment.Center) {
             Text(
                 text = value.ifEmpty { "?" },
-                style = MaterialTheme.typography.displayLarge,
+                style = style,
                 color = if (value.isEmpty()) WarmMuted.copy(alpha = 0.5f) else WarmInk,
+                maxLines = 1,
             )
         }
     }
@@ -233,6 +246,12 @@ private fun PadKey(
     ) {
         Box(contentAlignment = Alignment.Center) { content() }
     }
+}
+
+/** Der Stil mit gedeckelter Größe; die Zeilenhöhe schrumpft im selben Verhältnis mit. */
+private fun TextStyle.cappedFor(fontScale: Float, cap: (Float, Float) -> Float): TextStyle {
+    val sp = cap(fontSize.value, fontScale)
+    return copy(fontSize = sp.sp, lineHeight = (lineHeight.value * sp / fontSize.value).sp)
 }
 
 private const val KeyPressedScale = 0.88f

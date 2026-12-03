@@ -69,8 +69,8 @@ import kotlinx.coroutines.flow.first
 import kotlin.math.roundToInt
 
 /**
- * Fibel path: the app's start screen. A dotted trail winds through a sunny
- * landscape from signpost to signpost. Node labels stay minimal (a letter, a
+ * Fibel path: the app's start screen. A dotted trail winds through a dusk
+ * landscape (lantern sky, see [PathBackground]) from signpost to signpost. Node labels stay minimal (a letter, a
  * syllable, a grapheme) — never an instruction the child would have to read.
  *
  * @param advanceFromLessonId The lesson the child just came back from. When the
@@ -95,6 +95,12 @@ fun PathScreen(
     advanceFromLessonId: String?,
     advanceFinished: Boolean,
     points: Int,
+    /**
+     * Alles geschafft ([LessonGating.allFinished]): [highlightedLessonId] ist dann nur
+     * noch der Ort, an dem der Pfad steht (letztes Schild), keine Aufforderung — Pfeil
+     * und Nebelring bleiben aus.
+     */
+    allFinished: Boolean = false,
     onOpenLesson: (String) -> Unit,
     onLockedTap: () -> Unit,
     onAdvanceAnimated: () -> Unit,
@@ -132,7 +138,11 @@ fun PathScreen(
                 }
             },
     ) {
-        PathBackground(scrollOffset = { scrollState.value }, loops = lanternLoops)
+        PathBackground(
+            scrollOffset = { scrollState.value },
+            maxScroll = { scrollState.maxValue },
+            loops = lanternLoops,
+        )
 
         val density = LocalDensity.current
         val safeDrawingTop = WindowInsets.safeDrawing.asPaddingValues().calculateTopPadding()
@@ -178,7 +188,7 @@ fun PathScreen(
                 ) {
                     val widthPx = with(density) { maxWidth.toPx() }
                     // PathGeometry.points and PathTrail.polyline are pure-math but not
-                    // cheap (a 26-node path yields a 601-point polyline), so both are
+                    // cheap (a 26-node path yields a 601-point polyline; the pack holds 34 lessons today), so both are
                     // memoized on exactly the primitives they depend on — recomputing
                     // them on every recomposition (e.g. one triggered by an unrelated
                     // state change elsewhere on screen) would be pointless churn.
@@ -195,8 +205,8 @@ fun PathScreen(
                     // nodePoints is a key of its own, not just the primitives it was
                     // built from: this remember consumes the list, and the day either
                     // key set gains or loses an entry the two stop lining up and this
-                    // one silently serves a stale polyline. 26 equals() beats
-                    // rebuilding a 601-point spline.
+                    // one silently serves a stale polyline. A few dozen equals() beat
+                    // rebuilding a spline of several hundred points.
                     val dots = remember(
                         nodePoints,
                         lessons.size,
@@ -258,6 +268,13 @@ fun PathScreen(
                         if (headIndex < 0) return@LaunchedEffect
                         val target = headIndex.toFloat()
                         if (markerIndex.value == target) return@LaunchedEffect
+                        // Zu weit für einen Hüpfer (PathFocus.MaxHopNodes): direkt hinstellen.
+                        if (!PathFocus.hops(markerIndex.value, headIndex)) {
+                            ringFrom = headIndex
+                            markerIndex.snapTo(target)
+                            bounceOrigin = ringSeconds.value
+                            return@LaunchedEffect
+                        }
                         ringFrom = markerIndex.value.roundToInt()
                         delay(hopDelayMillis)
                         markerIndex.animateTo(
@@ -337,7 +354,8 @@ fun PathScreen(
                         states = states,
                         unlockAllLessons = unlockAllLessons,
                         signsByLessonId = signsByLessonId,
-                        highlightedLessonId = highlightedLessonId,
+                        // „Aktuell" gibt es nicht mehr, wenn alles geschafft ist.
+                        highlightedLessonId = highlightedLessonId.takeUnless { allFinished },
                         turningIndex = turningIndex,
                         turnDelayMs = if (entryTurnDone) SignTurnChoreo.FocusDelayMs else SignTurnChoreo.FirstDelayMs,
                         points = nodePoints,
@@ -345,7 +363,7 @@ fun PathScreen(
                         onLockedTap = onLockedTap,
                         lift = { index -> if (index == celebrateIndex) PathCelebration.signLift(celebration.value) else 0f },
                         ringFor = { index ->
-                            if (headIndex < 0 || (index != headIndex && index != ringFrom)) {
+                            if (allFinished || headIndex < 0 || (index != headIndex && index != ringFrom)) {
                                 null
                             } else {
                                 FogRing(
@@ -370,7 +388,7 @@ fun PathScreen(
                         }
                     }
 
-                    if (headIndex >= 0) {
+                    if (headIndex >= 0 && !allFinished) {
                         val arrowTips = remember(nodePoints, blockCounts, density) {
                             with(density) {
                                 val above = PathSignDimens.Headroom.toPx() + PathArrowMotion.GapDp.dp.toPx()
@@ -437,7 +455,7 @@ fun PathScreen(
 
 /**
  * Keeps the marker's sign in view. Without this the current lesson is simply off
- * screen for most of the Fibel — 26 signs are some 4400dp of trail — and both the
+ * screen for most of the Fibel — the pack's 34 signs are well over 4400dp of trail — and both the
  * indicator and its hop would happen where nobody is looking.
  *
  * Entering the path with a hop still pending ([hopStartIndex] != [headIndex]) is

@@ -17,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -44,6 +45,8 @@ fun VisualQuantityBoard(
     onSpeakPrompt: () -> Unit = {},
     /** Ein angetippter Turm sagt seine Zahl. */
     onSpeakNumber: (Int) -> Unit = {},
+    /** Identität der Runde: zwei gleiche Aufgaben hintereinander beginnen beide frisch. */
+    roundKey: String? = null,
 ) {
     // Ruhen statt dimmen (PromptRest): kaum gedämpft, die Ansage-Sperre hält die Taps.
     val answerOpacity = rememberRestOpacity()
@@ -59,6 +62,21 @@ fun VisualQuantityBoard(
         // Die Zahlentürme nehmen gut zwei Fünftel der Bühne; der Rest bleibt für den
         // Lautsprecher, die Kacheln und den Auflösen-Knopf (§9: nichts rückt nach).
         val towersHeight = (stageHeightDp * TowersShareOfStage).coerceIn(MinTowersDp, MaxTowersDp).dp
+        // Die Zahl wächst mit der Systemschrift nur bis zum Deckel und nie so weit, dass
+        // drei Kacheln die Reihe sprengen ([MathBoardSizing.tileTextSp]). Alle drei
+        // Kacheln tragen dieselbe Größe, gerechnet auf die längste Zahl.
+        val fontScale = LocalDensity.current.fontScale
+        val baseStyle = MaterialTheme.typography.displaySmall
+        val tileSp = MathBoardSizing.tileTextSp(
+            baseSp = baseStyle.fontSize.value,
+            stageWidthDp = stageWidthDp,
+            fontScale = fontScale,
+            digits = choices.maxOfOrNull { it.toString().length } ?: 1,
+        )
+        val tileStyle = baseStyle.copy(
+            fontSize = tileSp.sp,
+            lineHeight = (baseStyle.lineHeight.value * tileSp / baseStyle.fontSize.value).sp,
+        )
 
         ExerciseStage(
             modifier = Modifier.fillMaxSize(),
@@ -83,6 +101,7 @@ fun VisualQuantityBoard(
                         enabled = !interactionLocked,
                         onSpeakNumber = onSpeakNumber,
                         height = towersHeight,
+                        roundKey = roundKey,
                     )
                 }
             },
@@ -121,7 +140,7 @@ fun VisualQuantityBoard(
                         ) {
                             Text(
                                 text = value.toString(),
-                                style = MaterialTheme.typography.displaySmall,
+                                style = tileStyle,
                                 color = if (correct) Cream else WarmInk,
                                 maxLines = 1,
                             )

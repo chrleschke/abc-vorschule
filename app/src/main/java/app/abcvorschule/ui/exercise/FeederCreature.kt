@@ -12,6 +12,7 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
@@ -272,7 +273,13 @@ fun FeederCreature(
                 // Unten verankert: die Figur wächst beim Atmen nach oben, die Füße bleiben stehen.
                 transformOrigin = TransformOrigin(0.5f, 0.92f)
             }
-            .clickable(enabled = enabled) { onTap() }
+            // Ohne Ripple: er blitzte als graues Rechteck über die runde Figur. Die
+            // antwortet schon selbst — sie staucht sich und schaukelt (wiggle).
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                enabled = enabled,
+            ) { onTap() }
             .testTag(testTag),
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {

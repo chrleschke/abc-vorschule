@@ -61,6 +61,24 @@ class SentenceOrderTrayTest {
         assertEquals(listOf("Mama", "ist"), cards.map { it.display }.sorted())
     }
 
+    /**
+     * „Mama ist Mama": hängt das Kind die **hintere** Mama auf, verlässt genau diese
+     * Karte den Tray — nach Display entfernt verschwand die vordere, und die gezogene
+     * flog vom Peg zurück.
+     */
+    @Test
+    fun theDraggedRearDuplicateIsTheOneThatLeavesTheTray() {
+        val repeated = listOf("Mama", "ist", "Mama")
+        val ids = listOf("mama", "ist", "mama")
+        val before = SentenceOrderTray.slottedCards(repeated, ids, emptyList(), emptySet(), seed)
+        val (front, rear) = before.filter { it.value.display == "Mama" }.map { it.index }
+        val after = SentenceOrderTray.slottedCards(repeated, ids, emptyList(), setOf(rear), seed)
+
+        assertEquals(before.size - 1, after.size)
+        assertTrue("die gezogene Karte ist weg", after.none { it.index == rear })
+        assertTrue("die vordere Mama hängt unverändert im Tray", after.any { it.index == front })
+    }
+
     @Test
     fun trayCarriesExactlyTheRightMultisetSoTheRoundStaysSolvable() {
         val cards = SentenceOrderTray.cards(words, atomIds, emptyList(), listOf("ist"), seed)

@@ -57,13 +57,9 @@ import app.abcvorschule.ui.rewards.Sfx
 import app.abcvorschule.ui.rewards.StarFlight
 import app.abcvorschule.ui.theme.AbcDimens
 import app.abcvorschule.ui.theme.AbcMotion
-import app.abcvorschule.ui.theme.LeafGreen
 import app.abcvorschule.ui.theme.LeafGreenLight
-import app.abcvorschule.ui.theme.SkyBlue
 import app.abcvorschule.ui.theme.SkyBlueLight
 import app.abcvorschule.ui.theme.SoftSand
-import app.abcvorschule.ui.theme.StarGoldDeep
-import app.abcvorschule.ui.theme.SunCoral
 import app.abcvorschule.ui.theme.WarmInk
 import app.abcvorschule.ui.world.rememberReduceMotion
 import kotlin.math.roundToInt
@@ -126,12 +122,6 @@ fun SymbolHuntTrainer(
     // eingesammelte Kachel noch wegploppen kann statt zu verschwinden.
     val initialTiles = remember(roundKey) { state.tiles }
     var resolved by remember(roundKey) { mutableStateOf(false) }
-    // Ladestand, den das Kind selbst geschafft hat. `resolve()` füllt die Batterie
-    // in der Logik auf (die Runde ist damit abgeschlossen), aber angezeigt bleibt
-    // der echte Stand: eine volle Batterie nach „Zeig mir" wäre eine Feier für
-    // etwas, das das Kind nicht geschafft hat — dieselbe Regel, nach der die Pegs
-    // des Satz-Architekten nach dem Auflösen still fallen (PRODUCT_PRINCIPLES §10).
-    var earnedBeforeResolve by remember(roundKey) { mutableStateOf<Int?>(null) }
     var batteryFull by remember(roundKey) { mutableStateOf(false) }
     // Solange die Kugeln nach einem Fehltipp an ihre neuen Plätze hüpfen, nimmt das
     // Feld keine Tipps an (HuntShuffleHop) — Bremse gegen Durchtippen, keine Strafe.
@@ -151,10 +141,11 @@ fun SymbolHuntTrainer(
     val tileCenters = remember(roundKey) { mutableMapOf<Int, Offset>() }
     var wobble by remember(roundKey) { mutableStateOf<Pair<Int, Long>?>(null) }
     val earlyTaps = LocalEarlyTaps.current
-    LaunchedEffect(roundKey, earlyTaps) {
+    val earlyTapReachPx = with(LocalDensity.current) { EarlyTapReach.toPx() }
+    LaunchedEffect(roundKey, earlyTaps, earlyTapReachPx) {
         earlyTaps?.collect { at ->
             val hit = tileCenters.minByOrNull { (_, c) -> (c - at).getDistance() }
-            if (hit != null && (hit.value - at).getDistance() < EarlyTapReachPx) {
+            if (hit != null && (hit.value - at).getDistance() < earlyTapReachPx) {
                 wobble = hit.key to System.nanoTime()
             }
         }
@@ -318,16 +309,24 @@ fun SymbolHuntTrainer(
                 // Gehört zum Feld: solange die Ansage läuft, ruht sie mit ihm.
                 modifier = Modifier.alpha(interactionOpacity),
             )
-            if (SymbolHuntProgress.resolveAvailable(state) && !resolved && !batteryFull) {
-                AbcResolveButton(
-                    onClick = {
-                        earnedBeforeResolve = state.collected
-                        resolved = true
-                        state = SymbolHuntProgress.resolve(state)
-                        onResult(false, true, listOf(round.targetAtomId))
-                    },
-                )
-            }
+            // Der Knopf belegt seinen Platz von Anfang an (§9, „Der Aufgabenblock steht
+            // still"): das Streufeld füllt, was der Antwortblock übrig lässt, und jede
+            // Höhenänderung hier unten — Knopf kommt, Knopf geht — streute die Blasen
+            // sonst mit neuer Feldhöhe neu, ohne dass das Kind etwas getan hat.
+            AbcResolveButton(
+                onClick = {
+                    // Auch im Klick geprüft, nicht nur für die Sichtbarkeit: letzter
+                    // Treffer und Tipp auf „Zeig mir" im selben Frame buchten die
+                    // gerade geschaffte Runde sonst als Auflösung.
+                    if (resolved || batteryFull) return@AbcResolveButton
+                    resolved = true
+                    state = SymbolHuntProgress.resolve(state)
+                    onResult(false, true, listOf(round.targetAtomId))
+                },
+                modifier = Modifier.reserveSpace(
+                    shown = SymbolHuntProgress.resolveAvailable(state) && !resolved && !batteryFull,
+                ),
+            )
         },
     )
     // Die fliegenden Perlen, über der ganzen Bühne: vom getippten Buchstaben in die Muschel.
@@ -755,5 +754,5 @@ private const val HuntRestTileShrink = 0.25f
 private const val HuntRestFade = 0.45f
 
 /** Wie weit ein früher Tipp von einer Blasenmitte liegen darf, um sie wackeln zu lassen. */
-private const val EarlyTapReachPx = 160f
+private val EarlyTapReach = 53.dp
 private const val ShakeDegrees = 9f

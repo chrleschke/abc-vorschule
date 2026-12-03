@@ -45,10 +45,10 @@ object ContentValidator {
 
     /**
      * Erreichbare Atome, die bewusst ohne Artikel gesprochen werden: Interjektion,
-     * Pronomen, Adjektiv, Präposition. Alles andere Erreichbare muss eine
+     * Pronomen, Adjektiv. Alles andere Erreichbare muss eine
      * [NounClass] tragen, sonst fiele es still auf die artikellose Form zurück.
      */
-    val ArticleFreeSpeechAtomIds: Set<String> = setOf("hallo", "ich", "rot", "am")
+    val ArticleFreeSpeechAtomIds: Set<String> = setOf("hallo", "ich", "rot")
 
     fun validate(pack: ContentPack): List<ValidationIssue> {
         val issues = mutableListOf<ValidationIssue>()

@@ -219,6 +219,21 @@ class LessonGatingTest {
     }
 
     @Test
+    fun allFinishedOnlyOnceNoLessonIsOpen() {
+        assertFalse(LessonGating.allFinished(pack, LearnerProgress()))
+        assertFalse(LessonGating.allFinished(pack, mastering(first.id)))
+        val everything = LearnerProgress(
+            taskStats = pack.authoredLessons.flatMap { it.taskIds }
+                .associateWith { SkillStats(attempts = 1, correct = 1) },
+        )
+        assertTrue(LessonGating.allFinished(pack, everything))
+        // Der Pfad steht dann auf dem letzten Schild — auch nach einer Wiederholung vorn.
+        val last = pack.authoredLessons.last()
+        assertEquals(last.id, LessonGating.nextPlayable(pack, everything.copy(lastFinishedLessonId = first.id))?.id)
+        assertTrue(LessonGating.allFinished(pack, everything.copy(lastFinishedLessonId = first.id)))
+    }
+
+    @Test
     fun statesCoverEveryLesson() {
         val states = LessonGating.states(pack, LearnerProgress())
         assertEquals(pack.lessons.size, states.size)

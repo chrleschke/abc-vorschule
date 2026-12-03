@@ -19,7 +19,7 @@ import java.util.concurrent.atomic.AtomicLong
  * bleibt geteilt, siehe design doc "Nicht im Scope". */
 /**
  * Getrennte Ausgabewege. [Primary] trägt die Rundenansage und flusht, [Feedback]
- * die Tap-Echos. [Counting] ist der Zählkanal der Zähl-Hilfe: er hat einen
+ * die Tap-Echos. [Counting] ist der Zählkanal des Rechnens (angetippte Türme, Ziffernblock): er hat einen
  * eigenen Clip-Player, damit die mitgezählte Zahl eine laufende Ansage
  * **überlagert**, statt sie abzuwürgen oder von ihr abgewürgt zu werden — bei
  * jedem Tipp eine Zahl, und das Kind tippt schnell.
@@ -37,15 +37,16 @@ internal fun speechAvailable(languageOk: Boolean, clipCount: Int): Boolean =
     languageOk || clipCount > 0
 
 /**
- * Drosselung des Zählkanals. Für Zahlwörter existiert kein einziger Clip
- * (`assets/audio/index.json` kennt keins), jede getippte Zahl geht also als
- * TTS-Utterance in die geteilte Engine-Queue. `QUEUE_FLUSH` ist auf diesem
+ * Drosselung des Zählkanals. Als Clip liegen nur die Zahlwörter null bis dreißig
+ * im Index (`assets/audio/index.json`); jede größere getippte Zahl — und jede, wenn
+ * der Clip-Index fehlt — geht als TTS-Utterance in die geteilte Engine-Queue.
+ * `QUEUE_FLUSH` ist auf diesem
  * Kanal verboten — es würde die laufende Primary-Ansage abwürgen, genau das,
  * was die getrennten Kanäle verhindern sollen. Gedrosselt wird deshalb an der
  * Quelle: höchstens eine Zahl liegt in der Engine, und was währenddessen
  * getippt wird, ersetzt einander — danach kommt nur die ZULETZT getippte Zahl.
- * Ohne das staut sich in der Zähl-Hilfe bei schnellem Finger eine Kette, die
- * der Hand sekundenlang hinterherzählt.
+ * Ohne das staut sich bei schnellem Finger eine Kette, die der Hand
+ * sekundenlang hinterherzählt.
  */
 internal class CountingSpeechQueue {
     private var inFlightId: String? = null
@@ -281,20 +282,29 @@ class SpeechController(
         // beim speak()-Aufruf in die Anfrage, spätere Aufrufe setzen sie neu. So kann
         // eine Monster-Ansage nie in die nächste normale Ansage „hineinlecken".
         engine.setPitch(voice.pitch)
-        when (channel) {
+        // Lehnt die Engine die Äußerung ab (ERROR), kommt nie ein Callback: ohne diese
+        // Prüfung wartete `awaitSpeak` die vollen 10 s auf nichts, und die Runde bliebe
+        // so lange gesperrt. false räumt den Waiter beim Aufrufer sofort ab.
+        val accepted = when (channel) {
             SpeechChannel.Primary -> {
                 primaryUtteranceId = id
-                engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, id)
+                val ok = engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, id) == TextToSpeech.SUCCESS
+                if (!ok) primaryUtteranceId = null
+                ok
             }
             SpeechChannel.Counting -> {
                 // Zurückgehalten heißt gemerkt, nicht gescheitert: true, damit der
                 // Aufrufer nicht auf einen anderen Ausgabeweg ausweicht.
                 if (!countingQueue.offer(text, id)) return true
-                engine.speak(text, TextToSpeech.QUEUE_ADD, null, id)
+                val ok = engine.speak(text, TextToSpeech.QUEUE_ADD, null, id) == TextToSpeech.SUCCESS
+                // Sonst gälte die Zahl für immer als „läuft" und der Zählkanal bliebe stumm.
+                if (!ok) countingQueue.reset()
+                ok
             }
-            SpeechChannel.Feedback -> engine.speak(text, TextToSpeech.QUEUE_ADD, null, id)
+            SpeechChannel.Feedback ->
+                engine.speak(text, TextToSpeech.QUEUE_ADD, null, id) == TextToSpeech.SUCCESS
         }
-        return true
+        return accepted
     }
 
     /**

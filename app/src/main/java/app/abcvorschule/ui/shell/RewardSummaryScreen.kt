@@ -241,7 +241,9 @@ private fun ConstellationSky(constellation: FinaleConstellation.Constellation?, 
     val tapped = remember(constellation) { mutableStateMapOf<Int, Float>() }
     val touchRadius = with(LocalDensity.current) { StarTouchRadius.toPx() }
     Canvas(
-        modifier.pointerInput(constellation, still) {
+        // Eigene Ebene: die Uhr wird pro Frame gelesen, und ohne sie zeichnete jeder
+        // Frame den ganzen End-Screen mit neu (wie die Laternen in PathBackground).
+        modifier.graphicsLayer().pointerInput(constellation, still) {
             val c = constellation ?: return@pointerInput
             if (still) return@pointerInput
             // Tippen oder Nachzeichnen: jeder Stern, über den der Finger kommt, springt —
