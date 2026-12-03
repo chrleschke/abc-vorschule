@@ -395,6 +395,70 @@ landete mit dem Schwerpunkt (4,8 kHz) genau auf dem originalen Sch. Der Editor b
 einen **Hochpass 120 Hz** (Butterworth 2. Ordnung, nullphasig) gegen Nahbesprechungs-Bass
 und Brummen unter dem Laut; er geht wie Schnitt und Pitch in den Fingerprint ein.
 
+### Zischlaute: der Text entscheidet
+
+Gemessen am 2026-09-04 für das harte S des Fressers (`soundTts: "sss"`), weil `uncle_fu`
+dafür meist nur Husten und Knurren lieferte. Bewertet wurde nicht per Ohr, sondern am
+Spektrum: ein /s/ ist unstimmhaftes Rauschen mit fast aller Energie über 4 kHz und
+einem Maximum um 11 kHz — genau so sieht das /s/ aus, das derselbe Vocoder in „Bus",
+„Eis" oder „Nuss" erzeugt. Skript und Schwellwerte: `experiments/sibilant_grid.py`.
+
+**Die Schreibweise macht den Unterschied, nicht Stimme, Instruktion oder Sampling.**
+Anteil sauberer Zischlaute, `uncle_fu`, Monster-Instruktion, jeweils dieselben sechs Seeds:
+
+| Text | zischt | Bemerkung |
+| --- | --- | --- |
+| `sss`, `sss.`, `sss…`, `sss!`, `SSS`, `ß` | 0–1 von 6 | Husten, Knurren, Stimmhaftes — der bekannte Ausschuss |
+| `Sss.`, `ssss`, `ssst` | 6 von 6 | |
+| `Sss!`, `psst`, `ssssss` | 5 von 6 | |
+| `sssss` | 3 von 6 | fünf s sind schlechter als vier oder sechs |
+| `schhh` | 1 von 6 | eher /ʃ/ mit Maximum um 3–4 kHz — als Sch-Laut richtig, hier Vergleichswert |
+
+Kleines dreifaches `sss` scheitert unabhängig von Satzzeichen; die Großschreibung
+(`Sss.`) oder eine andere Anzahl s reicht, damit das Modell zischt statt zu husten.
+Mit 16 frischen Zufalls-Seeds und `max_new_tokens: 25` bestätigt: `Sss.` zischt in
+15 von 16 Fällen, `ssss`/`ssst`/`psst`/`ssssss` nur in 11–12 von 16. `Sss.` läuft dafür
+fast immer bis ans Token-Limit (≈ 1,9 s), klingt aber in 13 von 15 Fällen vor dem
+Schnitt hörbar aus (Pegel am Ende ≤ ⅓ des Mittelwerts); die kürzeren Schreibweisen
+hören öfter von selbst nach 0,5–1,3 s auf, dafür seltener sauber.
+
+Was **keinen** messbaren Einfluss hatte (`Sss!`, sechs Seeds): die Instruktion
+(ohne, kurz, Schlangen-Vergleich auf Deutsch/Englisch/Chinesisch — alle 6 von 6) und
+die Stimme (`uncle_fu`, `eric`, `dylan`, `aiden`, `ryan` — alle 6 von 6). Ein /s/ hat
+keine Stimmlippenbeteiligung, das Speaker-Embedding hat also nichts zu sagen; die tiefe
+Stimme braucht der Fresser nur für Vokale, Nasale und „Bäh!". Was schadet: das alte
+Monster-Sampling mit `temperature: 1.2`/`subtalker_temperature: 1.1` (3 von 6, dazu
+ein Sch-Laut) — deshalb steht das Profil jetzt auf `temperature: 0.6`,
+`subtalker_temperature: 0.2`, `subtalker_top_k: 20`, `subtalker_top_p: 0.5`,
+`max_new_tokens: 25`; die `phoneme`-Werte (`temperature: 0.3`) zischen genauso
+zuverlässig.
+
+**Hörurteil (2026-09-04, Christian): alle diese Dauer-Zischer klingen wie rauschender
+Sand, nicht wie das S in „Sofa".** Das Spektrum-Maß hat also breitbandiges Rauschen
+gemessen, nicht ein Sprach-S — der grobe Spektralverlauf ist bei beiden gleich (auch das
+echte /s/ des Vocoders hat sein Maximum um 11 kHz). Was sie unterscheidet, ist die
+Textur: ein S im Wort dauert 75–220 ms und ist im Pegel ruhig (Energie-Modulation
+0,2–0,5), die Dauer-Zischer flattern (0,6–1,1) und wechseln das Spektrum von Frame zu
+Frame. Und das Modell hat für zwei Sekunden reines /s/ schlicht keine Trainingsdaten;
+sobald es länger zischt als ein Wort-Anlaut, kippt es in Codec-Rauschen.
+
+Der gangbare Weg ist deshalb der **Anlaut aus einem echten Wort**: `uncle_fu` spricht
+„Sofa", „Sonne", „Sophie", „Sonntag" (Referenz laut Christian: das S wie in Sofa —
+nicht Nuss/Bus), `experiments/onset_s.py` schneidet vom ersten Zischen bis zum
+Stimmeinsatz (120–220 ms) und verlängert das Segment granular auf ~450 ms — für
+stationäres Rauschen unhörbar, der natürliche Einsatz bleibt. Gedehnte Schreibweisen
+(„Sssonne", „Ssssonne") liefern bei einem Teil der Seeds ein natürlich langes S
+(≈ 1,2 s), dem tatsächlich „onne" folgt; bei den übrigen zischt das Modell wieder bis
+zum Token-Limit. Solche geschnittenen Aufnahmen liegen als Kandidaten am Clip `sss`
+(Text „✂ S aus …"). Bestätigt ist nach Gehör noch nichts.
+
+Offen, falls das Ohr die Schnitte annimmt: ein Schnitt ist nicht per Seed reproduzierbar
+— `render --force` würde wieder das ganze Wort erzeugen. Dafür bräuchte der Lock ein
+Feld für den Schnitt (Anlaut bis Stimmeinsatz, Ziel-Länge), das `postprocess` anwendet
+und der Fingerprint kennt. Ebenso offen bleibt ein Ausblenden für Clips, die am
+Token-Limit hart enden — dafür gibt es noch keinen Schritt in `audio.py`.
+
+
 Das Profil `article_word` trägt die Lösungswörter **mit Artikel** („das Haus"), die das
 Erfolgs-Vorsprechen nennt. Es ist bewusst nicht `word`: dessen `max_new_tokens: 25` (≈ 2,0 s)
 schneidet „die Erdbeere" — der längste der Artikel-Texte — ab, und die Instruktion muss
