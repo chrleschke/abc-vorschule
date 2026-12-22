@@ -110,6 +110,7 @@ fun SymbolHuntTrainer(
     onSpeak: (String) -> Unit,
     onResult: (correct: Boolean, resolved: Boolean, atomIds: List<String>) -> Unit,
     modifier: Modifier = Modifier,
+    onRoundPart: (Float) -> Unit = {},
 ) {
     val roundKey = "$roundIndex-${round.targetAtomId}-${round.mode}"
     var state by remember(roundKey) {
@@ -189,6 +190,7 @@ fun SymbolHuntTrainer(
             AbcSfx.play(Sfx.Shuffle)
         }
         state = result.state
+        onRoundPart(state.solvedPart)
         when (result.outcome) {
             SymbolHuntTapOutcome.Miss -> {
                 // Nudge on every wrong tap the child makes (matching the

@@ -133,6 +133,7 @@ fun SoundFeederTrainer(
     onSpeakFeedbackVoiced: (SpokenPart) -> Unit,
     onResult: (correct: Boolean, resolved: Boolean, atomIds: List<String>) -> Unit,
     modifier: Modifier = Modifier,
+    onRoundPart: (Float) -> Unit = {},
 ) {
     val roundKey = "$roundIndex-${round.leftAtomId}-${round.rightAtomId}"
     var state by remember(roundKey) { mutableStateOf(SoundFeederProgress.initialState(round)) }
@@ -261,6 +262,7 @@ fun SoundFeederTrainer(
         if (result.outcome == SoundFeederDropOutcome.Ignored) return
         phase = FeederPhase.Busy
         state = result.state
+        onRoundPart(state.solvedPart)
         pendingDrop = PendingDrop(card, result.outcome, result.state)
     }
 

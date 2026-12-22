@@ -29,6 +29,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -308,6 +309,11 @@ private fun PracticeBody(
         }
         if (promptTurn.latest == turn) interactionLocked = false
     }
+    // Gelöster Anteil der laufenden Runde für die Fortschrittskette. Jagd und
+    // Laut-Fresser melden Perlen und Karten; für alle gilt: sobald die Antwort
+    // vorgesprochen wird, ist die Runde geschafft — so wird auch das letzte Segment
+    // vor dem End-Screen noch sichtbar voll. „Zeig mir" zählt mit, wie auf dem Pfad (§5).
+    var roundPart by remember(task?.spec?.id, state.roundIndex) { mutableFloatStateOf(0f) }
     val speakPrompt = {
         scope.launch { announce(viewModel.currentPromptParts()) }
         Unit
@@ -430,6 +436,7 @@ private fun PracticeBody(
                 total = state.trainers.size,
                 roundIndex = state.roundIndex,
                 roundCount = state.roundCount,
+                roundPart = if (state.successPhase == SuccessPhase.Idle) roundPart else 1f,
                 modifier = Modifier
                     .weight(1f)
                     .padding(horizontal = 8.dp),
@@ -524,6 +531,7 @@ private fun PracticeBody(
                         onSpeakParts = onSpeakParts,
                         onSpeakPartsSequenced = onSpeakPartsSequenced,
                         onSpeakFeedbackVoiced = onSpeakFeedbackVoiced,
+                        onRoundPart = { roundPart = it },
                     ),
                     modifier = Modifier.fillMaxSize(),
                 )

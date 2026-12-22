@@ -717,7 +717,12 @@ niemals mit einem stummen No-Op.
   zwei Dritteln** (`SpeakerFollowFraction` in `TaskShell`): rückte der Speaker die volle
   Höhe nach, klebte er an der Fortschrittszeile.
 - **Fortschritt ist eine Segmentkette** (`AbcSegmentedProgress`): ein Segment je Trainer, das
-  laufende füllt sich nach Runden-Anteil. Sie ersetzt Balken, Textlabel „3/8" und Runden-Punkte —
+  laufende trägt einen Rand in der Fortschrittsfarbe („hier bist du") und füllt sich **erst,
+  wenn etwas gelöst ist** — leer beim Start, voll beim Vorsprechen der letzten Antwort, also
+  auch in der letzten Aufgabe sichtbar vor dem End-Screen. „Zeig mir" zählt wie auf dem Pfad (§5).
+  Jagd und Laut-Fresser sind eine Runde aus mehreren Treffern: dort wächst das Segment mit jeder
+  Perle bzw. Karte (`onRoundPart`). Bis Dezember 2026 zählte die laufende Runde schon beim Start
+  mit, und jeder Trainer mit einer Runde stand sofort auf voll. Die Kette ersetzt Balken, Textlabel „3/8" und Runden-Punkte —
   das Kind liest das Label ohnehin nicht.
 - **Vor/Zurück ist ein Rückfallweg, kein Angebot**: die Chevrons haben kein Button-Gehäuse mehr,
   nur den gedämpften Glyph (Trefferfläche bleibt 48 dp). Vorwärts kommt das Kind durch Lösen.

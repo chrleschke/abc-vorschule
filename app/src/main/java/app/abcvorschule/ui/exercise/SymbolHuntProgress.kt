@@ -16,7 +16,10 @@ data class SymbolHuntState(
     val consecutiveMisses: Int = 0,
     val reportedMissThisRound: Boolean = false,
     val seed: Long = 0L,
-)
+) {
+    /** Gelöster Anteil der Runde für die Fortschrittskette. */
+    val solvedPart: Float get() = if (targetHitCount <= 0) 0f else collected.toFloat() / targetHitCount
+}
 
 enum class SymbolHuntTapOutcome { Collected, RoundComplete, Miss, MissAlreadyReported, Ignored }
 
