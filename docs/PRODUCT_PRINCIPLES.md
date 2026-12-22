@@ -751,13 +751,17 @@ niemals mit einem stummen No-Op.
   Bild ab — eine Kante, die der durchgehende Hintergrund nicht erklärt.
 - **Speaker-Kopfzeile:** ganz oben in der Bühne, feste Höhe über alle Trainer (§7).
 - **Prompt/Aufgabe:** Block darunter, zentriert, mit Luft zu den Rändern (kein Kleben am Screenrand).
-- **Antworten:** unterer Block, zentriert (Kacheln, Mengenwahl, Ziffernblock).
+- **Antworten:** unterer Block, zentriert (Kacheln, Mengenwahl, Ziffernblock). Bricht
+  der Tray um (Wort-Bauer, Satz-Architekt), steht **jede Reihe für sich** mittig.
+- **Das Aufgabenbild gibt zuerst nach** (Wort-Bauer, Satz-Architekt, `TaskPicture`): reicht die
+  Höhe nicht (360×640dp mit zwei Kachelreihen), schrumpft es samt Teller. Es berührt nie den
+  Lautsprecher, und Rahmen und Pegs werden nie dafür gestaucht.
 - **Der Aufgabenblock steht still, während die Runde läuft.** Er ist in dem
   zentriert, was der Antwortblock übrig lässt, also verschiebt ihn jede
   Höhenänderung unten — im Wort-Bauer wanderte das Wort dadurch durch drei
   senkrechte Positionen: Tray voll, Tray leer (alle Bausteine sitzen), Rahmen zu
   fertigem Wort. Wer einen Block im Lauf einer Runde leer laufen oder schrumpfen
-  lässt, hält dessen größte Höhe fest (`holdTallest` in `WordBuildTrainer`,
+  lässt, hält dessen größte Höhe fest (`holdTallest`, Wort-Bauer und Satz-Architekt,
   gemessen statt gerechnet — Zeilenumbruch des Trays, Zeilenhöhe und
   Systemschriftgröße kennt die Geometrie nicht). Das Kind soll die Lösung im Blick
   behalten, nicht dem Wort nachsehen. Dasselbe gilt für „Zeig mir", das im Spurensucher

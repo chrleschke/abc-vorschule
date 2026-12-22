@@ -68,12 +68,10 @@ import app.abcvorschule.ui.theme.AbcMotion
 import app.abcvorschule.ui.theme.Cream
 import app.abcvorschule.ui.theme.CreamElevated
 import app.abcvorschule.ui.theme.LeafGreen
-import app.abcvorschule.ui.theme.SilboEmoji
 import app.abcvorschule.ui.theme.SkyBlue
 import app.abcvorschule.ui.theme.WarmInk
 import app.abcvorschule.ui.theme.WarmMuted
 import app.abcvorschule.ui.world.lightIsland
-import app.abcvorschule.ui.world.lightPlate
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
@@ -184,6 +182,10 @@ fun SentenceOrderTrainer(
     val haptics = LocalAbcHaptics.current
     // Ruhen statt dimmen (PromptRest): kaum gedämpft, die Ansage-Sperre hält die Taps.
     val interactionOpacity = rememberRestOpacity()
+    // Wie im Wort-Bauer: der Tray verliert Reihen und läuft leer, die Pegs werden zur
+    // Textzeile. Beide halten ihre größte Höhe, sonst wandern Bild und Leine (§9).
+    val lineReserve = remember(roundKey) { mutableIntStateOf(0) }
+    val trayReserve = remember(roundKey) { mutableIntStateOf(0) }
 
     fun place(index: Int, slot: Int, card: WordBlock) {
         if (resolved || placed[index] != null) return
@@ -221,13 +223,8 @@ fun SentenceOrderTrainer(
         },
         prompt = {
             if (!illustrationEmoji.isNullOrBlank()) {
-                Text(
-                    text = illustrationEmoji,
-                    fontFamily = SilboEmoji,
-                    fontSize = TaskPromptSizing.pictureSp(LocalDensity.current.fontScale).sp,
-                    // Das Bild steht auf einem hellen Teller über der Leine (Garten-Welt).
-                    modifier = Modifier.lightPlate(),
-                )
+                // Das Bild steht auf einem hellen Teller über der Leine (Garten-Welt).
+                TaskPicture(emoji = illustrationEmoji, tag = "sentence_picture")
             }
             val density = LocalDensity.current
             val window = LocalWindowInfo.current.containerSize
@@ -249,6 +246,7 @@ fun SentenceOrderTrainer(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .holdTallest(lineReserve)
                         .clothesLine(line, window.width.toFloat(), window.height.toFloat())
                         .padding(top = ClothesLineGeometry.PinRiseDp.dp, bottom = ClothesLineGeometry.SagDp.dp),
                 ) {
@@ -359,9 +357,12 @@ fun SentenceOrderTrainer(
         },
         answers = {
             FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                // Jede Reihe steht für sich mittig, auch die kürzere nach dem Umbruch (§9).
+                horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
-                modifier = Modifier.testTag("sentence_tray"),
+                modifier = Modifier
+                    .holdTallest(trayReserve)
+                    .testTag("sentence_tray"),
             ) {
                 if (!resolved && !completed) {
                     cards.forEach { (cardIndex, card) ->
