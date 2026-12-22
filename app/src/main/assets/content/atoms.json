@@ -8118,9 +8118,9 @@
       "kind": "syllable"
     },
     {
-      "id": "fu",
-      "lemma": "fu",
-      "display": "fu",
+      "id": "hu",
+      "lemma": "hu",
+      "display": "hu",
       "emoji": "",
       "kind": "syllable"
     },
@@ -8394,15 +8394,6 @@
       "nounClass": "thing"
     },
     {
-      "id": "sand",
-      "lemma": "Sand",
-      "display": "Sand",
-      "emoji": "🏖️",
-      "kind": "word",
-      "gender": "m",
-      "nounClass": "thing"
-    },
-    {
       "id": "nest",
       "lemma": "Nest",
       "display": "Nest",
@@ -8437,15 +8428,6 @@
       "display": "es",
       "emoji": "",
       "kind": "word"
-    },
-    {
-      "id": "tee",
-      "lemma": "Tee",
-      "display": "Tee",
-      "emoji": "☕",
-      "kind": "word",
-      "gender": "m",
-      "nounClass": "thing"
     },
     {
       "id": "dose",
@@ -8817,7 +8799,7 @@
       "id": "park",
       "lemma": "Park",
       "display": "Park",
-      "emoji": "🌳",
+      "emoji": "🌳🛝",
       "kind": "word",
       "pluralDisplay": "Parks",
       "gender": "m",
@@ -8828,15 +8810,6 @@
       "lemma": "Milch",
       "display": "Milch",
       "emoji": "🥛",
-      "kind": "word",
-      "gender": "f",
-      "nounClass": "thing"
-    },
-    {
-      "id": "salami",
-      "lemma": "Salami",
-      "display": "Salami",
-      "emoji": "🥓",
       "kind": "word",
       "gender": "f",
       "nounClass": "thing"
@@ -10447,17 +10420,6 @@
       "kind": "word",
       "pluralDisplay": "Küken",
       "gender": "n",
-      "nounClass": "thing"
-    },
-    {
-      "id": "weg",
-      "lemma": "Weg",
-      "display": "Weg",
-      "emoji": "🛣️",
-      "kind": "word",
-      "pluralDisplay": "Wege",
-      "pluralHighlight": "e",
-      "gender": "m",
       "nounClass": "thing"
     },
     {

@@ -424,7 +424,7 @@ class ContentValidatorTest {
             },
         )
         val issues = issuesOf { it.copy(tasks = it.tasks + (broken.id to broken)) }
-        assertTrue(issues.any { it.contains("tray holds") && it.contains("max is 6") })
+        assertTrue(issues.any { it.contains("tray holds") && it.contains("max is 5") })
     }
 
     @Test

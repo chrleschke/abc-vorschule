@@ -67,7 +67,7 @@ class MathPromptSpeechTest {
         byTask.forEach { (task, texts) -> assertEquals("$task", 1, texts.size) }
         val texts = byTask.values.map { it.single() }
         assertEquals(texts.size, texts.toSet().size)
-        assertEquals(48, texts.toSet().size)
+        assertEquals(62, texts.toSet().size)
     }
 
     @Test

@@ -133,6 +133,92 @@ class LessonCoverageTest {
     }
 
     @Test
+    fun everySentenceStartsWithACapitalAndMatchesItsSpokenText() {
+        pack.sentences.values.forEach { sentence ->
+            assertEquals(
+                "sentence ${sentence.id}",
+                sentence.tts.trimEnd('.', '!', '?'),
+                pack.sentenceWords(sentence).joinToString(" "),
+            )
+        }
+    }
+
+    @Test
+    fun noTwoGraphemesShareAMerksatzPicture() {
+        // Das Belohnungsbild steht auch auf dem Pfad-Klotz und ist dort der Anker des
+        // Lauts: „U wie Uhu" und „Eu wie Eule" zeigten beide 🦉.
+        val glyphsByPicture = pack.tasks.values.filterIsInstance<LetterTraceSpec>()
+            .flatMap { it.rounds }
+            .groupBy({ it.rewardEmoji }, { it.glyph })
+        glyphsByPicture.forEach { (emoji, glyphs) ->
+            assertEquals("$emoji stands for ${glyphs.distinct()}", 1, glyphs.distinct().size)
+        }
+    }
+
+    @Test
+    fun noTwoSatzVersteherRoundsShowTheSameCorrectCard() {
+        val repeated = pack.tasks.values.filterIsInstance<SentencePictureSpec>()
+            .flatMap { it.rounds }
+            .groupBy({ glyphs(it.correctAtomIds) }, { it.promptTts })
+            .filterValues { it.size > 1 }
+        assertEquals("rounds that repeat a scene", emptyMap<List<String>, List<String>>(), repeated)
+    }
+
+    @Test
+    fun bothSatzVersteherCardsHoldTheSameNumberOfThings() {
+        // Der Park zählt als ein Ding, auch wenn er aus zwei Glyphen besteht.
+        fun things(ids: List<String>) = ids.sumOf { id ->
+            if (id == "park") 1 else SoundPairs.emojiClusterCount(pack.atom(id).emoji)
+        }
+        pack.tasks.values.filterIsInstance<SentencePictureSpec>().flatMap { it.rounds }.forEach {
+            assertEquals(it.promptTts, things(it.correctAtomIds), things(it.wrongAtomIds))
+        }
+    }
+
+    @Test
+    fun noSumAppearsMoreThanTwice() {
+        val tooOften = pack.tasks.values.filterIsInstance<CountAddSpec>().flatMap { it.rounds }
+            .groupingBy { Triple(it.left, it.operation, it.right) }.eachCount()
+            .filterValues { it > 2 }
+        assertTrue("$tooOften", tooOften.isEmpty())
+    }
+
+    @Test
+    fun aPictureStandsForOneWordExceptWhereBothAreTheSameThing() {
+        val shared = pack.atoms.values.filter { it.emoji.isNotBlank() }
+            .groupBy({ it.emoji }, { it.id })
+            .values.filter { it.size > 1 }.map { it.toSet() }.toSet()
+        assertEquals(
+            setOf(
+                setOf("ball", "fussball"),
+                setOf("nest", "vogelnest"),
+                setOf("bus", "schulbus"),
+                setOf("jacke", "regenjacke"),
+                setOf("katze", "pepe"),
+                setOf("dach", "haus"),
+            ),
+            shared,
+        )
+    }
+
+    private fun glyphs(ids: List<String>): List<String> = ids.map { pack.atom(it).emoji }.sorted()
+
+    @Test
+    fun firstWordBuilderPicksUpASyllableThatWasJustMerged() {
+        pack.authoredLessons.forEach { lesson ->
+            val tasks = pack.tasksOf(lesson)
+            val merged = tasks.filterIsInstance<SyllableMergeSpec>().flatMap { it.rounds }
+                .map { it.resultAtomId }
+                .filter { pack.atom(it).kind == AtomKind.syllable }
+                .map { pack.atom(it).display.lowercase() }
+            val first = tasks.filterIsInstance<WordBuildSpec>().firstOrNull()?.rounds?.first()
+            if (merged.isEmpty() || first == null) return@forEach
+            val word = pack.atom(first.targetAtomId).display.lowercase()
+            assertTrue("${lesson.id}: $word uses none of $merged", merged.any { it in word })
+        }
+    }
+
+    @Test
     fun firstWordBuildEncounterPerLessonStaysDistractorFree() {
         pack.authoredLessons.forEach { lesson ->
             val first = pack.tasksOf(lesson).filterIsInstance<WordBuildSpec>().firstOrNull() ?: return@forEach
