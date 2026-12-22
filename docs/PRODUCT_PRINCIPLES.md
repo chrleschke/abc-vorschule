@@ -1187,24 +1187,22 @@ Der Bildwortschatz ist der Teil des Contents, der am schnellsten altert. Die Reg
   Vorschule, obwohl L30+ Erstklässler-Stoff ist), Landschaftsnamen (Lesehügel, Buchstabenpfad),
   lateinische Diminutive (Literula, Vokula). Gleichnamige Apps anderer Branchen existieren
   (Geldtransfer, Klinik-SaaS) — keine im Kinder- oder Lernbereich.
-- **Launcher-Icon = der Pfad, verkleinert.** Ein Adaptive Icon aus drei Vektor-Ebenen
-  (`res/drawable/ic_launcher_*.xml`): hinten die Taglandschaft des Pfad-Screens (Himmel,
-  Sonne, Hügel, Baum aus den `PathBackground`-Farben), vorn das Holzschild aus
-  dem damaligen Pfad (Stand vor Oktober 2026, mit Brett und Pfosten) mit „ABC" in SoftSand
-  auf dunklem Holz, hand-genagelt schräg, Stern der
-  geschafften Lektion an der Ecke; dazu eine Monochrom-Ebene für Themed Icons (Brett und
-  Pfosten, Buchstaben ausgestanzt). Kein eigenes Marken-Motiv, keine Fremdfarben: das
-  Icon zeigte bis Dezember 2026 genau das, was das Kind nach dem Tippen sah. Die Buchstaben sind Baloo 2
-  ExtraBold (OFL) als Pfade; Erzeugung im Kommentar des Vordergrund-Drawables. Verworfen:
-  ein „A mit Schallwellen" (austauschbar) und drei bunte Jagd-Kugeln A/B/C (bricht die
-  Farbrollen, zerfällt bei 48 dp).
+- **Launcher-Icon = Himmelslaterne mit S** (Nutzerentscheidung, Dezember 2026). Eine große
+  Papierlaterne vom Abendhimmel der Startseite, darauf ein S wie Silbo in der Lernschrift,
+  dahinter Dämmerung, Hügel und zwei ferne Laternen; dazu eine Monochrom-Ebene für Themed
+  Icons (S ausgestanzt). Icon, Startbild, Store-Icon und Feature-Grafik kommen aus **einer**
+  Quelle: `tools/icon/make_icon.py` schreibt `res/drawable/ic_launcher_*.xml`,
+  `splash_lantern.xml` und die Dateien unter `docs/release/store/` samt Kopie für den Upload.
+  Ein Buchstabe statt „ABC", weil er auch bei 48 dp lesbar bleibt. Der Umriss läuft unten
+  schmaler zu und hat oben Schultern; runder gezeichnet wird daraus ein Heißluftballon.
+  Verworfen: ABC-Klötze (austauschbar), Lektionskarte mit Sonne (zerfällt bei 48 dp), das
+  frühere Holzschild bei Tag, ein „A mit Schallwellen" und drei Jagd-Kugeln A/B/C.
 - **Der Start ist dunkel, in beiden Systemmodi.** Splash, Fenstergrund und der Ladegrund in
   `TaskShell` tragen denselben Ton wie der obere Pfad-Himmel (`DuskSkyTop` #1C1A42, als
-  Ressource `dusk_sky_top`; `SplashThemeManifestTest` hält beide gleich). Das Motiv sind drei
-  matte ABC-Klötze im Laternenschein (`splash_blocks.xml`), wie sie bis Dezember 2026 auf dem Pfad standen. Die Leistensymbole sind immer hell.
+  Ressource `dusk_sky_top`; `SplashThemeManifestTest` hält beide gleich). Das Motiv ist die
+  Laterne des Launcher-Icons ohne Landschaft (`splash_lantern.xml`). Die Leistensymbole sind immer hell.
   `icon_preferred` hält das Motiv auch beim „Öffnen" aus dem Play Store (ab API 33). Bis Dezember 2026 zeigte der Splash
-  das Launcher-Icon auf Papierweiß und blitzte vor dem Abendpfad auf. Das Launcher-Icon ist
-  seitdem eine eigene Ressource und zeigt noch Holzschild und Tageshimmel.
+  das Launcher-Icon auf Papierweiß und blitzte vor dem Abendpfad auf.
 
 
 

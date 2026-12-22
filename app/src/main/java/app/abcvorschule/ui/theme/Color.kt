@@ -148,8 +148,8 @@ val GraphemeRust = Color(0xFF8A2E12)
  * mit Alpha 1f gezeichnet und werden nach vorn dunkler (relative Luminanz 0.046 → 0.028
  * → 0.016, Nachbarstufen 1.25:1 und 1.3:1). Die Landschaft trägt weder Text noch
  * UI-Komponente — Lektionskarten und Kopfzeile tragen ihre Kontraste selbst.
- * Das Launcher-Icon zeigt weiter den Tag; es ist ein eigenes Motiv mit eigenen Hexwerten
- * (`ic_launcher_background.xml`).
+ * Launcher-Icon, Splash und Store-Grafiken tragen dieselben Töne als Hexwerte
+ * (`tools/icon/make_icon.py`); wer hier ändert, zieht sie dort nach.
  *
  * [DuskSkyTop] ist auch der Grund von Fenster und Splash: `dusk_sky_top` in
  * `values/colors.xml` ist hex-gleich (`SplashThemeManifestTest`).

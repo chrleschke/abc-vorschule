@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Startbild: dieselbe Laterne wie im Launcher-Icon, ohne Landschaft, auf DuskSkyTop.
+    Sichtbar ist nur ein Kreis mit Durchmesser 192 um die Mitte (Android 12+); auch der
+    Schein läuft darin auf null aus, sonst zeichnet die Maske eine Kante.
+
+    Erzeugt von tools/icon/make_icon.py, nicht von Hand ändern.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="288dp"
+    android:height="288dp"
+    android:viewportWidth="288"
+    android:viewportHeight="288">
+    <path
+        android:fillColor="#F8F9F8"
+        android:pathData="M76.30,104.00 a1.70,1.70 0 1 0 3.40,0 a1.70,1.70 0 1 0 -3.40,0 Z"
+        android:fillAlpha="0.7" />
+    <path
+        android:fillColor="#F8F9F8"
+        android:pathData="M99.90,79.00 a1.10,1.10 0 1 0 2.20,0 a1.10,1.10 0 1 0 -2.20,0 Z"
+        android:fillAlpha="0.5" />
+    <path
+        android:fillColor="#F8F9F8"
+        android:pathData="M194.50,86.00 a1.50,1.50 0 1 0 3.00,0 a1.50,1.50 0 1 0 -3.00,0 Z"
+        android:fillAlpha="0.6" />
+    <path
+        android:fillColor="#F8F9F8"
+        android:pathData="M215.00,118.00 a1.00,1.00 0 1 0 2.00,0 a1.00,1.00 0 1 0 -2.00,0 Z"
+        android:fillAlpha="0.45" />
+    <path
+        android:fillColor="#F8F9F8"
+        android:pathData="M62.00,136.00 a1.00,1.00 0 1 0 2.00,0 a1.00,1.00 0 1 0 -2.00,0 Z"
+        android:fillAlpha="0.4" />
+    <path
+        android:fillColor="#F8F9F8"
+        android:pathData="M180.10,64.00 a0.90,0.90 0 1 0 1.80,0 a0.90,0.90 0 1 0 -1.80,0 Z"
+        android:fillAlpha="0.4" />
+    <path
+        android:pathData="M49.00,144.00 a95.00,95.00 0 1 0 190.00,0 a95.00,95.00 0 1 0 -190.00,0 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="radial" android:centerX="144.00" android:centerY="144.00" android:gradientRadius="95.00">
+                <item android:offset="0" android:color="#6BFFC878" />
+                <item android:offset="0.45" android:color="#2DFFC878" />
+                <item android:offset="1" android:color="#00FFC878" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <group
+        android:translateX="90"
+        android:translateY="91"
+        android:scaleX="2.05"
+        android:scaleY="2.05"
+        android:pivotX="54"
+        android:pivotY="53"
+        android:rotation="-4">
+        <path
+            android:pathData="M42,30 C50,27.6 58,27.6 66,30 C68.4,30.8 69.8,32 70.7,34.2 C73.9,42 75,50 74.2,57 C73.5,63.6 71.8,69.6 69.8,75 C60.5,78 47.5,78 38.2,75 C36.2,69.6 34.5,63.6 33.8,57 C33,50 34.1,42 37.3,34.2 C38.2,32 39.6,30.8 42,30 Z">
+            <aapt:attr name="android:fillColor">
+                <gradient android:type="linear" android:startX="54.00" android:startY="28.00" android:endX="54.00" android:endY="78.00">
+                    <item android:offset="0" android:color="#FFCF6B43" />
+                    <item android:offset="0.45" android:color="#FFEC9A5C" />
+                    <item android:offset="1" android:color="#FFFFDC95" />
+                </gradient>
+            </aapt:attr>
+        </path>
+        <path
+            android:pathData="M42,30 C50,27.6 58,27.6 66,30 C68.4,30.8 69.8,32 70.7,34.2 C73.9,42 75,50 74.2,57 C73.5,63.6 71.8,69.6 69.8,75 C60.5,78 47.5,78 38.2,75 C36.2,69.6 34.5,63.6 33.8,57 C33,50 34.1,42 37.3,34.2 C38.2,32 39.6,30.8 42,30 Z">
+            <aapt:attr name="android:fillColor">
+                <gradient android:type="radial" android:centerX="54.00" android:centerY="72.00" android:gradientRadius="30.00">
+                    <item android:offset="0" android:color="#BFFFF3C4" />
+                    <item android:offset="1" android:color="#00FFF3C4" />
+                </gradient>
+            </aapt:attr>
+        </path>
+        <path
+            android:pathData="M47.6,28.8 C43.6,42 43.4,62 47.4,76.6"
+            android:strokeColor="#A9502F"
+            android:strokeWidth="0.7"
+            android:strokeLineCap="round"
+            android:strokeAlpha="0.3" />
+        <path
+            android:pathData="M60.4,28.8 C64.4,42 64.6,62 60.6,76.6"
+            android:strokeColor="#A9502F"
+            android:strokeWidth="0.7"
+            android:strokeLineCap="round"
+            android:strokeAlpha="0.3" />
+        <path
+            android:pathData="M38,75.4 C47.4,78.4 60.6,78.4 70,75.4"
+            android:strokeColor="#7A3B2A"
+            android:strokeWidth="2.4"
+            android:strokeLineCap="round" />
+        <path
+            android:fillColor="#3A1F18"
+            android:pathData="M61.43,41.52L60.70,45.79Q58.80,44.84 57.38,44.39Q55.97,43.94 54.26,43.94Q52.76,43.94 51.78,44.77Q50.81,45.60 50.81,46.60Q50.81,47.29 51.18,47.81Q51.55,48.32 52.63,48.82Q53.71,49.32 55.82,49.98Q59.04,50.98 60.74,52.55Q62.44,54.12 62.44,56.67Q62.44,58.97 61.27,60.71Q60.09,62.45 58.12,63.43Q56.16,64.40 53.77,64.40Q51.24,64.40 49.07,63.79Q46.89,63.18 45.56,62.23L46.36,57.80Q48.09,59.18 49.96,59.82Q51.82,60.46 53.77,60.46Q54.82,60.46 55.75,60.08Q56.67,59.70 57.25,58.97Q57.82,58.25 57.82,57.23Q57.82,56.56 57.42,55.98Q57.01,55.40 55.84,54.79Q54.66,54.19 52.32,53.45Q49.79,52.64 48.47,51.67Q47.15,50.71 46.68,49.53Q46.20,48.35 46.20,46.92Q46.20,45.84 46.67,44.65Q47.14,43.46 48.13,42.42Q49.13,41.38 50.69,40.72Q52.24,40.07 54.42,40.07Q56.48,40.07 58.09,40.42Q59.70,40.76 61.43,41.52Z" />
+    </group>
+</vector>

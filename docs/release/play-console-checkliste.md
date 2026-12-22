@@ -110,7 +110,7 @@ Play Console > „Wachstum" > „Store-Präsenz" > „Haupt-Store-Eintrag". Text
 - [ ] Vollständige Beschreibung (2917/4000 Zeichen)
 - [ ] **App-Symbol**: 512 × 512 px, PNG (32 Bit) oder JPEG, maximal 1 MB, keine Transparenz,
       keine abgerundeten Ecken (Play maskiert selbst). Motiv identisch mit dem Adaptive Icon der
-      App (Pfad-Landschaft mit „ABC"-Holzschild, `docs/PRODUCT_PRINCIPLES.md` §10).
+      App (Himmelslaterne mit S, `docs/PRODUCT_PRINCIPLES.md` §10, erzeugt von `tools/icon/make_icon.py`).
       Datei: `docs/release/store/icon-512.png`
 - [ ] **Funktionsgrafik (Feature-Grafik)**: 1024 × 500 px, PNG oder JPEG, maximal 15 MB,
       Pflichtfeld. Datei: `docs/release/store/feature-graphic-1024x500.png`

@@ -1,58 +1,58 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+    Vordergrund des Launcher-Icons: Himmelslaterne mit S wie Silbo, in der 66-dp-Safe-Zone.
+    Der Buchstabe ist Silbo Fibel Bold als Pfad.
+
+    Erzeugt von tools/icon/make_icon.py, nicht von Hand ändern.
+-->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!--
-        Vordergrund-Ebene des Launcher-Icons: das Lektionsschild vom Pfad
-        (PathSignNode) mit „ABC" statt eines einzelnen Graphems — hand-genagelt
-        schräg, Stern der geschafften Lektion an der oberen Ecke. Alles liegt in
-        der 66-dp-Safe-Zone, nur der Pfosten läuft nach unten aus der Maske.
-
-        Farben: Brett #4A3728, Pfosten #5F462E, Nägel #3F2E22 (die früheren
-        WoodMid / WoodWarmShade / WoodMidShade aus ui/theme/Color.kt — seit Oktober
-        2026 stehen die Schilder auf dem Pfad ohne Brett und Pfosten, Color.kt führt
-        die Holztöne nicht mehr), Schrift SoftSand (9.2:1 auf dem Brett), Stern
-        StarGold mit Kontur StarGoldDeep.
-
-        Die Buchstaben sind Baloo 2 ExtraBold (SIL Open Font License), als Pfade
-        umgesetzt — VectorDrawable kennt keinen Text. Schriftgröße 21 im
-        108er-Raum, Grundlinie y=63.6, mittig auf x=54, Laufweite 0.4. Neu
-        erzeugen: fontTools, Instanz wght=800, SVGPathPen mit TransformPen
-        (scale=21/unitsPerEm, y gespiegelt). Die Monochrom-Ebene
-        (ic_launcher_monochrome.xml) trägt dieselben Pfade — beide zusammen ändern.
-    -->
-    <path
-        android:fillColor="#5F462E"
-        android:pathData="M52.5,64 h3 a1.5,1.5 0 0 1 1.5,1.5 v25 a1.5,1.5 0 0 1 -1.5,1.5 h-3 a1.5,1.5 0 0 1 -1.5,-1.5 v-25 a1.5,1.5 0 0 1 1.5,-1.5 Z" />
     <group
-        android:rotation="-3"
         android:pivotX="54"
-        android:pivotY="54">
+        android:pivotY="53"
+        android:rotation="-4">
         <path
-            android:fillColor="#4A3728"
-            android:pathData="M37.5,39 h33 a6.5,6.5 0 0 1 6.5,6.5 v17 a6.5,6.5 0 0 1 -6.5,6.5 h-33 a6.5,6.5 0 0 1 -6.5,-6.5 v-17 a6.5,6.5 0 0 1 6.5,-6.5 Z" />
+            android:pathData="M42,30 C50,27.6 58,27.6 66,30 C68.4,30.8 69.8,32 70.7,34.2 C73.9,42 75,50 74.2,57 C73.5,63.6 71.8,69.6 69.8,75 C60.5,78 47.5,78 38.2,75 C36.2,69.6 34.5,63.6 33.8,57 C33,50 34.1,42 37.3,34.2 C38.2,32 39.6,30.8 42,30 Z">
+            <aapt:attr name="android:fillColor">
+                <gradient android:type="linear" android:startX="54.00" android:startY="28.00" android:endX="54.00" android:endY="78.00">
+                    <item android:offset="0" android:color="#FFCF6B43" />
+                    <item android:offset="0.45" android:color="#FFEC9A5C" />
+                    <item android:offset="1" android:color="#FFFFDC95" />
+                </gradient>
+            </aapt:attr>
+        </path>
         <path
-            android:fillColor="#3F2E22"
-            android:pathData="M34.8,44.5 a1.7,1.7 0 1 0 3.4,0 a1.7,1.7 0 1 0 -3.4,0 Z" />
+            android:pathData="M42,30 C50,27.6 58,27.6 66,30 C68.4,30.8 69.8,32 70.7,34.2 C73.9,42 75,50 74.2,57 C73.5,63.6 71.8,69.6 69.8,75 C60.5,78 47.5,78 38.2,75 C36.2,69.6 34.5,63.6 33.8,57 C33,50 34.1,42 37.3,34.2 C38.2,32 39.6,30.8 42,30 Z">
+            <aapt:attr name="android:fillColor">
+                <gradient android:type="radial" android:centerX="54.00" android:centerY="72.00" android:gradientRadius="30.00">
+                    <item android:offset="0" android:color="#BFFFF3C4" />
+                    <item android:offset="1" android:color="#00FFF3C4" />
+                </gradient>
+            </aapt:attr>
+        </path>
         <path
-            android:fillColor="#3F2E22"
-            android:pathData="M69.8,44.5 a1.7,1.7 0 1 0 3.4,0 a1.7,1.7 0 1 0 -3.4,0 Z" />
+            android:pathData="M47.6,28.8 C43.6,42 43.4,62 47.4,76.6"
+            android:strokeColor="#A9502F"
+            android:strokeWidth="0.7"
+            android:strokeLineCap="round"
+            android:strokeAlpha="0.3" />
         <path
-            android:fillColor="#F2E8CF"
-            android:pathData="M41.24 53.96H41.12Q40.93 54.55 40.70 55.24Q40.46 55.94 40.21 56.70Q39.96 57.47 39.73 58.29L39.27 60.66Q39.14 61.08 39.05 61.48Q38.95 61.88 38.86 62.23Q38.76 62.59 38.68 62.93Q38.60 63.26 38.51 63.58Q38.24 63.66 37.90 63.75Q37.57 63.83 37.10 63.83Q36.05 63.83 35.53 63.46Q35.00 63.10 35.00 62.45Q35.00 62.15 35.09 61.86Q35.17 61.56 35.28 61.16Q35.45 60.49 35.78 59.43Q36.12 58.37 36.53 57.14Q36.94 55.91 37.35 54.74Q37.76 53.56 38.09 52.63Q38.43 51.69 38.60 51.25Q38.95 51.04 39.69 50.85Q40.42 50.66 41.14 50.66Q42.19 50.66 43.01 50.97Q43.82 51.27 44.03 51.95Q44.41 53.02 44.84 54.45Q45.27 55.89 45.73 57.46Q46.18 59.02 46.60 60.50Q47.02 61.98 47.33 63.16Q47.08 63.43 46.58 63.62Q46.07 63.81 45.38 63.81Q44.35 63.81 43.95 63.46Q43.55 63.12 43.36 62.40L42.84 60.39L42.42 58.22Q42.21 57.41 42.00 56.65Q41.79 55.89 41.60 55.21Q41.41 54.53 41.24 53.96ZM37.69 60.95 39.14 58.12H43.76L44.20 60.95Z M56.05 55.85V58.41H51.72V55.85ZM54.75 58.41 54.85 56.44Q56.70 56.44 57.92 56.84Q59.13 57.24 59.75 57.99Q60.37 58.75 60.37 59.86Q60.37 61.92 58.82 62.93Q57.27 63.94 54.39 63.94Q53.91 63.94 53.23 63.89Q52.56 63.85 51.87 63.74Q51.18 63.62 50.61 63.41Q49.45 62.97 49.45 61.88V52.07Q49.45 51.63 49.71 51.39Q49.96 51.15 50.36 51.00Q51.07 50.75 52.15 50.63Q53.23 50.52 54.35 50.52Q57.01 50.52 58.47 51.43Q59.93 52.34 59.93 54.21Q59.93 55.26 59.29 55.97Q58.65 56.67 57.48 57.02Q56.30 57.36 54.68 57.36L54.56 55.85Q55.46 55.85 55.87 55.52Q56.28 55.18 56.28 54.53Q56.28 53.96 55.81 53.62Q55.33 53.29 54.39 53.29Q54.07 53.29 53.66 53.31Q53.25 53.33 53.02 53.37V60.98Q53.32 61.06 53.79 61.09Q54.26 61.12 54.66 61.12Q55.50 61.12 56.06 60.78Q56.61 60.43 56.61 59.69Q56.61 59.00 56.14 58.71Q55.67 58.41 54.75 58.41Z M72.85 52.72Q72.85 53.25 72.58 53.66Q72.30 54.07 71.95 54.30Q71.42 53.94 70.79 53.69Q70.16 53.44 69.34 53.44Q68.27 53.44 67.53 53.89Q66.78 54.34 66.39 55.19Q66.00 56.04 66.00 57.24Q66.00 59.09 66.94 60.05Q67.87 61.02 69.53 61.02Q70.39 61.02 70.99 60.79Q71.59 60.55 72.13 60.26Q72.49 60.53 72.69 60.95Q72.89 61.37 72.89 61.92Q72.89 62.40 72.64 62.80Q72.39 63.20 71.78 63.47Q71.40 63.64 70.71 63.81Q70.01 63.98 69.03 63.98Q67.14 63.98 65.59 63.26Q64.05 62.55 63.14 61.06Q62.22 59.57 62.22 57.24Q62.22 55.05 63.10 53.55Q63.99 52.05 65.49 51.26Q66.99 50.48 68.80 50.48Q70.08 50.48 70.98 50.77Q71.88 51.06 72.37 51.57Q72.85 52.07 72.85 52.72Z" />
-    </group>
-    <group
-        android:scaleX="0.55"
-        android:scaleY="0.55"
-        android:translateX="75"
-        android:translateY="39.5">
+            android:pathData="M60.4,28.8 C64.4,42 64.6,62 60.6,76.6"
+            android:strokeColor="#A9502F"
+            android:strokeWidth="0.7"
+            android:strokeLineCap="round"
+            android:strokeAlpha="0.3" />
         <path
-            android:fillColor="#F0A818"
-            android:strokeColor="#B07D0A"
-            android:strokeWidth="1.6"
-            android:strokeLineJoin="round"
-            android:pathData="M0,-9 L2.7,-2.9 L9.3,-2.5 L4.2,1.9 L5.8,8.4 L0,4.9 L-5.8,8.4 L-4.2,1.9 L-9.3,-2.5 L-2.7,-2.9 Z" />
+            android:pathData="M38,75.4 C47.4,78.4 60.6,78.4 70,75.4"
+            android:strokeColor="#7A3B2A"
+            android:strokeWidth="2.4"
+            android:strokeLineCap="round" />
+        <path
+            android:fillColor="#3A1F18"
+            android:pathData="M61.43,41.52L60.70,45.79Q58.80,44.84 57.38,44.39Q55.97,43.94 54.26,43.94Q52.76,43.94 51.78,44.77Q50.81,45.60 50.81,46.60Q50.81,47.29 51.18,47.81Q51.55,48.32 52.63,48.82Q53.71,49.32 55.82,49.98Q59.04,50.98 60.74,52.55Q62.44,54.12 62.44,56.67Q62.44,58.97 61.27,60.71Q60.09,62.45 58.12,63.43Q56.16,64.40 53.77,64.40Q51.24,64.40 49.07,63.79Q46.89,63.18 45.56,62.23L46.36,57.80Q48.09,59.18 49.96,59.82Q51.82,60.46 53.77,60.46Q54.82,60.46 55.75,60.08Q56.67,59.70 57.25,58.97Q57.82,58.25 57.82,57.23Q57.82,56.56 57.42,55.98Q57.01,55.40 55.84,54.79Q54.66,54.19 52.32,53.45Q49.79,52.64 48.47,51.67Q47.15,50.71 46.68,49.53Q46.20,48.35 46.20,46.92Q46.20,45.84 46.67,44.65Q47.14,43.46 48.13,42.42Q49.13,41.38 50.69,40.72Q52.24,40.07 54.42,40.07Q56.48,40.07 58.09,40.42Q59.70,40.76 61.43,41.52Z" />
     </group>
 </vector>

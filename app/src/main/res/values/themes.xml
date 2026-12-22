@@ -34,8 +34,9 @@
       Hell- und Dunkelmodus sehen gleich aus, deshalb gibt es kein values-night/ mehr:
       die App kennt keinen Tag-Zustand, zu dem ein heller Splash passen würde.
 
-      Das Motiv ist eine eigene Zeichnung (splash_blocks.xml) und nicht das
-      Launcher-Icon: das zeigt noch das Holzschild vor dem Tageshimmel.
+      Das Motiv ist die Laterne des Launcher-Icons, aber ohne dessen Landschaft
+      (splash_lantern.xml): die Kreismaske des Splash schnitte sonst eine Scheibe
+      Abendhimmel aus. Beide Dateien erzeugt tools/icon/make_icon.py.
 
       windowLightStatusBar steht hier noch einmal, weil das Splash-Fenster dieses Theme
       nutzt und nicht das App-Theme: die Symbole müssen schon dort hell sein.
@@ -46,8 +47,8 @@
     -->
     <style name="Theme.AbcVorschule.Splash" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">@color/dusk_sky_top</item>
-        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_blocks</item>
-        <!-- Ohne das zeigt Android die Klötze nur beim Start vom Homescreen; nach
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_lantern</item>
+        <!-- Ohne das zeigt Android die Laterne nur beim Start vom Homescreen; nach
              „Öffnen" im Play Store bliebe der Grund leer. Gibt es erst ab API 33. -->
         <item name="android:windowSplashScreenBehavior" tools:targetApi="33">icon_preferred</item>
         <item name="postSplashScreenTheme">@style/Theme.AbcVorschule</item>

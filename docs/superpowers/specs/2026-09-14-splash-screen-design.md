@@ -1,7 +1,7 @@
 # Splash-Screen: definierter Start statt Systemvorgabe
 
 > **Nachtrag 2026-12-22.** Logo, Grundfarben und Style-Aufbau unten sind überholt: der
-> Splash zeigt jetzt ABC-Klötze (`splash_blocks.xml`) auf dem oberen Pfad-Himmel
+> Splash zeigt jetzt die Laterne des Launcher-Icons (`splash_lantern.xml`) auf dem oberen Pfad-Himmel
 > (`dusk_sky_top` #1C1A42), im hellen wie im dunklen Systemmodus gleich, und
 > `values-night/themes.xml` ist entfallen. Haltebedingung und Austritt gelten weiter.
 > Aktueller Stand: PRODUCT_PRINCIPLES §10, „Der Start ist dunkel".
