@@ -66,12 +66,10 @@ import app.abcvorschule.ui.theme.AbcMotion
 import app.abcvorschule.ui.theme.Cream
 import app.abcvorschule.ui.theme.CreamElevated
 import app.abcvorschule.ui.theme.LeafGreen
-import app.abcvorschule.ui.theme.SilboEmoji
 import app.abcvorschule.ui.theme.SkyBlue
 import app.abcvorschule.ui.theme.WarmInk
 import app.abcvorschule.ui.theme.WarmMuted
 import app.abcvorschule.ui.world.lightIsland
-import app.abcvorschule.ui.world.lightPlate
 
 object WordBuildTray {
     /** Preschoolers must be able to scan the whole tray at a glance. */
@@ -239,13 +237,8 @@ fun WordBuildTrainer(
             )
         },
         prompt = {
-            Text(
-                text = target.emoji,
-                fontFamily = SilboEmoji,
-                fontSize = TaskPromptSizing.pictureSp(LocalDensity.current.fontScale).sp,
-                // In der Werkstatt steht das Bild auf einem hellen Teller (§10).
-                modifier = Modifier.testTag("word_picture").lightPlate(),
-            )
+            // In der Werkstatt steht das Bild auf einem hellen Teller (§10).
+            TaskPicture(emoji = target.emoji, tag = "word_picture")
             BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
                 val fontScale = LocalDensity.current.fontScale
                 // Breite je Baustein, die Reihe passt immer auf die Bühne — Regeln
@@ -360,7 +353,8 @@ fun WordBuildTrainer(
                 LocalDensity.current.fontScale,
             )
             FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                // Jede Reihe steht für sich mittig, auch die kürzere nach dem Umbruch (§9).
+                horizontalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterHorizontally),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
                 modifier = Modifier
                     .holdTallest(trayReserve)
@@ -451,7 +445,7 @@ private val FrameBorderWidth = 3.dp
 /**
  * Höhe, die ein Block behält, sobald er sie einmal gebraucht hat: [reserved] ist
  * die größte je gemessene Höhe und wird als Untergrenze zurückgegeben. Gemessen
- * statt gerechnet, weil beide Blöcke des Wort-Bauers von Dingen abhängen, die die
+ * statt gerechnet, weil die Blöcke von Wort-Bauer und Satz-Architekt von Dingen abhängen, die die
  * Geometrie nicht kennt — Zeilenumbruch des Trays, Zeilenhöhe der Schrift,
  * System-Schriftgröße.
  *
@@ -460,7 +454,7 @@ private val FrameBorderWidth = 3.dp
  * Er hängt an `remember(roundKey)`, damit die nächste Runde frisch messen darf.
  */
 @Composable
-private fun Modifier.holdTallest(reserved: MutableIntState): Modifier =
+internal fun Modifier.holdTallest(reserved: MutableIntState): Modifier =
     heightIn(min = with(LocalDensity.current) { reserved.intValue.toDp() })
         .onSizeChanged { if (it.height > reserved.intValue) reserved.intValue = it.height }
 

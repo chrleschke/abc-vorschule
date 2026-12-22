@@ -1,5 +1,7 @@
 package app.abcvorschule.ui.exercise
 
+import app.abcvorschule.content.ContentRepository
+import app.abcvorschule.content.SyllableMergeSpec
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -135,18 +137,66 @@ class SyllableFrameSizingTest {
         assertTrue(layout.gapDp < SyllableFrameSizing.MaxGapDp)
     }
 
+    /** Alle Wort-Paare des ausgelieferten Packs (Phase 8), nicht von Hand gepflegt. */
+    private val wordPairs: List<Pair<String, String>> by lazy {
+        ContentRepository.fromClasspath(javaClass.classLoader!!).load().tasks.values
+            .filterIsInstance<SyllableMergeSpec>()
+            .flatMap { it.rounds }
+            .map { it.leftDisplay to it.rightDisplay }
+            .filter { (l, r) -> minOf(l.length, r.length) >= SyllableFrameSizing.WordMinChars }
+            .distinct()
+    }
+
     @Test
-    fun anUnauthoredMonsterPairDegradesToTheLegibilityFloorInsteadOfVanishing() {
-        // "schwer"+"chen" (10 chars) is beyond anything authored. At 296dp and
-        // scale 2.0 even MinGapDp does not save the fit — then MinGlyphSp wins
-        // over the fit: an illegible tile is worse than an overflowing one.
-        // (The Wort-Bauer no longer makes that trade — WordFrameSizing.solve
-        // always fits the stage.)
-        val layout = SyllableFrameSizing.mergeLayout(296f, "schwer", "chen", 2f)
-        assertEquals(WordFrameSizing.MinGlyphSp, layout.glyphSp, 0.01f)
-        assertTrue(layout.leftWidthDp >= SyllableFrameSizing.MinWidthDp)
-        assertTrue(layout.rightWidthDp >= SyllableFrameSizing.MinWidthDp)
-        assertEquals(SyllableFrameSizing.MinGapDp, layout.gapDp, 0.01f)
+    fun wholeWordsKeepAVisibleSlideTrackOnPhones() {
+        assertTrue("Müll" to "tonne" in wordPairs && "Taschen" to "lampe" in wordPairs)
+        // 296dp = 360dp-Telefon, 347dp = 411dp-Telefon (je 32dp Rand pro Seite).
+        listOf(296f, 347f, 396f).forEach { available ->
+            fontScales.forEach { scale ->
+                wordPairs.forEach { (left, right) ->
+                    val layout = SyllableFrameSizing.mergeLayout(available, left, right, scale)
+                    val case = "'$left'+'$right' auf ${available}dp bei $scale"
+                    assertTrue("$case: Weg nur ${layout.gapDp}dp", layout.gapDp >= SyllableFrameSizing.WordGapDp - 0.01f)
+                    val used = layout.leftWidthDp + layout.gapDp + layout.rightWidthDp
+                    assertTrue("$case: braucht ${used}dp", used <= available + 0.01f)
+                    assertTrue(
+                        "$case: Schrift ${layout.glyphSp * scale}dp",
+                        layout.glyphSp * scale >= WordFrameSizing.MinGlyphSp,
+                    )
+                }
+            }
+        }
+    }
+
+    @Test
+    fun wholeWordsLookTheSameAtEverySystemFontScale() {
+        val base = SyllableFrameSizing.mergeLayout(296f, "Taschen", "lampe", 1f)
+        fontScales.forEach { scale ->
+            val scaled = SyllableFrameSizing.mergeLayout(296f, "Taschen", "lampe", scale)
+            assertEquals(base.gapDp, scaled.gapDp, 0.01f)
+            assertEquals(base.glyphSp, scaled.glyphSp * scale, 0.01f)
+        }
+    }
+
+    @Test
+    fun shortSyllablesKeepTheirShippedLayout() {
+        // Der Weg für ganze Wörter darf die Silben nicht anfassen.
+        val ma = SyllableFrameSizing.mergeLayout(347f, "m", "a", 1f)
+        assertEquals(108f, ma.leftWidthDp, 0.01f)
+        assertEquals(120f, ma.gapDp, 0.01f)
+        val schu = SyllableFrameSizing.mergeLayout(296f, "sch", "u", 1f)
+        assertEquals(138f, schu.leftWidthDp, 0.01f)
+        assertEquals(50f, schu.gapDp, 0.01f)
+    }
+
+    @Test
+    fun anOverlongWordPairGivesUpTrackBeforeItBecomesIllegible() {
+        // Länger als alles Autorierte, auf einem 320dp-Gerät: die Schrift bleibt am
+        // Lesbarkeits-Boden, der Weg gibt nach, die Zeile passt trotzdem.
+        val layout = SyllableFrameSizing.mergeLayout(256f, "schwerer", "kuchen", 2f)
+        assertEquals(WordFrameSizing.MinGlyphSp, layout.glyphSp * 2f, 0.01f)
+        assertTrue(layout.gapDp in SyllableFrameSizing.MinGapDp..SyllableFrameSizing.WordGapDp)
+        assertTrue(layout.leftWidthDp + layout.gapDp + layout.rightWidthDp <= 256.01f)
     }
 
     @Test
