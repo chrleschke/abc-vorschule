@@ -56,6 +56,7 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.withLock
 
 object MergeProgress {
     /** Contact while dragging: the tiles physically touch and merge immediately. */
@@ -262,15 +263,19 @@ fun SyllableMergeTrainer(
 
     // Invitation to slide: after a quiet moment the tiles breathe towards each
     // other once, and keep reminding until the child takes over.
+    val idleTurn = LocalIdleTurn.current
     LaunchedEffect(roundKey, merged, dragging, interactions) {
         if (merged || dragging) return@LaunchedEffect
         while (true) {
             delay(IdleNudgeDelayMs)
-            idleNudge.animateTo(1f, AbcMotion.Glide.spec())
-            idleNudge.animateTo(
-                0f,
-                AbcMotion.Glide.spec(),
-            )
+            // Nie zugleich mit dem leuchtenden Lautsprecher (IdleHint).
+            idleTurn.withLock {
+                idleNudge.animateTo(1f, AbcMotion.Glide.spec())
+                idleNudge.animateTo(
+                    0f,
+                    AbcMotion.Glide.spec(),
+                )
+            }
         }
     }
 

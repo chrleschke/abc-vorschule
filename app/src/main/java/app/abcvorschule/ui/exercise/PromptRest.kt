@@ -65,8 +65,16 @@ class SpeakerBounds { var rect: Rect = Rect.Zero }
 
 val LocalSpeakerBounds = staticCompositionLocalOf<SpeakerBounds?> { null }
 
-/** Zählt frühe Tipps hoch — der Lautsprecher leuchtet bei jedem einmal auf: „hör zu". */
-val LocalPromptNudge = compositionLocalOf { 0 }
+/**
+ * Lässt den Lautsprecher einmal aufleuchten, sobald [count] steigt. Schnell als Antwort
+ * auf einen frühen Tipp („hör zu"), [gentle] als Hinweis bei Untätigkeit ([IdleHint]):
+ * der kommt von selbst und darf nicht aufblitzen.
+ */
+data class PromptNudge(val count: Int = 0, val gentle: Boolean = false) {
+    fun next(gentle: Boolean) = PromptNudge(count + 1, gentle)
+}
+
+val LocalPromptNudge = compositionLocalOf { PromptNudge() }
 
 /**
  * Der Ruhe-Wert zur Sperre. **Beim Sperren sofort 1**, noch in derselben Komposition —

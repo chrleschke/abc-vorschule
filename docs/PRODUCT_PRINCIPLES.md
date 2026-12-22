@@ -558,6 +558,16 @@ niemals mit einem stummen No-Op.
   jüngste Ansage-Lauf, an demselben Freigabe-Punkt wie der erste (`PromptTurn` in `TaskShell`),
   sonst wäre das Feld offen, während die Ansage gerade neu beginnt. Während er spricht,
   atmet er sanft mit. Die Herzmuschel ruht mit dem Feld und lugt erst nach der Freigabe.
+- **Hinweis bei Untätigkeit** (`IdleHint`, seit Dezember 2026). Wer die Ansage verpasst hat,
+  weiß nicht, was zu tun ist — in der Jagd steckt das Ziel nur im Ton. Nach 8 s ohne Berührung,
+  gezählt ab dem Ende der Stimme, leuchtet der Lautsprecher **einmal sanft** auf (0,9 s auf,
+  0,9 s ab), danach alle 20 s. **Kein Klang, kein automatisches Sprechen**: die App lädt ein, sie
+  drängt nicht. Jede Berührung setzt die Zeit zurück; während Ansage, Erfolgsphase und Ziehen läuft
+  sie nicht, ohne deutsches TTS auch nicht (dann ist der Lautsprecher aus). **Ruhe-Bewegungen
+  wechseln sich ab** (`LocalIdleTurn`): lugt die Muschel oder atmen die Silben-Kacheln gerade,
+  wartet der Lautsprecher, bis sie fertig sind, und umgekehrt — in der Jagd kommt der erste
+  Hinweis deshalb erst nach dem Lugen, bei knapp 10 s. Eine neue Ruhe-Bewegung nimmt sich
+  denselben Platz. Bei „Bewegung reduzieren" wächst der Knopf nicht, er wird nur heller.
 - **Geräusche (`AbcSfx`, `assets/sfx/`).** Zwölf kurze, synthetisierte Klänge, erzeugt von
   `tools/sfx/generate_sfx.py` (keine Aufnahmen, keine Fremdlizenz; Ogg/Opus wie die Clips,
   zusammen ~35 KB, Spitze −8 dBFS und mit 0,7 gespielt — leiser als die Stimme). **Eine Tat,

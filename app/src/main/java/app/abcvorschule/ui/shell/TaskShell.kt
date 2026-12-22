@@ -59,14 +59,18 @@ import app.abcvorschule.speech.SpokenPart
 import app.abcvorschule.ui.components.AbcNavChevron
 import app.abcvorschule.ui.components.AbcSegmentedProgress
 import app.abcvorschule.ui.components.abcStarCountHeight
+import app.abcvorschule.ui.exercise.IdleHintClock
+import app.abcvorschule.ui.exercise.IdleTouch
 import app.abcvorschule.ui.exercise.LocalEarlyTaps
 import app.abcvorschule.ui.exercise.LocalPromptNudge
 import app.abcvorschule.ui.exercise.LocalPromptRest
 import app.abcvorschule.ui.exercise.LocalSpeakerBounds
+import app.abcvorschule.ui.exercise.PromptNudge
 import app.abcvorschule.ui.exercise.SpeakerBounds
 import app.abcvorschule.ui.exercise.TrainerCallbacks
 import app.abcvorschule.ui.exercise.TrainerHost
 import app.abcvorschule.ui.exercise.rememberPromptRest
+import app.abcvorschule.ui.exercise.watchIdleTouch
 import app.abcvorschule.ui.path.PathScreen
 import app.abcvorschule.ui.rewards.AbcSfx
 import app.abcvorschule.ui.rewards.LocalAbcHaptics
@@ -320,7 +324,7 @@ private fun PracticeBody(
     }
     val promptRest = rememberPromptRest(interactionLocked)
     val earlyTaps = remember { MutableSharedFlow<Offset>(extraBufferCapacity = 8) }
-    var promptNudge by remember { mutableIntStateOf(0) }
+    var promptNudge by remember { mutableStateOf(PromptNudge()) }
     val earlyRings = remember { mutableStateListOf<EarlyTapRing>() }
     val stageOrigin = remember { StageOrigin() }
     val speakerBounds = remember { SpeakerBounds() }
@@ -377,6 +381,19 @@ private fun PracticeBody(
         viewModel.onRevealFinished()
     }
 
+    // Hinweis bei Untätigkeit (IdleHint): nach einer Weile ohne Berührung leuchtet der
+    // Lautsprecher sanft auf. Gezählt wird ab dem Ende der Stimme, nicht ab der Freigabe.
+    val idleTouch = remember { IdleTouch() }
+    IdleHintClock(
+        roundKey = task?.spec?.id to state.roundIndex,
+        touch = idleTouch,
+        ttsAvailable = ttsAvailable,
+        speaking = speaking,
+        interactionLocked = interactionLocked,
+        roundOpen = state.successPhase == SuccessPhase.Idle,
+        onHint = { promptNudge = promptNudge.next(gentle = true) },
+    )
+
     // Die Welt hinter dem Trainer (PRODUCT_PRINCIPLES §10, „Nachtwelten"): Tiefsee für
     // die Jagd, Dschungel für den Spurensucher, sonst der Papiergrund darunter. Die
     // Kopfzeile nimmt die passenden Farben über LocalChromeColors mit.
@@ -388,6 +405,7 @@ private fun PracticeBody(
     Box(
         modifier = Modifier
             .fillMaxSize()
+            .watchIdleTouch(idleTouch)
             // Tipps auf die Welt (§10, „Antippen macht Freude"): was kein Bauteil der
             // Aufgabe verbraucht hat und kein Ziehen war, bekommt der Hintergrund.
             .pointerInput(worldTaps) {
@@ -498,7 +516,7 @@ private fun PracticeBody(
                             if (now - stageOrigin.lastEarlyTap < EarlyTapCooldownMs) return@awaitEachGesture
                             stageOrigin.lastEarlyTap = now
                             earlyTaps.tryEmit(at)
-                            promptNudge++
+                            promptNudge = promptNudge.next(gentle = false)
                             earlyRings += EarlyTapRing(up.position)
                             // Leise: das „Blubb" darf die Ansage nicht übertönen.
                             AbcSfx.play(Sfx.Blubb, volume = EarlyTapVolume)
