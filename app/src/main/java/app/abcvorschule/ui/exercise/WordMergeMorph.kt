@@ -8,6 +8,8 @@ package app.abcvorschule.ui.exercise
  * darüber ein — zwei Größen übereinander, und das Bild sprang. Jetzt bleiben Höhe,
  * Schrift und Mitte stehen; es gibt keinen Tausch mehr, nur diesen einen Weg.
  *
+ * Der Satz-Architekt nimmt denselben Weg: seine Bausteine sind Wörter, seine Rahmen Pegs.
+ *
  * Alles in px, waagerecht, im Koordinatensystem der Reihe. Compose-frei wie [SlotFillMorph].
  */
 object WordMergeMorph {

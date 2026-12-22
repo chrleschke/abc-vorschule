@@ -159,23 +159,6 @@ class SentencePegSizingTest {
         )
     }
 
-    // --- Der fertige Satz ----------------------------------------------------
-
-    @Test
-    fun theCompletedSentenceFitsTheWidthToo() {
-        authoredSentences().forEach { (id, words) ->
-            listOf(referenceWidth, narrowPhone, tinyPhone).forEach { available ->
-                val glyph = SentencePegSizing.completedGlyphDp(available, words)
-                val chars = words.sumOf { it.length } + (words.size - 1)
-                val used = glyph * SentencePegSizing.GlyphAspect * chars
-                assertTrue(
-                    "$id fertiger Satz braucht ${used}dp von ${available}dp",
-                    used <= available + 0.01f,
-                )
-            }
-        }
-    }
-
     // --- Wäscheleine: lange Sätze dürfen über die Bühne hinaus ---------------
 
     @Test

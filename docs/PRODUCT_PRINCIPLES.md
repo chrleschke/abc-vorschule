@@ -1004,13 +1004,16 @@ Der Bildwortschatz ist der Teil des Contents, der am schnellsten altert. Die Reg
   weg und eine schmalere, erst beschnittene Textzeile darüber ein, und das las sich als Sprung.
   Die Flächen zeichnet die Reihe, die Drop-Zonen rühren sich nicht. Gegen die Rückkehr misst
   `WordCompleteMorphTest` die Kanten Bild für Bild.
+  **Der Satz-Architekt macht es genauso:** Die letzte Karte rastet ein, dann verblassen Ränder
+  und Klammern, und die Karten rücken auf einer Höhe zum Satz zusammen. Die Schrift bleibt so
+  groß wie auf den Pegs, eine eigene Größe für den fertigen Satz gibt es nicht mehr.
 - **Ein Trainer, der geladen wird, animiert nichts** — er ist einfach da. Bewegung
   ist Antwort auf eine Tat des Kindes; eine Bühne, die sich beim Laden selbst
   aufbaut, liest als Fehler. Praktische Falle dabei: `AnimatedContent` merkt sich
   seinen Zustand in einem ungekeyten `remember`, und der Aufrufort überlebt den
   Rundenwechsel, solange zwei Trainer desselben Typs aufeinander folgen (Wort-Bauer
-  36× im Pack). Der Rundenschlüssel muss deshalb auch die Transition keyen
-  (`key(roundKey)` in `SentenceOrderTrainer`; der Wort-Bauer hängt seinen Morph genauso daran), sonst spielt die neue Runde den Eintritt
+  36× im Pack). Der Rundenschlüssel muss deshalb auch Transition und Federn keyen
+  (`key(roundKey)` in `SentenceOrderTrainer`; der Morph beider Trainer hängt genauso daran), sonst spielt die neue Runde den Eintritt
   ihrer leeren Platzhalter ab. Gegen die Rückkehr steht
   `WordBuildRoundSwitchTest`.
 - **Druck-Morph der Jagd-Kacheln (Aufblähen, Plopp, Wegploppen).** Eine Kachel der

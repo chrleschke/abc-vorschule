@@ -139,19 +139,6 @@ object SentencePegSizing {
     }
 
     /**
-     * Größe des fertigen Satzes, wenn er nach dem letzten Peg als eine Zeile Text
-     * erscheint. Derselbe Deckel wie die Pegs, nur gegen den ganzen Satz gelöst
-     * (Wörter plus Leerzeichen), damit auch dieser Text nicht über den Rand läuft —
-     * bei `headlineSmall` tat er das: „Oma hat einen Hut" braucht 17 Zeichen, bei
-     * `font_scale 1.3` also rund 382dp von 296dp.
-     */
-    fun completedGlyphDp(availableDp: Float, words: List<String>): Float {
-        if (words.isEmpty()) return MaxGlyphDp
-        val chars = words.sumOf { it.length } + (words.size - 1)
-        return (availableDp / (GlyphAspect * chars.coerceAtLeast(1))).coerceIn(1f, MaxGlyphDp)
-    }
-
-    /**
      * Rechnet eine gerenderte dp-Größe in den `sp`-Wert um, der bei [fontScale]
      * genau so groß rendert. Gleiche Richtung wie [WordFrameSizing.glyphSp] und
      * `FinaleLayout.capEffectiveSize`: beide Budgets sind dp, also teilt die

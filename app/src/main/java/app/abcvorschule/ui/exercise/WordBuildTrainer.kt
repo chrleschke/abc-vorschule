@@ -32,12 +32,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -536,22 +533,8 @@ private fun DrawScope.drawFrames(
         val right = if (index == frames.lastIndex) resting else inner
         // Ein Hauch Überlappung, sonst schimmert zwischen zwei Flächen die Welt durch.
         val overlap = if (index < frames.lastIndex) merge * SeamOverlapPx else 0f
-        fun outline(inset: Float) = Path().apply {
-            val l = CornerRadius((left - inset).coerceAtLeast(0f))
-            val r = CornerRadius((right - inset).coerceAtLeast(0f))
-            addRoundRect(
-                RoundRect(
-                    left = span.left + inset,
-                    top = inset,
-                    right = span.right + overlap - inset,
-                    bottom = size.height - inset,
-                    topLeftCornerRadius = l,
-                    topRightCornerRadius = r,
-                    bottomRightCornerRadius = r,
-                    bottomLeftCornerRadius = l,
-                ),
-            )
-        }
+        fun outline(inset: Float) =
+            mergedPlatePath(span.left, span.right + overlap, size.height, inset, left, right)
         scale(
             scaleX = SlotFillMorph.scaleX(settle(index)),
             scaleY = SlotFillMorph.scaleY(settle(index)),
@@ -567,8 +550,6 @@ private fun DrawScope.drawFrames(
         }
     }
 }
-
-private const val SeamOverlapPx = 1f
 
 @Composable
 private fun Frame(

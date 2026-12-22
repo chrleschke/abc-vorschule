@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -24,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import app.abcvorschule.content.ContentRepository
+import app.abcvorschule.content.SentenceOrderSpec
 import app.abcvorschule.content.WordBuildRound
 import app.abcvorschule.content.WordBuildSpec
 import app.abcvorschule.progress.ScaffoldLevel
@@ -71,70 +73,114 @@ class WordCompleteMorphTest {
     private var speech = CompletableDeferred<Unit>()
     private var attempt by mutableStateOf(0)
 
-    @Test
-    fun theFinishedWordGrowsOutOfTheFramesWithoutAJump() {
+    private fun show(world: TrainerWorld, content: @Composable () -> Unit) {
         rule.setContent {
             val base = LocalDensity.current
             CompositionLocalProvider(
                 LocalDensity provides Density(base.density, screen.fontScale),
-                LocalChromeColors provides TrainerWorld.Workshop.chrome,
+                LocalChromeColors provides world.chrome,
             ) {
                 AbcTheme {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
                         Box(Modifier.requiredSize(screen.width.dp, screen.height.dp).testTag("shot")) {
-                            WorldBackground(TrainerWorld.Workshop, Modifier.fillMaxSize())
+                            WorldBackground(world, Modifier.fillMaxSize())
                             Box(Modifier.padding(top = 148.dp, bottom = 8.dp).padding(horizontal = 20.dp)) {
-                                key(attempt) {
-                                    WordBuildTrainer(
-                                        round = round, roundIndex = 0, pack = pack,
-                                        target = pack.atom(round.targetAtomId),
-                                        scaffoldFor = { ScaffoldLevel.Advanced }, ttsAvailable = true,
-                                        speaking = false, onSpeakPrompt = {}, onSpeak = {},
-                                        onSpeakAndAwait = { speech.await() }, onResult = { _, _, _ -> },
-                                    )
-                                }
+                                key(attempt) { content() }
                             }
                         }
                     }
                 }
             }
         }
-        val jumps = mutableListOf<String>()
+    }
+
+    private val jumps = mutableListOf<String>()
+
+    /** Dreht [frames] Bilder weiter und notiert jeden Sprung der Fläche in Höhe von [tag]. */
+    private fun film(name: String, tag: String, frames: Int, act: () -> Unit) {
+        rule.mainClock.autoAdvance = false
+        val slot = rule.onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        // captureToImage ist auf den sichtbaren Teil beschnitten, daher relativ.
+        val shot = rule.onNodeWithTag("shot").fetchSemanticsNode().boundsInRoot
+        val probe = slot.center.y - shot.top + slot.height * 0.4f
+        act()
+        var last = plate(probe)
+        save("$name-${screen.name}-000", capture())
+        repeat(frames) { frame ->
+            rule.mainClock.advanceTimeByFrame()
+            val at = (frame + 1) * 16
+            val bitmap = capture()
+            val now = plate(probe, bitmap)
+            save("$name-${screen.name}-%03d".format(at), bitmap)
+            val step = maxOf(abs(now.first - last.first), abs(now.second - last.second)) / rule.density.density
+            println("PLATE $name ${screen.name} t=$at ${now.first}..${now.second} step=$step")
+            if (step > MAX_STEP_DP) jumps += "$name ${screen.name} t=$at: ${step}dp"
+            last = now
+        }
+        rule.mainClock.autoAdvance = true
+    }
+
+    @Test
+    fun theFinishedWordGrowsOutOfTheFramesWithoutAJump() {
+        show(TrainerWorld.Workshop) {
+            WordBuildTrainer(
+                round = round, roundIndex = 0, pack = pack, target = pack.atom(round.targetAtomId),
+                scaffoldFor = { ScaffoldLevel.Advanced }, ttsAvailable = true, speaking = false,
+                onSpeakPrompt = {}, onSpeak = {}, onSpeakAndAwait = { speech.await() },
+                onResult = { _, _, _ -> },
+            )
+        }
         words.forEach { word ->
             screens.forEach { s ->
-                rule.mainClock.autoAdvance = true
                 speech = CompletableDeferred()
                 rule.runOnUiThread { screen = s; round = roundOf(word); attempt++ }
                 rule.waitForIdle()
-                round.blocks.forEachIndexed { index, block ->
-                    rule.onNodeWithTag("word_tray", useUnmergedTree = true).assertExists()
-                    rule.onAllNodesWithTagFirst("block_${block.display}").performClick()
-                    rule.onNodeWithTag("frame_$index").performClick()
-                    rule.waitForIdle()
-                }
-                rule.mainClock.autoAdvance = false
-                val y = rule.onNodeWithTag("frame_0", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
-                // captureToImage ist auf den sichtbaren Teil beschnitten, daher relativ.
-                val shot = rule.onNodeWithTag("shot").fetchSemanticsNode().boundsInRoot
-                val probe = y.center.y - shot.top + y.height * 0.4f
-                var last = plate(probe)
-                save("$word-${s.name}-000", capture())
-                speech.complete(Unit)
-                var at = 0
-                repeat(FRAMES) {
-                    rule.mainClock.advanceTimeByFrame()
-                    at += 16
-                    val bitmap = capture()
-                    val now = plate(probe, bitmap)
-                    save("$word-${s.name}-%03d".format(at), bitmap)
-                    val step = maxOf(abs(now.first - last.first), abs(now.second - last.second)) / rule.density.density
-                    println("PLATE $word ${s.name} t=$at ${now.first}..${now.second} step=$step")
-                    if (step > MAX_STEP_DP) jumps += "$word ${s.name} t=$at: ${step}dp"
-                    last = now
-                }
+                round.blocks.forEachIndexed { index, block -> place("block_${block.display}", "frame_$index") }
+                film(word, "frame_0", frames = 32) { speech.complete(Unit) }
             }
         }
         assertTrue("Sprünge: $jumps", jumps.isEmpty())
+    }
+
+    /** Ein Wort, ein mittlerer und der längste Satz des Packs. */
+    @Test
+    fun theFinishedSentenceGrowsOutOfThePegsWithoutAJump() {
+        val rounds = listOf("l02-t9", "l34-s1", "l27-s1").associateWith {
+            (pack.tasks.getValue(it) as SentenceOrderSpec).rounds.first()
+        }
+        var id by mutableStateOf("l02-t9")
+        show(TrainerWorld.Garden) {
+            val current = rounds.getValue(id)
+            val sentence = pack.sentence(current.sentenceId)
+            SentenceOrderTrainer(
+                round = current, roundIndex = 0, words = pack.sentenceWords(sentence), atomIds = sentence.atomIds,
+                illustrationEmoji = current.illustrationAtomId?.let { pack.atom(it).emoji },
+                scaffoldFor = { ScaffoldLevel.Advanced }, ttsAvailable = true, speaking = false,
+                onSpeakPrompt = {}, onSpeak = {}, onResult = { _, _, _ -> },
+            )
+        }
+        rounds.forEach { (task, current) ->
+            screens.forEach { s ->
+                rule.runOnUiThread { screen = s; id = task; attempt++ }
+                rule.waitForIdle()
+                val sentence = pack.sentenceWords(pack.sentence(current.sentenceId))
+                sentence.dropLast(1).forEachIndexed { index, word -> place("card_$word", "peg_$index") }
+                film(task, "peg_0", frames = 60) {
+                    place("card_${sentence.last()}", "peg_${sentence.lastIndex}", settle = false)
+                    // Die letzte Karte hängt; gemessen wird, was danach passiert.
+                    repeat(3) { rule.mainClock.advanceTimeByFrame() }
+                }
+                rule.onNodeWithTag("completed_sentence").assertExists()
+            }
+        }
+        assertTrue("Sprünge: $jumps", jumps.isEmpty())
+    }
+
+    private fun place(tile: String, slot: String, settle: Boolean = true) {
+        rule.onAllNodesWithTagFirst(tile).performClick()
+        if (!settle) rule.mainClock.advanceTimeByFrame()
+        rule.onNodeWithTag(slot).performClick()
+        if (settle) rule.waitForIdle()
     }
 
     private fun androidx.compose.ui.test.junit4.ComposeContentTestRule.onAllNodesWithTagFirst(tag: String) =
@@ -158,8 +204,6 @@ class WordCompleteMorphTest {
     }
 
     private companion object {
-        const val FRAMES = 32
-
         /** Größter Schritt einer Kante je 16-ms-Bild. */
         const val MAX_STEP_DP = 10f
     }
