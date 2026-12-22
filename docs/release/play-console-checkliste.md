@@ -121,7 +121,8 @@ Play Console > „Wachstum" > „Store-Präsenz" > „Haupt-Store-Eintrag". Text
       Screenshots dürfen keine für Kinder ungeeigneten Inhalte und keine Geräte-Statusleiste mit
       persönlichen Daten zeigen.
       Vorhanden unter `app/src/main/play/listings/de-DE/graphics/phone-screenshots/1.png`
-      bis `8.png` (Dateiname = Reihenfolge im Store): Pfad (Himmelslaternen), Buchstabe
+      bis `8.png` (Dateiname = Reihenfolge im Store): Pfad (Himmelslaternen;
+      **veraltet**: seit Dezember 2026 ist die Startseite ein Karussell, `1.png` neu aufnehmen), Buchstabe
       nachfahren (M, Dschungel), Silben verschmelzen (m–a, Glühwürmchen), Wort-Bauer (Mama),
       Laut-Fresser (P/T, Pilzhöhle), Buchstaben-Jagd (Tiefsee), Rechnen (Zahlentürme 4 + 3),
       Satz-Versteher (Bühne). Aufnehmen vom **Release-Build** (`assembleRelease`, vorher das
@@ -131,7 +132,7 @@ Play Console > „Wachstum" > „Store-Präsenz" > „Haupt-Store-Eintrag". Text
       und `wm density 360` (gleiches dp-Layout wie 720 × 1280/240, anderthalbfache Auflösung),
       `font_scale` 1.0, Vollbild ohne Statusleiste; danach `wm size reset` und
       `wm density reset`. Zu den Trainern springt man mit den Vor/Zurück-Pfeilen der Lektion;
-      jede Lektion ist direkt vom Pfad aus antippbar. Nach jedem Schritt ≥ 5 s warten, sonst stehen Kacheln
+      jede Lektion ist von der Startseite aus erreichbar, am schnellsten über die Anlauttabelle. Nach jedem Schritt ≥ 5 s warten, sonst stehen Kacheln
       noch halb eingeblendet im Bild. Play verlangt PNG **ohne Alphakanal** (24 Bit),
       `adb screencap` liefert RGBA — vor dem Ablegen nach RGB konvertieren.
 - [ ] Tablet-Screenshots (7 Zoll / 10 Zoll): optional, aber empfohlen, wenn Tablets unterstützt

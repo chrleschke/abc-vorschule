@@ -12,30 +12,30 @@ import kotlin.math.min
 import kotlin.math.sin
 
 /**
- * Die Feier am Schild, das das Kind gerade zu Ende gespielt hat: es springt einmal
- * hoch und wirft einen Kranz Sterne ab, dann hüpft der Pfeil zum nächsten Schild.
+ * Die Feier der Karte, die das Kind gerade zu Ende gespielt hat: sie springt einmal
+ * hoch und wirft einen Kranz Sterne ab, dann wandert das Karussell zur nächsten.
  * „Das hier ist geschafft, dort geht es weiter" — ohne ein Wort, und egal, ob die
  * Lektion allein, mit Hilfe oder als Wiederholung zu Ende ging.
  *
  * Eigene Zahlen nach AbcMotions Regel 3 (Figurenspiel). Bei „Bewegung reduzieren"
- * spielt sie nicht; der Pfeil wechselt trotzdem das Schild.
+ * spielt sie nicht; das Karussell wechselt trotzdem die Karte.
  */
 internal object PathCelebration {
-    /** Erst einen Moment das alte Schild zeigen, dann feiern. */
+    /** Erst einen Moment die Karte zeigen, dann feiern. */
     const val DelayMillis = 250L
     const val DurationMillis = 1100
 
     const val SignJumpDp = 22f
 
-    private const val StarCount = 10
-    private const val StarReachDp = 116f
-    private const val StarRadiusDp = 13f
-    private const val RingReachDp = 140f
+    private const val StarCount = 12
+    private const val StarReachDp = 250f
+    private const val StarRadiusDp = 18f
+    private const val RingReachDp = 260f
 
-    /** Anteil der Feier, in dem das Schild springt (der Rest gehört den Sternen). */
+    /** Anteil der Feier, in dem die Karte springt (der Rest gehört den Sternen). */
     private const val JumpShare = 0.42f
 
-    /** Sprunghöhe des Schilds, 0 … 1. */
+    /** Sprunghöhe der Karte, 0 … 1. */
     fun signLift(progress: Float): Float {
         if (progress <= 0f || progress >= JumpShare) return 0f
         return sin(PI * progress / JumpShare).toFloat()
@@ -51,7 +51,7 @@ internal object PathCelebration {
 
     fun DrawScope.drawCelebrationAt(center: Offset, progress: Float) {
         if (progress <= 0f || progress >= 1f) return
-        // Die Sterne fliegen erst ab, wenn das Schild oben ist.
+        // Die Sterne fliegen erst ab, wenn die Karte oben ist.
         val t = ((progress - JumpShare * 0.5f) / (1f - JumpShare * 0.5f)).coerceIn(0f, 1f)
         if (t <= 0f) return
         val spread = easeOut(t)

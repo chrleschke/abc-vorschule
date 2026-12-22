@@ -1,16 +1,19 @@
 package app.abcvorschule.ui.path
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -19,71 +22,84 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PageSize
+import androidx.compose.foundation.pager.PagerDefaults
+import androidx.compose.foundation.pager.PagerSnapDistance
+import androidx.compose.foundation.pager.PagerState
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.systemGestureExclusion
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
+import app.abcvorschule.R
 import app.abcvorschule.content.Lesson
 import app.abcvorschule.content.LessonSign
 import app.abcvorschule.progress.LessonGating
 import app.abcvorschule.progress.LessonState
+import app.abcvorschule.ui.components.IconGrid
 import app.abcvorschule.ui.shell.AbcTopBar
 import app.abcvorschule.ui.shell.ParentGateButton
 import app.abcvorschule.ui.shell.TopBarExtraTop
+import app.abcvorschule.ui.shell.TopBarFloatingActionSize
 import app.abcvorschule.ui.shell.TopBarFloatingActionTop
 import app.abcvorschule.ui.shell.TopBarHeight
 import app.abcvorschule.ui.theme.AbcDimens
-import app.abcvorschule.ui.theme.Cream
+import app.abcvorschule.ui.theme.AbcMotion
 import app.abcvorschule.ui.theme.StarGold
 import app.abcvorschule.ui.world.LocalChromeColors
 import app.abcvorschule.ui.world.NightChrome
 import app.abcvorschule.ui.world.rememberReduceMotion
 import app.abcvorschule.ui.world.rememberWorldSeconds
+import kotlin.math.abs
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
-import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
 
 /**
- * Fibel path: the app's start screen. A dotted trail winds through a dusk
- * landscape (lantern sky, see [PathBackground]) from signpost to signpost. Node labels stay minimal (a letter, a
- * syllable, a grapheme) — never an instruction the child would have to read.
+ * Die Startseite: ein Karussell aus großen Bildkarten in Fibel-Reihenfolge vor der
+ * Abendlandschaft ([PathBackground]) mit ihren Himmelslaternen. Bis Dezember 2026 war es
+ * ein Schlangenweg aus Klötzen; Kinder hielten ihn für ein Spiel, das sie nicht
+ * verstanden, statt für eine Auswahl.
  *
- * @param advanceFromLessonId The lesson the child just came back from. When the
- * highlight has moved on since, the fog ring starts there and moves over (fades out
- * at the old sign, grows in at the new one, while the trail between them warms up)
- * instead of appearing on the new sign out of nowhere — that is what makes "I
- * finished this one, that one is next" readable without a word of text.
- * [onAdvanceAnimated] hands the flag back so the move plays once and not again on
- * the next recomposition.
+ * Die Karte in der Mitte öffnet sich auf einen Tipp, eine Karte am Rand holt der Tipp
+ * erst in die Mitte.
  *
- * @param advanceFinished Whether that lesson was played to the end (back via the end
- * screen) rather than left midway. Then the old sign celebrates first — it jumps and
- * throws a ring of stars — and only after that does the arrow hop on to the next sign.
+ * @param advanceFromLessonId Die Lektion, aus der das Kind gerade kommt; ihre Karte steht
+ * beim Öffnen vorn. [onAdvanceAnimated] gibt die Angabe zurück, damit sie einmal wirkt.
+ * @param advanceFinished Ob sie zu Ende gespielt wurde. Dann feiert ihre Karte, und das
+ * Karussell wandert danach zur nächsten.
  */
 @Composable
 fun PathScreen(
@@ -96,8 +112,7 @@ fun PathScreen(
     points: Int,
     /**
      * Alles geschafft ([LessonGating.allFinished]): [highlightedLessonId] ist dann nur
-     * noch der Ort, an dem der Pfad steht (letztes Schild), keine Aufforderung — Pfeil
-     * und Nebelring bleiben aus.
+     * noch der Ort, an dem das Karussell steht, und keine Karte leuchtet als nächste.
      */
     allFinished: Boolean = false,
     onOpenLesson: (String) -> Unit,
@@ -105,15 +120,46 @@ fun PathScreen(
     onParentGateUnlocked: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val scrollState = rememberScrollState()
     val lanternLoops = remember { LanternLoops() }
+    val scope = rememberCoroutineScope()
+    var indexOpen by rememberSaveable { mutableStateOf(false) }
+
+    // Einmal beim Öffnen festgehalten: die Angaben werden gelöscht, sobald sie wirken.
+    val startPage = remember { CarouselFocus.startPage(lessons, advanceFromLessonId, highlightedLessonId) }
+    val celebratePage = remember { startPage.takeIf { advanceFinished && advanceFromLessonId != null } }
+    val pagerState = rememberPagerState(initialPage = startPage) { lessons.size }
+    val still = rememberReduceMotion()
+    val seconds = rememberWorldSeconds(still)
+    val celebration = remember { Animatable(0f) }
+
+    LaunchedEffect(Unit) { if (advanceFromLessonId != null) onAdvanceAnimated() }
+    LaunchedEffect(Unit) {
+        if (celebratePage == null || still) return@LaunchedEffect
+        delay(PathCelebration.DelayMillis)
+        celebration.animateTo(1f, tween(PathCelebration.DurationMillis, easing = LinearEasing))
+    }
+    val untouched = remember { lessons.isNotEmpty() && startPage == 0 && states.values.all { it == LessonState.Available } }
+    CarouselEntry(
+        pagerState = pagerState,
+        target = remember {
+            CarouselFocus.advanceTarget(
+                startPage = startPage,
+                headIndex = CarouselFocus.indexOf(lessons, highlightedLessonId),
+                finished = celebratePage != null,
+                allFinished = allFinished,
+            )
+        },
+        tease = untouched && !still,
+        still = still,
+    )
+    BackHandler(enabled = indexOpen) { indexOpen = false }
 
     Box(
         modifier
             .fillMaxSize()
-            // Laternen antippen: sie liegen hinter dem Scroll-Bereich, also hört der
-            // Eltern-Knoten mit (Final-Pass). Ein Tipp, den ein Schild schon verbraucht
-            // hat, und jedes Ziehen (Scrollen) zählen nicht.
+            // Laternen antippen: sie liegen hinter dem Karussell, also hört der
+            // Eltern-Knoten mit (Final-Pass). Ein Tipp, den eine Karte schon verbraucht
+            // hat, und jedes Wischen zählen nicht.
             .pointerInput(lanternLoops) {
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Final)
@@ -136,297 +182,88 @@ fun PathScreen(
                 }
             },
     ) {
-        PathBackground(
-            scrollOffset = { scrollState.value },
-            maxScroll = { scrollState.maxValue },
-            loops = lanternLoops,
-        )
+        PathBackground(loops = lanternLoops)
 
-        val density = LocalDensity.current
-        val safeDrawingTop = WindowInsets.safeDrawing.asPaddingValues().calculateTopPadding()
-        val navigationBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-        // Die Schilder laufen unter der durchsichtigen Kopfzeile durch und werden
-        // erst an der physischen Bildschirmkante beschnitten — deshalb füllt der
-        // Scroll-Bereich den ganzen Screen, statt unter der Leiste anzufangen.
-        // Stand er in einer Column unter ihr, schnitt seine Oberkante die Schilder
-        // mitten im Bild ab, an einer Linie, die der Hintergrund nicht erklärt.
-        // Den Platz, den die Leiste einnimmt, hält der Inhalt selbst frei — und zwar
-        // genau den, den sie wirklich einnimmt: `safeDrawing` (nicht `statusBars`)
-        // plus die feste Handbreit über der Titelzeile plus die Leistenhöhe. Die
-        // Leiste rechnet in AbcTopBar mit demselben Inset, und im Sticky-Immersive-
-        // Vollbild ist der Status-Bar-Inset null, während der Display-Ausschnitt
-        // bleibt. Mit `statusBars` fehlte hier deshalb immer mindestens die
-        // Handbreit, und der damalige „Du bist hier"-Pin über dem ersten Schild
-        // rutschte ins Leistenband.
-        //
-        val contentTop = safeDrawingTop + TopBarExtraTop + TopBarHeight
-        val contentTopPx = with(density) { contentTop.toPx() }
-        val spacingPx = with(density) { PathGeometry.DefaultSpacing.dp.toPx() }
-        val marginPx = with(density) { PathGeometry.DefaultMargin.dp.toPx() }
-        val goalMarginPx = with(density) { PathGoal.BottomDp.dp.toPx() }
-        val horizontalMarginPx = with(density) { PathGeometry.DefaultHorizontalMargin.dp.toPx() }
-        val dotSpacingPx = with(density) { PathTrail.DefaultDotSpacing.dp.toPx() }
-        val dotRadiusPx = with(density) { PathTrail.DefaultDotRadius.dp.toPx() }
-
-        Box(
-            modifier = Modifier
+        val behindIndex = if (indexOpen) Modifier.clearAndSetSemantics {} else Modifier
+        Column(
+            Modifier
                 .fillMaxSize()
-                .verticalScroll(scrollState)
-                .testTag("path_scroll"),
+                .then(behindIndex)
+                .padding(
+                    // Derselbe Inset wie in AbcTopBar: im Vollbild ist der Status-Bar-Inset
+                    // null, ein Display-Ausschnitt nicht.
+                    top = WindowInsets.safeDrawing.asPaddingValues().calculateTopPadding() + TopBarExtraTop + TopBarHeight,
+                    bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding(),
+                ),
         ) {
-            Column(Modifier.fillMaxWidth()) {
-                Spacer(Modifier.height(contentTop))
-                BoxWithConstraints(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(
-                            with(density) {
-                                PathGeometry.contentHeight(lessons.size, spacingPx, marginPx, goalMarginPx).toDp()
-                            },
-                        ),
-                ) {
-                    val widthPx = with(density) { maxWidth.toPx() }
-                    // PathGeometry.points and PathTrail.polyline are pure-math but not
-                    // cheap (a 26-node path yields a 601-point polyline; the pack holds 34 lessons today), so both are
-                    // memoized on exactly the primitives they depend on — recomputing
-                    // them on every recomposition (e.g. one triggered by an unrelated
-                    // state change elsewhere on screen) would be pointless churn.
-                    val nodePoints = remember(lessons.size, widthPx, spacingPx, marginPx, horizontalMarginPx) {
-                        PathGeometry.points(lessons.size, widthPx, spacingPx, marginPx, horizontalMarginPx)
-                    }
-                    // Eine Station weiter als das letzte Schild: das Haus am Ende (PathGoal).
-                    val goal = remember(lessons.size, widthPx, spacingPx, marginPx, horizontalMarginPx) {
-                        PathGeometry.goal(lessons.size, widthPx, spacingPx, marginPx, horizontalMarginPx)
-                    }
-                    // PathTrail.dots() maps each dot onto the node chain by dividing
-                    // its polyline sample index by samplesPerSegment, which is only
-                    // correct if polyline() and dots() were built with the SAME one.
-                    // Neither call below passes one, so both fall back to
-                    // PathTrail.SamplesPerSegment — do not give one of them a custom
-                    // value without giving the other the matching one, or the
-                    // warm/cold boundary silently drifts off the actual node.
-                    // nodePoints is a key of its own, not just the primitives it was
-                    // built from: this remember consumes the list, and the day either
-                    // key set gains or loses an entry the two stop lining up and this
-                    // one silently serves a stale polyline. A few dozen equals() beat
-                    // rebuilding a spline of several hundred points.
-                    val dots = remember(
-                        nodePoints,
-                        goal,
-                        lessons.size,
-                        widthPx,
-                        spacingPx,
-                        marginPx,
-                        horizontalMarginPx,
-                    ) {
-                        PathTrail.dots(
-                            polyline = PathTrail.polyline(nodePoints + goal),
-                            spacing = dotSpacingPx,
-                            radius = dotRadiusPx,
-                        )
-                    }
-
-                    val headIndex = PathFocus.headIndex(lessons, highlightedLessonId)
-                    // Starts on the sign the child came back from, so the very first
-                    // frame after a finished lesson still shows the old position; the
-                    // effect below then walks it to the new one. A from-lesson AHEAD
-                    // of the head (left midway) starts on the head instead —
-                    // see PathFocus.markerStartIndex — so the marker never hops
-                    // backwards. Deliberately key-less remember: leaving the path
-                    // disposes this composable, so the flag from the session state is
-                    // the only thing that can carry "where we came from" across that
-                    // gap.
-                    val markerStartIndex = remember {
-                        PathFocus.markerStartIndex(
-                            fromIndex = PathFocus.indexOf(lessons, advanceFromLessonId),
-                            headIndex = headIndex,
-                        ).coerceAtLeast(0)
-                    }
-                    val markerIndex = remember { Animatable(markerStartIndex.toFloat()) }
-                    // Captured once, like markerStartIndex: the flags are cleared as soon
-                    // as the path has picked them up.
-                    val celebrateIndex = remember {
-                        if (advanceFinished) PathFocus.indexOf(lessons, advanceFromLessonId) ?: -1 else -1
-                    }
-                    val hopDelayMillis = remember { PathFocus.hopStartDelayMillis(finished = celebrateIndex >= 0) }
-
-                    // Der Nebelring unter dem aktuellen Schild ersetzt die Stecknadel. Eine
-                    // Uhr für alle Ringe und den Pfeil; gelesen wird sie nur in der Zeichenphase.
-                    val ringStill = rememberReduceMotion()
-                    val ringSeconds = rememberWorldSeconds(ringStill)
-                    // Where on the clock the arrow last touched down, so its bounce starts
-                    // from the ground after a hop instead of mid-air.
-                    var bounceOrigin by remember { mutableFloatStateOf(0f) }
-                    val celebration = remember { Animatable(0f) }
-                    LaunchedEffect(Unit) {
-                        if (celebrateIndex < 0 || ringStill) return@LaunchedEffect
-                        delay(PathCelebration.DelayMillis)
-                        celebration.animateTo(
-                            1f,
-                            tween(durationMillis = PathCelebration.DurationMillis, easing = LinearEasing),
-                        )
-                    }
-                    // The sign the ring leaves while markerIndex walks to the head.
-                    var ringFrom by remember { mutableIntStateOf(markerStartIndex) }
-                    LaunchedEffect(headIndex) {
-                        if (headIndex < 0) return@LaunchedEffect
-                        val target = headIndex.toFloat()
-                        if (markerIndex.value == target) return@LaunchedEffect
-                        // Zu weit für einen Hüpfer (PathFocus.MaxHopNodes): direkt hinstellen.
-                        if (!PathFocus.hops(markerIndex.value, headIndex)) {
-                            ringFrom = headIndex
-                            markerIndex.snapTo(target)
-                            bounceOrigin = ringSeconds.value
-                            return@LaunchedEffect
-                        }
-                        ringFrom = markerIndex.value.roundToInt()
-                        delay(hopDelayMillis)
-                        markerIndex.animateTo(
-                            targetValue = target,
-                            animationSpec = tween(
-                                durationMillis = PathFocus.hopMillis(markerIndex.value, target),
-                                easing = FastOutSlowInEasing,
-                            ),
-                        )
-                        bounceOrigin = ringSeconds.value
-                    }
-                    // Consumed as soon as the marker has taken its start position: the
-                    // hop above is driven by the Animatable from here on, so clearing
-                    // the flag cannot cut it short — and a recomposition (or a return
-                    // to the path later on) must not replay it.
-                    LaunchedEffect(Unit) {
-                        if (advanceFromLessonId != null) onAdvanceAnimated()
-                    }
-                    val blockCounts = remember(lessons, signsByLessonId) {
-                        lessons.map { signsByLessonId[it.id]?.blocks?.size ?: 0 }
-                    }
-                    AutoScrollToHead(scrollState, nodePoints, contentTopPx, headIndex, markerStartIndex, blockCounts, hopDelayMillis)
-
-                    // Walked footprints are warm gold and nearly opaque, the ones
-                    // still ahead are a faint warm grey — on a light landscape the
-                    // "already done" half has to be the *stronger* mark, where over
-                    // the night sky it was the brighter one. Both are decoration:
-                    // what the trail says is said again by the signs it connects.
-                    Canvas(Modifier.fillMaxSize()) {
-                        // Read inside the draw lambda, so a hop frame repaints the
-                        // dots without recomposing the path.
-                        // Das letzte Stück zum Haus wird erst warm, wenn alles beendet ist.
-                        val head = if (allFinished) lessons.size.toFloat() else markerIndex.value
-                        dots.forEach { dot ->
-                            drawCircle(
-                                color = if (dot.nodeProgress <= head) {
-                                    StarGold.copy(alpha = 0.8f)
-                                } else {
-                                    // Noch nicht gegangen: helle Punkte auf dem
-                                    // Abendhimmel, leise, aber sichtbar.
-                                    Cream.copy(alpha = 0.32f)
-                                },
-                                radius = dot.radius,
-                                center = Offset(dot.x, dot.y),
-                            )
-                        }
-                        drawPathGoal(Offset(goal.x, goal.y))
-                    }
-
-                    val canTurn = remember(lessons, signsByLessonId) {
-                        lessons.map { lesson ->
-                            signsByLessonId[lesson.id]?.blocks.orEmpty().any { it.emoji != null }
-                        }
-                    }
-                    // Derived, so scrolling recomposes the signs only when the turn
-                    // actually passes to another one.
-                    val turningIndex by remember(nodePoints, canTurn, contentTopPx, headIndex) {
-                        derivedStateOf {
-                            PathFocus.turningIndex(
-                                nodeYs = nodePoints.map { it.y + contentTopPx },
-                                eligible = canTurn,
-                                scroll = scrollState.value,
-                                viewportHeight = scrollState.viewportSize,
-                                maxScroll = scrollState.maxValue,
-                                headIndex = headIndex,
-                            )
-                        }
-                    }
-                    // The first sign in focus waits for the child to find the fog ring;
-                    // after that, a sign scrolled into focus turns sooner.
-                    var entryTurnDone by remember { mutableStateOf(false) }
-                    LaunchedEffect(Unit) {
-                        delay(SignTurnChoreo.FirstDelayMs)
-                        entryTurnDone = true
-                    }
-
-                    PathSigns(
-                        lessons = lessons,
-                        states = states,
-                        signsByLessonId = signsByLessonId,
-                        // „Aktuell" gibt es nicht mehr, wenn alles geschafft ist.
-                        highlightedLessonId = highlightedLessonId.takeUnless { allFinished },
-                        turningIndex = turningIndex,
-                        turnDelayMs = if (entryTurnDone) SignTurnChoreo.FocusDelayMs else SignTurnChoreo.FirstDelayMs,
-                        points = nodePoints,
-                        onOpenLesson = onOpenLesson,
-                        lift = { index -> if (index == celebrateIndex) PathCelebration.signLift(celebration.value) else 0f },
-                        ringFor = { index ->
-                            if (allFinished || headIndex < 0 || (index != headIndex && index != ringFrom)) {
-                                null
+            BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+                val card = LessonCardLayout.card(maxWidth.value, maxHeight.value)
+                HorizontalPager(
+                    state = pagerState,
+                    pageSize = PageSize.Fixed(card.width.dp),
+                    contentPadding = PaddingValues(horizontal = (maxWidth - card.width.dp) / 2),
+                    pageSpacing = CardSpacing,
+                    beyondViewportPageCount = 1,
+                    key = { lessons[it].id },
+                    // Ein kräftiger Wisch darf ein paar Karten weit tragen: es sind 34.
+                    flingBehavior = PagerDefaults.flingBehavior(pagerState, PagerSnapDistance.atMost(MaxFlingCards)),
+                    // Sonst fängt die Zurück-Geste den Wisch am Bildschirmrand ab und
+                    // schließt die App.
+                    modifier = Modifier.fillMaxSize().systemGestureExclusion().testTag("lesson_carousel"),
+                ) { page ->
+                    val lesson = lessons[page]
+                    val celebrates = page == celebratePage
+                    LessonCard(
+                        sign = signsByLessonId[lesson.id] ?: LessonSign(blocks = emptyList(), review = false),
+                        tag = lesson.nodeLabel,
+                        tone = LessonCardTones.forGroup(LessonCardTones.groupOf(lesson.phase)),
+                        state = states[lesson.id] ?: LessonState.Available,
+                        current = lesson.id == highlightedLessonId && !allFinished,
+                        card = card,
+                        distance = { pagerState.position() - page },
+                        seconds = { seconds.value },
+                        lift = { if (celebrates) PathCelebration.signLift(celebration.value) else 0f },
+                        onClick = {
+                            if (abs(pagerState.position() - page) < CenteredWithin) {
+                                onOpenLesson(lesson.id)
                             } else {
-                                FogRing(
-                                    seconds = { ringSeconds.value },
-                                    presence = { FogRingTransfer.presence(index, markerIndex.value, ringFrom, headIndex) },
-                                    grows = index == headIndex,
-                                    still = ringStill,
-                                )
+                                scope.launch { pagerState.moveTo(page, still) }
                             }
                         },
+                        // Die Sterne der Feier kommen hinter ihrer Karte hervor und fliegen
+                        // über die Nachbarkarten.
+                        modifier = Modifier
+                            .zIndex(if (celebrates) 1f else 0f)
+                            .drawWithContent {
+                                if (celebrates) drawCelebration(center, celebration.value)
+                                drawContent()
+                            },
                     )
-
-                    if (celebrateIndex >= 0) {
-                        val center = nodePoints.getOrNull(celebrateIndex)?.let { node ->
-                            val tower = with(density) { PathSignDimens.height(blockCounts[celebrateIndex]).toPx() }
-                            Offset(node.x, node.y - tower / 2f)
-                        }
-                        if (center != null) {
-                            Canvas(Modifier.fillMaxSize()) {
-                                drawCelebration(center, celebration.value)
-                            }
-                        }
-                    }
-
-                    if (headIndex >= 0 && !allFinished) {
-                        val arrowTips = remember(nodePoints, blockCounts, density) {
-                            with(density) {
-                                val above = PathSignDimens.Headroom.toPx() + PathArrowMotion.GapDp.dp.toPx()
-                                nodePoints.mapIndexed { i, node ->
-                                    Offset(node.x, node.y - PathSignDimens.height(blockCounts[i]).toPx() - above)
-                                }
-                            }
-                        }
-                        val arcPx = with(density) { PathArrowMotion.HopArcDp.dp.toPx() }
-                        val headLesson = lessons[headIndex]
-                        // Still in the air while waiting for, or doing, the hop.
-                        val grounded = { !markerIndex.isRunning && markerIndex.value == headIndex.toFloat() }
-                        PathArrow(
-                            tip = { PathArrowMotion.tip(markerIndex.value, arrowTips, arcPx) },
-                            lift = {
-                                if (ringStill || !grounded()) 0f else PathArrowMotion.bounce(ringSeconds.value - bounceOrigin)
-                            },
-                            squash = {
-                                if (ringStill || !grounded()) 0f else PathArrowMotion.squash(ringSeconds.value - bounceOrigin)
-                            },
-                            onClick = { onOpenLesson(headLesson.id) },
-                        )
-                    }
                 }
-                // Das letzte Schild muss sich über die Nav-Bar schieben lassen;
-                // die Landschaft läuft darunter weiter durch.
-                Spacer(Modifier.height(navigationBarBottom))
             }
+            LessonChain(
+                groups = remember(lessons) { lessons.map { LessonCardTones.groupOf(it.phase) } },
+                states = lessons.map { states[it.id] ?: LessonState.Available },
+                page = { pagerState.position() },
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp).height(ChainHeight),
+            )
+            Spacer(Modifier.height(ChainBottom))
         }
 
-        // Über dem Scroll-Inhalt, nicht darüber gestapelt: die Leiste ist
-        // durchsichtig, die Schilder wandern unter ihr hindurch.
-        // Der Abendhimmel ist dunkel: Stern und Zahl stehen hell auf ihm, wie in
-        // den Nachtwelten der Trainer (NightChrome). Gold braucht dort keine Kontur.
+        if (indexOpen) {
+            LetterIndexOverlay(
+                entries = remember(lessons, signsByLessonId) { LetterIndex.entries(lessons, signsByLessonId) },
+                onPick = { page ->
+                    indexOpen = false
+                    scope.launch { pagerState.scrollToPage(page) }
+                },
+                onDismiss = { indexOpen = false },
+                contentTop = TopBarExtraTop + TopBarHeight,
+            )
+        }
+
+        // Der Abendhimmel ist dunkel: Stern und Zahl stehen hell auf ihm, wie in den
+        // Nachtwelten der Trainer (NightChrome). Gold braucht dort keine Kontur.
         CompositionLocalProvider(LocalChromeColors provides NightChrome) {
             AbcTopBar(
                 points = points,
@@ -435,151 +272,98 @@ fun PathScreen(
             )
         }
 
-        // Schwebt über der Kopfzeile statt in ihr: die drei Punkte sind kein
-        // Bar-Element, sondern die Elterntür. Sie sitzen auf der Mittelachse der
-        // Titelzeile — am anderen Ende derselben Zeile wie der Punktestand — und
-        // hängen an demselben Inset wie die Leiste (safeDrawing, nicht statusBars:
-        // im Vollbild ist der Status-Bar-Inset null, ein Display-Ausschnitt nicht,
-        // und die Leiste daneben rutscht dann unter ihm weg).
-        ParentGateButton(
-            onUnlocked = onParentGateUnlocked,
+        // Schweben über der Kopfzeile statt in ihr, auf der Mittelachse der Titelzeile und
+        // am selben Inset wie die Leiste (safeDrawing, nicht statusBars).
+        Row(
             modifier = Modifier
                 .align(Alignment.TopEnd)
                 .windowInsetsPadding(
                     WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top),
                 )
                 .padding(top = TopBarFloatingActionTop, end = AbcDimens.screenHorizontal),
-        )
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            LetterIndexButton(open = indexOpen, onClick = { indexOpen = !indexOpen })
+            ParentGateButton(onUnlocked = onParentGateUnlocked)
+        }
+    }
+}
+
+/** Öffnet die Anlauttabelle und schließt sie an derselben Stelle wieder. */
+@Composable
+private fun LetterIndexButton(open: Boolean, onClick: () -> Unit) {
+    val label = stringResource(if (open) R.string.letter_index_close else R.string.letter_index_open)
+    Surface(
+        onClick = onClick,
+        color = MaterialTheme.colorScheme.surfaceVariant,
+        shape = CircleShape,
+        shadowElevation = 4.dp,
+        modifier = Modifier
+            .size(TopBarFloatingActionSize)
+            .semantics { contentDescription = label }
+            .testTag("letter_index_button"),
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            if (open) {
+                Icon(Icons.Rounded.Close, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface)
+            } else {
+                IconGrid(tint = MaterialTheme.colorScheme.onSurface)
+            }
+        }
     }
 }
 
 /**
- * Keeps the marker's sign in view. Without this the current lesson is simply off
- * screen for most of the Fibel — the pack's 34 signs are well over 4400dp of trail — and both the
- * indicator and its hop would happen where nobody is looking.
- *
- * Entering the path with a hop still pending ([hopStartIndex] != [headIndex]) is
- * special: parking the NEW sign at the anchor puts the OLD sign — the hop's start
- * — off screen on ordinary phone viewports (see [PathFocus.entryScrollTarget]),
- * and the hop would show only its landing. So the entry jump lands where the hop's
- * start is visible, and a second, animated scroll carries the view to the usual
- * target in step with the hop. Both are the *entry* scroll — after it, this only
- * ever scrolls when the marker's node changes (or the layout itself did): a child
- * who scrolled ahead to look at the later signs must not be yanked back.
+ * Was das Karussell nach dem Öffnen von selbst tut: nach einer beendeten Lektion zur
+ * nächsten wandern ([target]), beim allerersten Start einmal kurz zur Seite zupfen
+ * ([tease]), damit man sieht, dass dort noch mehr liegt. Sobald das Kind selbst wischt
+ * oder eine Karte antippt, hört beides auf.
  */
 @Composable
-private fun AutoScrollToHead(
-    scrollState: ScrollState,
-    nodePoints: List<PathPoint>,
-    contentTopPx: Float,
-    headIndex: Int,
-    hopStartIndex: Int,
-    blockCounts: List<Int>,
-    hopDelayMillis: Long,
-) {
-    // Everything that has to be on screen above the hop's start node: the sign
-    // standing on it (one row of blocks or two) plus its badges.
-    val hopHeadroomPx = with(LocalDensity.current) {
-        (PathSignDimens.height(blockCounts.getOrElse(hopStartIndex) { 0 }) + PathSignDimens.Headroom).toPx()
-    }
-    var lastScrolledHead by remember { mutableStateOf<Int?>(null) }
-    LaunchedEffect(headIndex, nodePoints, contentTopPx) {
-        // Knoten-y ist Pfad-Koordinate; der Scroll-Inhalt beginnt aber erst unter
-        // dem Platz, den die Kopfzeile freihält. Ohne diesen Versatz parkt jedes
-        // Ziel um Status-Bar plus Leiste zu hoch.
-        val nodeY = nodePoints.getOrNull(headIndex)?.y?.plus(contentTopPx) ?: return@LaunchedEffect
-        // The scroll container does not know its size (nor its maxValue) until the
-        // first layout pass, and this effect can run before it — a target computed
-        // from a zero viewport would park the sign at the very top.
-        val viewport = snapshotFlow { scrollState.viewportSize }.first { it > 0 }
-        val target = PathFocus.scrollTarget(nodeY, viewport, scrollState.maxValue)
-        val hopFromY = nodePoints.getOrNull(hopStartIndex)?.y?.plus(contentTopPx)
-        when {
-            // First scroll with a hop pending: show the hop's start, then follow
-            // the ring down to the new sign. Delay and duration mirror the marker
-            // animation in PathScreen, so ring and viewport travel together.
-            lastScrolledHead == null && hopStartIndex != headIndex && hopFromY != null -> {
-                val entry = PathFocus.entryScrollTarget(
-                    fromNodeY = hopFromY,
-                    headNodeY = nodeY,
-                    hopHeadroom = hopHeadroomPx,
-                    viewportHeight = viewport,
-                    maxScroll = scrollState.maxValue,
-                )
-                scrollState.scrollTo(entry)
-                if (entry != target) {
-                    delay(hopDelayMillis)
-                    scrollState.animateScrollTo(
-                        target,
-                        tween(
-                            durationMillis = PathFocus.hopMillis(
-                                hopStartIndex.toFloat(),
-                                headIndex.toFloat(),
-                            ),
-                            easing = FastOutSlowInEasing,
-                        ),
-                    )
-                }
-            }
-            // Animated only for an actual move to a new sign, so it reads as
-            // following the hop. Entering the path without a pending hop (or
-            // re-laying it out) jumps straight there.
-            lastScrolledHead == null || lastScrolledHead == headIndex ->
-                scrollState.scrollTo(target)
-            else -> scrollState.animateScrollTo(target)
-        }
-        lastScrolledHead = headIndex
-    }
-}
-
-@Composable
-private fun PathSigns(
-    lessons: List<Lesson>,
-    states: Map<String, LessonState>,
-    signsByLessonId: Map<String, LessonSign>,
-    highlightedLessonId: String?,
-    turningIndex: Int?,
-    turnDelayMs: Long,
-    points: List<PathPoint>,
-    onOpenLesson: (String) -> Unit,
-    lift: (Int) -> Float,
-    ringFor: (Int) -> FogRing?,
-) {
+private fun CarouselEntry(pagerState: PagerState, target: Int?, tease: Boolean, still: Boolean) {
     val density = LocalDensity.current
-    val halfWidth = with(density) { (PathSignDimens.Width / 2).toPx() }
-
-    lessons.forEachIndexed { index, lesson ->
-        val point = points.getOrNull(index) ?: return@forEachIndexed
-        val sign = signsByLessonId[lesson.id] ?: LessonSign(blocks = emptyList(), review = false)
-        // The geometry point is the tower's foot, so the sign is drawn fully above it
-        // and the trail arrives at the fog ring under the blocks.
-        val fullHeight = with(density) { PathSignDimens.height(sign.blocks.size).toPx() }
-        PathSignNode(
-            sign = sign,
-            tag = lesson.nodeLabel,
-            state = states[lesson.id] ?: LessonState.Available,
-            highlighted = lesson.id == highlightedLessonId,
-            turning = index == turningIndex,
-            turnDelayMs = turnDelayMs,
-            index = index,
-            ring = ringFor(index),
-            modifier = Modifier
-                .offset(
-                    x = with(density) { (point.x - halfWidth).toDp() },
-                    y = with(density) { (point.y - fullHeight).toDp() },
-                )
-                // Read in the layer, so the jump repaints without recomposing the path.
-                .graphicsLayer {
-                    val l = lift(index)
-                    translationY = -l * PathCelebration.SignJumpDp.dp.toPx()
-                    scaleX = 1f + 0.06f * l
-                    scaleY = 1f + 0.06f * l
-                    transformOrigin = TransformOrigin(0.5f, 1f)
-                },
-            onClick = { onOpenLesson(lesson.id) },
-        )
+    LaunchedEffect(Unit) {
+        val own = launch {
+            if (target != null) {
+                delay(CarouselFocus.AdvanceDelayMillis)
+                if (!pagerState.isScrollInProgress) pagerState.moveTo(target, still)
+            } else if (tease) {
+                delay(TeaseDelayMillis)
+                if (pagerState.isScrollInProgress || pagerState.currentPage != 0) return@launch
+                val step = with(density) { TeaseDistance.toPx() }
+                val spec = tween<Float>(AbcMotion.CelebrateMs, easing = AbcMotion.Enter)
+                pagerState.animateScrollBy(step, spec)
+                delay(TeaseHoldMillis)
+                pagerState.animateScrollBy(-step, spec)
+            }
+        }
+        pagerState.interactionSource.interactions.first { it is DragInteraction.Start }
+        own.cancel()
     }
 }
 
-/** Trefferradius für ferne, kleine Laternen — ein Kinderfinger trifft keine 12dp. */
+private suspend fun PagerState.moveTo(page: Int, still: Boolean) {
+    if (still) {
+        scrollToPage(page)
+    } else {
+        animateScrollToPage(page, animationSpec = tween(AbcMotion.CelebrateMs, easing = AbcMotion.Enter))
+    }
+}
+
+/** Seite samt Bruchteil. */
+private fun PagerState.position(): Float = currentPage + currentPageOffsetFraction
+
+/** Trefferradius für ferne, kleine Laternen: ein Kinderfinger trifft keine 12dp. */
 private val LanternTouchRadius = 28.dp
+
+private val CardSpacing = 16.dp
+private val ChainHeight = 44.dp
+private val ChainBottom = 28.dp
+private const val MaxFlingCards = 3
+
+/** So nah an der Mitte gilt eine Karte als vorn, auch wenn sie noch ausrollt. */
+private const val CenteredWithin = 0.35f
+
+private const val TeaseDelayMillis = 1200L
+private const val TeaseHoldMillis = 300L
+private val TeaseDistance = 64.dp

@@ -20,8 +20,8 @@ enum class LessonState {
  *
  * - **Zustand** ([states]): Was hat das Kind hier getan? Er bestimmt das Abzeichen.
  * - **Beendet** ([finishedIds]): Hat es das Ende der Lektion erreicht, egal wie viele
- *   Trainer es übersprungen hat? Daran hängt, wohin der Pfeil zeigt.
- * - **Weiter** ([nextLesson]): Welche Lektion markiert der Pfad?
+ *   Trainer es übersprungen hat? Daran hängt, welche Karte als nächste leuchtet.
+ * - **Weiter** ([nextLesson]): Welche Lektion markiert die Startseite?
  *
  * Geplante Lektionen ohne Inhalt kommen hier nicht vor und stehen nicht auf dem Pfad.
  */
@@ -91,7 +91,7 @@ object LessonGating {
     }
 
     /**
-     * Alles beendet. Pfeil und Nebelring bleiben dann aus, sonst bäten sie dauerhaft
+     * Alles beendet. Der Schein um die aktuelle Karte bleibt dann aus, sonst bäte er dauerhaft
      * darum, die letzte Lektion noch einmal zu spielen.
      */
     fun allFinished(pack: ContentPack, progress: LearnerProgress): Boolean =

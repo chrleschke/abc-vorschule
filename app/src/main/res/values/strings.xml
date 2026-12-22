@@ -31,7 +31,9 @@
     <string name="lesson_available">Bereit</string>
     <string name="lesson_started">Angefangen</string>
     <string name="lesson_mastered">Geschafft</string>
-    <!-- Was der Nebelring („du bist hier“) auf dem Pfad sichtbar sagt, für TalkBack. -->
+    <!-- Was der Schein um die aktuelle Karte sichtbar sagt, für TalkBack. -->
     <string name="lesson_current">jetzt dran</string>
     <string name="path_node">Lektion</string>
+    <string name="letter_index_open">Alle Buchstaben von A bis Z</string>
+    <string name="letter_index_close">Buchstaben-Übersicht schließen</string>
 </resources>

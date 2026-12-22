@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    Splash-Motiv: drei ABC-Klötze, gestapelt wie ein Schild auf dem Pfad (PathSignNode),
+    Splash-Motiv: drei ABC-Klötze, gestapelt wie die Schilder des Pfads bis Dezember 2026,
     vor demselben Laternenschein und ein paar Sternen des Abendhimmels. Nur der Splash
     nutzt es; das Launcher-Icon ist eine eigene Ressource (ic_launcher_*.xml).
 
@@ -8,7 +8,7 @@
     192 um die Mitte (Android 12+). Alles muss in diesem Kreis liegen, auch der Schein
     läuft darin auf null aus, sonst zeichnet die Maske eine Kante.
 
-    Farben: SignBlockTones aus Color.kt — Himmel, Honig, Koralle. Nach der Pfad-Regel
+    Farben: die früheren Klotztöne des Pfads — Himmel, Honig, Koralle. Nach der Pfad-Regel
     (gleicher Laut, gleicher Ton) wären A, B und C alle drei Himmel; hier soll der
     Stapel bunt sein wie der Pfad als Ganzes. Schrift WoodDark, Schein SignGlow, Sterne Cream. Ohne den Glanzstreifen der
     Pfad-Klötze: hier stehen sie groß und still, dort wirkte er wie Plastik.

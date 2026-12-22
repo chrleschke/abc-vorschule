@@ -147,7 +147,7 @@ val GraphemeRust = Color(0xFF8A2E12)
  * Tiefe kommt weiter aus Tonwerten statt aus Transparenz: die drei Hügelbänder werden
  * mit Alpha 1f gezeichnet und werden nach vorn dunkler (relative Luminanz 0.046 → 0.028
  * → 0.016, Nachbarstufen 1.25:1 und 1.3:1). Die Landschaft trägt weder Text noch
- * UI-Komponente — Schilder, Trittspuren und Kopfzeile tragen ihre Kontraste selbst.
+ * UI-Komponente — Lektionskarten und Kopfzeile tragen ihre Kontraste selbst.
  * Das Launcher-Icon zeigt weiter den Tag; es ist ein eigenes Motiv mit eigenen Hexwerten
  * (`ic_launcher_background.xml`).
  *
@@ -195,31 +195,6 @@ val WoodDark = Color(0xFF2A2018)
  * them.
  */
 val WoodDarkShade = Color(0xFF201812)
-
-/**
- * ABC-Klötze der Pfad-Schilder (seit Oktober 2026). Fünf Spielzeugtöne; welcher
- * Klotz welchen bekommt, hängt am Laut, nicht am Platz auf dem Schild — `M` ist auf
- * dem ganzen Pfad derselbe Klotz, auch in der Wiederholung. Die Töne tragen keine
- * Bedeutung (kein „Vokale rot"), sie sollen nur unterscheiden.
- *
- * Jeder Ton ist hell genug, dass die Lernschrift in [WoodDark] darauf über 7:1 liegt
- * (gemessen auf der Fläche `face`, dem dunkelsten Punkt des Verlaufs außer der
- * Unterkante): Honig 10.0:1, Himmel 8.7:1, Blatt 9.0:1, Koralle 8.1:1, Flieder 8.3:1.
- * Bewusst nicht die Rollenfarben der Zahlentürme (Honig/Himmelblau dort heißen
- * „erste/zweite Zahl"), sondern weichere Geschwister davon.
- *
- * `hi` ist die Lichtkante oben links, `lo` die Schattenkante unten rechts, `rim` der
- * Umriss — dieselbe Klotz-Grammatik wie in den Zahlentürmen.
- */
-data class SignBlockTone(val face: Color, val hi: Color, val lo: Color, val rim: Color)
-
-val SignBlockTones = listOf(
-    SignBlockTone(Color(0xFFF4C766), Color(0xFFFFE3A3), Color(0xFFD9A440), Color(0xFFB07D2A)), // Honig
-    SignBlockTone(Color(0xFF9CC4E4), Color(0xFFCDE3F4), Color(0xFF6E9FC8), Color(0xFF4F7FA8)), // Himmel
-    SignBlockTone(Color(0xFF8ED1AE), Color(0xFFC4EBD5), Color(0xFF5FAE86), Color(0xFF428C67)), // Blatt
-    SignBlockTone(Color(0xFFF0A889), Color(0xFFFBD3C1), Color(0xFFD7825F), Color(0xFFB0603F)), // Koralle
-    SignBlockTone(Color(0xFFC9B2E6), Color(0xFFE6DAF5), Color(0xFFA287CB), Color(0xFF7F64A8)), // Flieder
-)
 
 /**
  * Leuchtschrift des Wort-Detektivs unter dem Sternenhimmel (seit Oktober 2026,

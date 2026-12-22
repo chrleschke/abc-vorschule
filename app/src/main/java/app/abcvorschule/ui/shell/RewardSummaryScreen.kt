@@ -151,8 +151,8 @@ fun RewardSummaryScreen(
     }
 
     Box(modifier = modifier.fillMaxSize()) {
-        // Der Himmel des Pfads, randlos hinter allem — ohne Scrollen, die Hügel stehen.
-        PathBackground(scrollOffset = { 0 }, loops = remember { LanternLoops() }, sunAndLanterns = false)
+        // Der Himmel des Pfads, randlos hinter allem.
+        PathBackground(loops = remember { LanternLoops() }, sunAndLanterns = false)
         CompositionLocalProvider(LocalChromeColors provides NightChrome) {
             Column(
                 modifier = Modifier

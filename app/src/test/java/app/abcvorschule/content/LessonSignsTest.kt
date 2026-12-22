@@ -36,7 +36,7 @@ class LessonSignsTest {
     @Test
     fun everyAuthoredSoundHasAPicture() {
         // Jede autorierte Lektion zeichnet jeden ihrer Laute nach — sonst bliebe ein
-        // Würfel ohne Bild und drehte sich nicht.
+        // Fenster auf der Karte leer.
         pack.authoredLessons.forEach { lesson ->
             val sign = LessonSigns.forLesson(pack, lesson)
             assertEquals("${lesson.id} blocks", lesson.focusAtomIds.size, sign.blocks.size)
@@ -48,24 +48,6 @@ class LessonSignsTest {
     fun reviewLessonsCarryTheBadgeAndNothingElseDoes() {
         val reviews = pack.authoredLessons.filter { LessonSigns.forLesson(pack, it).review }.map { it.id }
         assertEquals((19..26).map { "l$it" }, reviews)
-    }
-
-    @Test
-    fun aSoundWearsTheSameToneOnEverySign() {
-        // l01 und l19 sind beide M & A.
-        assertEquals(sign("l01").blocks.map { it.tone }, sign("l19").blocks.map { it.tone })
-        assertEquals(sign("l13").blocks.single().tone, sign("l23").blocks.first().tone)
-    }
-
-    @Test
-    fun soundsOfOneLessonNeverShareATone() {
-        pack.authoredLessons.forEach { lesson ->
-            // Fünf Klotzfarben; eine Lektion führt höchstens vier Laute ein.
-            val tones = LessonSigns.forLesson(pack, lesson).blocks.map { Math.floorMod(it.tone, 5) }
-            if (lesson.id in (1..18).map { "l%02d".format(it) }) {
-                assertEquals("${lesson.id} repeats a tone", tones.size, tones.distinct().size)
-            }
-        }
     }
 
     @Test

@@ -110,20 +110,18 @@ data class SessionUiState(
      */
     val parentMode: ParentMode = ParentMode.Auto,
     /**
-     * Die Lektion, aus der das Kind gerade zum Pfad zurückgekommen ist — Startpunkt
-     * des Ringwechsels auf dem Pfad (der Nebelring verblasst dort und wächst am
-     * nächsten Schild auf). Muss durch den State laufen und
+     * Die Lektion, aus der das Kind gerade zum Pfad zurückgekommen ist — ihre
+     * Karte steht beim Öffnen vorn, und von dort wandert das Karussell weiter. Muss durch den State laufen und
      * nicht im Pfad-Screen bleiben: der Screen wird beim Verlassen des Pfades
      * verworfen, also ist das hier das Einzige, was „woher“ über die Lektion hinweg
-     * trägt. Der Pfad meldet mit `onPathAdvanceAnimated()` zurück, sobald der Marker
-     * seine Startposition hat — sonst würde der Hüpfer bei jeder Rückkehr erneut
-     * laufen.
+     * trägt. Der Pfad meldet mit `onPathAdvanceAnimated()` zurück, sobald die
+     * Karte vorn steht — sonst liefe die Feier bei jeder Rückkehr erneut.
      */
     val pathAdvanceFromLessonId: String? = null,
     /**
      * Ob [pathAdvanceFromLessonId] zu Ende gespielt wurde (zurück über den End-Screen)
-     * statt abgebrochen. Nur dann feiert der Pfad das alte Schild, bevor der Pfeil
-     * zum nächsten hüpft.
+     * statt abgebrochen. Nur dann feiert die Startseite die alte Karte, bevor das Karussell
+     * zur nächsten wandert.
      */
     val pathAdvanceFinished: Boolean = false,
     /** Spoken-only miss/hint text — never rendered as chrome. */

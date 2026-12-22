@@ -304,14 +304,11 @@ Der Bildwortschatz ist der Teil des Contents, der am schnellsten altert. Zwei Re
 ## 4. Content-Graph
 
 - Atome (Buchstabe / Silbe / Wort + Emoji) sind wiederverwendbar über alle sechs Trainer-Typen einer Lektion.
-- **Pfad-Schilder** (`content/LessonSign.kt`, seit Oktober 2026): ein ABC-Klotz pro Fokus-Laut
-  der Lektion (`focusAtomIds`), in der **Großform** des Lauts (`M`, `Sch`, `Ei`; `ck` und `ß`
-  bleiben klein, es gibt sie nicht groß). Auf der Würfelseite steht das **Anlautbild aus dem
-  Spurensucher** derselben Lektion (`letter_trace.rewardEmoji`: „M wie Mond" → 🌙) — das Kind
-  hört genau dieses Paar nach dem Nachzeichnen wieder. Das kehrt die frühere Regel um, das
-  Belohnungsbild nicht vorwegzunehmen: es ist jetzt der Anker. Die Klotzfarbe hängt am Laut
-  (Reihenfolge der Einführung im Pack), nicht am Platz — `M` ist überall derselbe Klotz.
-  Wiederholungslektionen (Label endet auf „+") tragen statt des „+" ein ↻-Abzeichen.
+- **Lektionskarten** (`content/LessonSign.kt`): jeder Fokus-Laut der Lektion (`focusAtomIds`) in
+  der **Großform** (`M`, `Sch`, `Ei`; `ck` und `ß` bleiben klein, es gibt sie nicht groß) mit dem
+  **Anlautbild aus dem Spurensucher** derselben Lektion (`letter_trace.rewardEmoji`: „M wie Mond" →
+  🌙). Das Kind hört genau dieses Paar nach dem Nachzeichnen wieder; das Bild ist der Anker, kein
+  Spoiler. Wiederholungslektionen (Label endet auf „+") tragen statt des „+" ein ↻-Abzeichen.
   Verworfen: „M a" (erster Laut groß, Rest klein — las sich wie ein Wort, das keins ist) und
   drei Bildwörter aus späteren Trainern (👩 🐜 ☀️), die keinen Laut benannten.
 - Tasks referenzieren Atom-IDs; Validierung verhindert tote Referenzen.
@@ -354,67 +351,46 @@ Der Bildwortschatz ist der Teil des Contents, der am schnellsten altert. Zwei Re
 
 ## 5. Session-Modell
 
-- **Pfad-Screen ist der Einstieg**: ein gepunkteter Trittspuren-Weg durch eine **Abendlandschaft**
-  (Himmel von Nachtblau über Pflaume zu warmem Orange, tief stehende Sonne hinter den Hügeln,
-  Sterne, drei dunkle Hügelbänder mit Bäumen als Silhouetten und Parallaxe; bis September 2026
-  ein heller Tag). Die Parallaxe ist **gedeckelt** (`HillParallax`): über den ganzen Pfad steigt
-  ein Band höchstens um 3 / 6 / 9 % der Bildhöhe, der Himmel behält gut zwei Drittel des Bildes —
-  ungedeckelt verdeckten die Hügel bei 34 Lektionen ab etwa Lektion 25 Himmel, Sterne und Laternen. Hinter den Hügeln steigen **ständig Himmelslaternen** auf (`SkyLanterns`):
+- **Die Startseite ist ein Karussell aus großen Bildkarten** (`PathScreen`, `LessonCard`, seit
+  Dezember 2026; im Code und in diesem Dokument heißt sie weiter „Pfad"), eine Karte pro Lektion,
+  in Fibel-Reihenfolge. Sie muss als **Auswahl** lesbar sein, nicht als Aufgabe. Vorher war sie ein
+  gepunkteter Schlangenweg aus ABC-Klötzen mit Nebelring, hüpfendem Pfeil und Würfeldrehung: Kinder
+  hielten ihn für ein Spiel, das sie nicht verstanden (Klötze zieht man in den Übungen herum).
+  - **Das Anlautbild ist die Hauptsache**, groß in einem kleinen Nachtfenster, der Laut darunter auf
+    mattem Papier. Zwei Laute stehen nebeneinander, bei dreien steht der erste allein oben, vier
+    stehen zwei mal zwei. Vier Papiertöne je Abschnitt der Fibel, ohne Bedeutung zum Lernen.
+  - **Links und rechts schauen die Nachbarkarten herein**, kleiner und dunkler. Ein Tipp auf die
+    mittlere Karte öffnet die Lektion, ein Tipp auf eine Nachbarkarte holt sie erst in die Mitte.
+    Beim allerersten Start zupft das Karussell einmal kurz zur Seite (`CarouselEntry`); sobald das
+    Kind selbst wischt, hört jede eigene Bewegung auf.
+  - **Nur waagerecht, kein senkrechtes Scrollen** (Nutzerentscheidung). Das Karussell nimmt die
+    Zurück-Geste am Bildschirmrand aus (`systemGestureExclusion`), sonst schlösse ein Wisch die App.
+  - **Stumm** (Nutzerentscheidung, „fürs Erste"): die Karte in der Mitte sagt ihre Laute nicht an.
+  - Abzeichen oben rechts: Stern = geschafft, halbe Scheibe in `SkyBlueLight` = angefangen (auch: zu
+    Ende gespielt, aber mit Hilfe oder übersprungenen Trainern); ohne = hier noch nichts getan.
+  - **Lichterkette unter den Karten** (`LessonChain`): ein Licht pro Lektion, golden wenn geschafft,
+    ein Ring dort, wo die mittlere Karte liegt, am Ende das Haus mit Licht in den Fenstern. Nur
+    Anzeige, nicht antippbar: 34 Lichter auf einer Bildschirmbreite trifft kein Kinderfinger.
+- **Die Anlauttabelle findet einen Buchstaben wieder** (`LetterIndex`, Kachel-Knopf oben rechts):
+  die Fibel-Reihenfolge ist nicht das Alphabet. Alle Laute von A bis Z mit Bild, ohne Scrollen auf
+  einem Blick; ein Tipp springt zu der Karte, die den Laut einführt. Schließen: ×, Back oder ein
+  Tipp daneben.
+- **Abendlandschaft** (`PathBackground`): Himmel von Nachtblau über Pflaume zu warmem Orange, tief
+  stehende Sonne hinter den Hügeln, Sterne, drei dunkle Hügelbänder mit Bäumen. Sie steht fest.
+  Hinter den Hügeln steigen **ständig Himmelslaternen** auf (`SkyLanterns`, ausdrücklich behalten):
   im Mittel alle 10 s eine, jede braucht 90–150 s bis über den oberen Rand und pendelt dabei
   leicht; ferne sind kleiner, langsamer und blasser. Sie sind reine Stimmung, ohne Aufgabe, und
-  stehen bei „Bewegung reduzieren" still — der Himmel ist dann trotzdem voll. Alle
-  Schilder leuchten warm (außer dem aktuellen, dort ist der Nebelring das Licht), Stern und
-  Punktestand stehen hell auf dem Himmel. Ein Schild pro Lektion: **ABC-Klötze, frei am Weg
-  stehend** (`PathSignNode`), ein Klotz pro Laut (§4); ein oder zwei Laute stehen
-  nebeneinander, drei oder vier werden zu einem Turm gestapelt (zweite Reihe obendrauf).
-  **Kein Brett, kein Pfosten** (bis Oktober 2026 standen die Klötze auf einem Holzbrett an
-  einem Pfosten). Der Zustand
-  steht an den Abzeichen oben rechts: Stern = geschafft, halb gefüllte Scheibe in
-  `SkyBlueLight` = angefangen (auch: zu Ende gespielt, aber mit Hilfe oder übersprungenen
-  Trainern); ohne Abzeichen = hier noch nichts getan. Die Klötze sind **Würfel**: vorn der Buchstabe,
-  an der Seite das Anlautbild. Nur **ein** Schild dreht seine Würfel: das, dessen
-  Knoten der Fokuslinie am nächsten liegt (`PathFocus.turningIndex`, dieselbe Linie bei 42 %
-  der Höhe, auf der der Pfad das aktuelle Schild parkt). Nach dem Öffnen ist das also das
-  aktuelle Schild; scrollt das Kind, geht die Drehung an das Schild über, das dort zur Ruhe
-  kommt. Am Anfang und Ende des Pfads erreicht das aktuelle Schild die Linie nicht;
-  solange der Pfad dort ruht, wo er es geparkt hat, dreht trotzdem dieses. Das Schild im Fokus dreht kurz nach
-  dem Öffnen (1,4 s) bzw. nach dem Hinscrollen (0,7 s) und dann alle ~9 s einmal
-  nacheinander zum Bild, hält 1,6 s und dreht zurück („M … wie Mond" ohne Worte); verliert
-  es den Fokus mitten in der Drehung, dreht es weich zurück. Alle anderen Schilder zeigen
-  nur Buchstaben; so bleibt der Pfad ruhig. Die Drehung ersetzt den früher atmenden Ring des
-  aktuellen Schilds und steht bei „Bewegung reduzieren" still. Der Nebelring bleibt dabei
-  immer unter dem aktuellen Schild, auch wenn ein anderes im Fokus dreht. Der bereits zurückgelegte Teil des Weges ist wärmer
-  gezeichnet als der Rest.
-- **Am Ende des Pfads steht ein kleines Haus mit Licht in den Fenstern** (`PathGoal`, im Code
-  gezeichnet): der Weg führt hinter der letzten Lektion bis vor die Tür. Reine Landschaft — ohne
-  Bewegung, nicht antippbar. Das letzte Wegstück wird warm, wenn alle Lektionen beendet sind.
+  stehen bei „Bewegung reduzieren" still — der Himmel ist dann trotzdem voll.
 - **Nichts ist gesperrt** (Nutzerentscheidung, Dezember 2026): jede autorierte Lektion ist immer
   antippbar und sieht auch so aus. Bis dahin öffnete eine Lektion erst nach der vorigen, mit
   Schloss, dunklen Klötzen, Ansage „Das üben wir später.“ und einer Eltern-Option zum Aufheben.
-  Die Fibel-Reihenfolge zeigt jetzt allein die Markierung (Ring und Pfeil). Lektionen ohne Inhalt
-  (`planned`) stehen nicht auf dem Pfad: ein Schild, das nichts tut, wäre ein stummer No-Op.
-- **„Du bist hier“ = der Nebelring** (`PathFogRing`): das Schild der aktuellen Lektion steht
-  in einem flachen Ring aus warmem Nebel (Breite : Höhe ≈ 6,5 : 1, Turmbreite + 2 × 20 dp,
-  Mitte an der Unterkante der Klötze). Die hintere Hälfte liegt hinter den Klötzen, die
-  vordere davor — er liest sich als Boden, nicht als Rahmen. Aufbau ohne Bilddatei und ohne
-  Blur: warmer Dunst, ein weicher Grund mit hellem Band, elf weiche Flecken in zwei
-  gegenläufigen Gruppen (Umlauf 30 s / 44 s), 40 Körner auf drei Bahnen (24 s / 36 s, ein
-  `drawPoints` pro Hälfte), alle 3,2 s eine Nebelwelle (1 → 1,5, verblassend), das Band atmet
-  in derselben Periode. Eine Uhr für alle Ringe, gezeichnet nur in der Zeichenphase; bei
-  „Bewegung reduzieren" stehen Dunst und Körner still, keine Welle. Nur das aktuelle Schild
-  hat einen Ring. Er ersetzt die frühere Stecknadel
-  (`SunCoral`, wippend), die einem Vorschulkind nichts sagte. Verworfen: glänzender
-  Planetenring, punktiger Staubring, Fortschrittsring mit Segmenten, Ringe unter allen
-  Schildern, Play-Knopf über dem Schild, zeigende Hand. Der Pfad scrollt beim Öffnen
-  automatisch zu diesem Schild; wer selbst weiterscrollt, wird nicht zurückgerissen.
-- **Über dem aktuellen Schild hüpft ein goldener Pfeil** (`PathArrow`, seit Oktober 2026): der
-  Ring allein sagte auf dem Startbildschirm nicht, was man tun soll. Der Pfeil (46 × 48 dp, Gold
-  mit dunklem Saum und Schein) steht über den Abzeichen, zeigt auf die Klötze und springt wie ein
-  Ball (Periode 1,1 s, 12 dp hoch, beim Aufsetzen gestaucht). Ein Tipp auf ihn öffnet die
-  Lektion wie das Schild. Für TalkBack ist er Dekoration; bei „Bewegung reduzieren" steht er still.
-  Der Pfad hat oben deshalb 188 dp Rand (`PathGeometry.DefaultMargin`), damit der Pfeil über dem
-  ersten Schild nicht unter die Kopfzeile rutscht.
-- **Welches Schild aktuell ist** (`LessonGating.nextLesson`): die erste noch **nicht beendete**
+  Die Fibel-Reihenfolge zeigen die Folge der Karten und der Schein. Lektionen ohne Inhalt
+  (`planned`) haben keine Karte: eine, die nichts tut, wäre ein stummer No-Op.
+- **„Jetzt dran" = warmer, atmender Schein um die Karte** (`CardBreath`, 3,6 s). Beim Öffnen steht
+  sie in der Mitte. Der Schein ist die einzige Ruhe-Bewegung der Karten; bei „Bewegung reduzieren"
+  steht er still. Früher verworfen und weiter nicht erwünscht: Play-Knopf, zeigende Hand, Knopf am
+  unteren Rand, Holzschilder.
+- **Welche Karte jetzt dran ist** (`LessonGating.nextLesson`): die erste noch **nicht beendete**
   Lektion **hinter der zuletzt beendeten** (`LearnerProgress.lastFinishedLessonId`); gibt es
   dahinter keine, die erste nicht beendete überhaupt. **Beendet heißt: das Ende erreicht**
   (`LearnerProgress.finishedLessonIds`), auch mit „Zeig mir" oder übersprungenen Trainern. Das
@@ -422,22 +398,18 @@ Der Bildwortschatz ist der Teil des Contents, der am schnellsten altert. Zwei Re
   wurde —, der Pfad zieht trotzdem weiter. Spielstände von vorher führen die Liste nicht; für sie
   gilt bis zur nächsten geöffneten Lektion die alte Regel (jeder Trainer gelöst oder aufgelöst). Bis Oktober 2026 blieb er dort (und nach einem
   Abstecher an der ersten Lücke) stehen, und die Kinder spielten dieselbe Lektion noch einmal,
-  weil sie einfach das markierte Schild antippten. Ein Abbruch mitten in der Lektion bewegt nichts.
-  **Sind alle Lektionen beendet** (`LessonGating.allFinished`), gibt es weder Pfeil noch
-  Nebelring: sie bäten sonst dauerhaft darum, die letzte Lektion noch einmal zu spielen. Der Pfad
-  steht dann am letzten Schild, alle Schilder bleiben antippbar.
+  weil sie einfach die markierte Lektion antippten. Ein Abbruch mitten in der Lektion bewegt nichts.
+  **Sind alle Lektionen beendet** (`LessonGating.allFinished`), leuchtet
+  keine Karte: der Schein bäte sonst dauerhaft darum, die letzte Lektion noch einmal zu spielen.
+  Das Karussell steht dann auf der letzten Karte, alle bleiben antippbar.
 - **Nach dem Abschluss animiert der Fortschritt**, egal ob allein gelöst, mit Hilfe, mit
-  übersprungenen Trainern oder als Wiederholung: das gerade geschaffte Schild springt einmal hoch und wirft einen Kranz aus zehn
-  Glühsternen samt Lichtring ab (`PathCelebration`, 1,1 s, ab 0,25 s). Danach (ab 1,15 s) hüpft
-  der Pfeil im Bogen von Schild zu Schild zum nächsten, der Ring verblasst am alten Schild und
-  wächst am neuen auf, die Trittspuren dazwischen werden warm, und die Ansicht scrollt mit.
-  Woher das Kind kam und was jetzt dran ist, wird also gezeigt statt geschrieben. Der Wechsel
-  läuft genau einmal pro Rückkehr auf den Pfad; nach einem Abbruch hüpft nur der Pfeil (falls
-  sich das Ziel geändert hat), ohne Feier. Liegt das Ziel **mehr als drei Schilder** entfernt
-  (`PathFocus.MaxHopNodes` — etwa eine frühe Lektion wiederholt, während das Ziel weit hinten
-  liegt), läuft der Marker den Weg nicht ab, sondern steht sofort am Ziel: sonst raste er in
-  1,5 s über den ganzen Pfad. Frames: `PathAdvanceShotTest`.
-- Tippen auf ein Schild startet die Trainer-Session dieser Lektion — die
+  übersprungenen Trainern oder als Wiederholung: das Karussell öffnet auf der gerade geschafften
+  Karte, sie springt einmal hoch, und hinter ihr fliegt ein Kranz aus zwölf Glühsternen samt
+  Lichtring hervor (`PathCelebration`, 1,1 s, ab 0,25 s). Danach (ab 1,15 s) wandert das Karussell
+  zur nächsten Lektion. Woher das Kind kam und was jetzt dran ist, wird also gezeigt statt
+  geschrieben; das läuft genau einmal pro Rückkehr. **Nach einem Abbruch** bleibt die verlassene
+  Karte in der Mitte stehen, ohne Feier. Frames: `PathAdvanceShotTest`.
+- Tippen auf die mittlere Karte startet die Trainer-Session dieser Lektion — die
   sechs autorierten Typen (Abschnitt 3), ergänzt um etwaige abgeleitete Zusatz-Trainer
   (Jagd, Wort-Detektiv).
 - Kein Domänen-Mix, keine Zufallsrotation: die Trainer-Reihenfolge ist didaktisch fix.
@@ -713,7 +685,7 @@ Der Bildwortschatz ist der Teil des Contents, der am schnellsten altert. Zwei Re
   das Kind zuerst hinsieht), kein Overflow-Menü. Auf dem Pfad trägt sie **links in der Ecke**
   Stern + Punkte — nicht rechts: rechtsbündig wanderte der Stern bei jeder zusätzlichen Ziffer
   nach links, der Punktestand verschob sich beim Zählen. Links steht der Stern fest und nur die
-  Zahl wächst nach rechts, weg vom schwebenden Drei-Punkte-Knopf am anderen Ende derselben
+  Zahl wächst nach rechts, weg von den schwebenden Knöpfen (Anlauttabelle, Drei-Punkte) am anderen Ende derselben
   Zeile. Beide sitzen auf der Mittelachse der Titelzeile und auf derselben Randachse
   (`AbcDimens.screenHorizontal`); der Knopf-Versatz ist aus Leistenhöhe und Knopfgröße
   gerechnet (`TopBarFloatingActionTop`), nicht geschätzt.
@@ -759,10 +731,6 @@ Der Bildwortschatz ist der Teil des Contents, der am schnellsten altert. Zwei Re
   bleibt nur stehen, wenn die Tastatur ausschließlich als Inset ankommt. Auf dem Emulator
   (Android 17) fällt das nicht auf — dort blieb das Fenster von sich aus stehen, der Bug war
   **nur auf dem Gerät** zu sehen.
-- **Der Pfad scrollt unter der Leiste durch, nicht unter ihr entlang:** der Scroll-Bereich füllt
-  den ganzen Screen und hält oben nur so viel Platz frei, wie Status-Bar plus Leiste hoch sind.
-  Stünde er als eigene Zeile unter der Leiste, schnitte seine Oberkante die Schilder mitten im
-  Bild ab — eine Kante, die der durchgehende Hintergrund nicht erklärt.
 - **Speaker-Kopfzeile:** ganz oben in der Bühne, feste Höhe über alle Trainer (§7).
 - **Prompt/Aufgabe:** Block darunter, zentriert, mit Luft zu den Rändern (kein Kleben am Screenrand).
 - **Antworten:** unterer Block, zentriert (Kacheln, Mengenwahl, Ziffernblock). Bricht
@@ -872,13 +840,13 @@ Der Bildwortschatz ist der Teil des Contents, der am schnellsten altert. Zwei Re
     gekürzt und **umbenannt**, weil Andika „Andika" und „SIL" als Reserved Font Names führt.
     Einstöckiges a und g wie in der Schule, l mit Bogen am Fuß, und das große **I** ist ein
     schlichter Strich wie in der Fibel und im Spurensucher (Andikas I hat Querstriche). So ist ein
-    I nie mit einem l zu verwechseln — das Pfad-Schild „I o" las sich in Roboto als „lo". Die
+    I nie mit einem l zu verwechseln — das frühere Pfad-Schild „I o" las sich in Roboto als „lo". Die
     Zeilenmaße sind auf die Latin-Glyphen zusammengezogen (1,25 em statt Andikas 1,61 em mit
     Platz für vietnamesische Doppelakzente), sonst wäre jeder Text ein Drittel höher geworden.
   - **Baloo 2** (`SilboUi`, `res/font/baloo2.ttf`, variabel) für UI-Beschriftung: Punktestand,
     Knöpfe, Eltern-Bereich, Jubel-Titel — dieselbe runde Schrift wie Store-Grafik und Icon.
   - Rollen: `display*`/`headline*`/`body*` = Silbo Fibel, `title*`/`label*` = Baloo 2. Wer
-    Lerninhalt in eine Titel-Rolle setzt (Pfad-Schild, Fresser-Fallbackwort, Zeilennummern der
+    Lerninhalt in eine Titel-Rolle setzt (Lektionskarte, Fresser-Fallbackwort, Zeilennummern der
     Malmatrix), überschreibt die Familie dort ausdrücklich. Keine Systemschrift mehr: bis
     September 2026 lief alles in Roboto (doppelstöckiges a/g, I = l) und System-Serif.
   - Die Strichdaten des Spurensuchers sind gegen Silbo Fibel geprüft und decken sich mit den
@@ -914,15 +882,14 @@ Der Bildwortschatz ist der Teil des Contents, der am schnellsten altert. Zwei Re
 - Farbrollen (verbindlich): `StarGold` = Sterne/Punkte/Belohnung (`StarGoldDeep` als Kontur-/
   Tiefton für den Stern-Glyph auf hellem Grund), `LeafGreen` = richtig/erledigt, `SkyBlue` =
   Fortschritt/aktiv, `SunCoral` = Handlungs-CTA, `ClayRed` = Fehlertext (Erwachsene).
-  Der Nebelring des aktuellen Pfad-Schilds ist warmes Laternenlicht wie das Leuchten der
-  Schilder — Landschaft, keine Farbrolle (bis Oktober 2026 trug die Stecknadel `SunCoral`).
+  Der Schein der aktuellen Lektionskarte ist warmes Laternenlicht — Landschaft, keine Farbrolle.
   `LeafGreenLight`/`SkyBlueLight` sind helle Ring-Varianten ausschließlich für Akzente AUF
-  dunklen Flächen (Abzeichen der Pfad-Schilder: ↻ und „angefangen"; Ringe der Jagd-Kacheln)
-  — nie als Fläche oder Akzent auf dem Papiergrund. Die fünf Klotztöne der Pfad-Schilder (`SignBlockTones`) tragen keine
-  Bedeutung, sie unterscheiden nur Laute; Schrift darauf in `WoodDark` liegt über 8:1.
+  dunklen Flächen (Abzeichen der Lektionskarten: ↻ und „angefangen"; Ringe der Jagd-Kacheln)
+  — nie als Fläche oder Akzent auf dem Papiergrund. Die vier Papiertöne der Lektionskarten (`LessonCardTones`) tragen
+  keine Bedeutung; die Schrift darauf ist `WoodDark`.
   Eine Bedeutung pro Farbe — Sterne und Progress greifen nie auf `primary` zu.
-  Benannte Ausnahme: die **warm gelaufenen Trittspuren** des Pfades nutzen ein transparentes
-  StarGold (§5 verlangt „wärmer", und ein kaltes SkyBlue widerspräche dem) — das ist eine
+  Benannte Ausnahme: die **leuchtenden Lichter der Kette** unter den Lektionskarten sind warmes
+  Laternengold (ein kaltes SkyBlue widerspräche dem Abendlicht) — das ist eine
   Landschafts-Färbung, kein Präzedenzfall für „Gold = Fortschritt" im UI-Chrome.
   Die beiden Laut-Fresser tragen `SkyBlue` (links) und `SunCoral` (rechts) — bewusst weder
   `LeafGreen` noch `StarGold`, damit keine Seite ‚richtig' aussieht. Bauch und Glyph sind
@@ -945,13 +912,8 @@ Der Bildwortschatz ist der Teil des Contents, der am schnellsten altert. Zwei Re
   (Kau-/Spuck-Rhythmus der Fresser, Halte-Kurve des Jagd-Druckmorphs) darf eigene Dauern
   tragen und begründet sie dort. Bewegung bleibt Antwort auf eine Tat — die Palette ist
   keine Einladung, Bühnen beim Laden aufzubauen oder dauerhaft zu animieren. Benannte
-  Ausnahme: die Würfel-Drehung des Pfad-Schilds im Fokus (`SignTurnChoreo`, Feder `Soft`),
-  vom Nutzer ausdrücklich gewählt; sie ersetzt den Atem-Ring dort, statt eine Schleife
-  hinzuzufügen. Zweite benannte Ausnahme: der Nebelring unter dem aktuellen Schild
-  (`FogRingMotion`, eigene Perioden 3,2 s / 24–44 s), ebenfalls vom Nutzer gewählt; er
-  ersetzt die wippende Stecknadel. Dritte benannte Ausnahme: der hüpfende Pfeil über dem
-  aktuellen Schild (`PathArrowMotion`, Periode 1,1 s), vom Nutzer ausdrücklich gewünscht, weil
-  ohne ihn auf dem Startbildschirm nicht klar war, was zu tun ist.
+  Ausnahme: der atmende Schein der aktuellen Lektionskarte (`CardBreath`, Periode 3,6 s). Er ersetzt
+  Würfeldrehung, Nebelring und hüpfenden Pfeil des früheren Pfads.
 - **Der Erfolgs-Stern fliegt in den Punktestand** (`StarFlight`, `SuccessBurst`, gezeichnet
   mit `drawGlowStar`). Seit September 2026 ein Stern mit Licht statt eines flachen Sterns
   mit dunkler Kontur: gerundete Spitzen, innen hell und außen bernstein, Glanzpunkt, weicher
@@ -1183,19 +1145,18 @@ Der Bildwortschatz ist der Teil des Contents, der am schnellsten altert. Zwei Re
 - **Launcher-Icon = der Pfad, verkleinert.** Ein Adaptive Icon aus drei Vektor-Ebenen
   (`res/drawable/ic_launcher_*.xml`): hinten die Taglandschaft des Pfad-Screens (Himmel,
   Sonne, Hügel, Baum aus den `PathBackground`-Farben), vorn das Holzschild aus
-  `PathSignNode` (Stand vor Oktober 2026, mit Brett und Pfosten) mit „ABC" in SoftSand
+  dem damaligen Pfad (Stand vor Oktober 2026, mit Brett und Pfosten) mit „ABC" in SoftSand
   auf dunklem Holz, hand-genagelt schräg, Stern der
   geschafften Lektion an der Ecke; dazu eine Monochrom-Ebene für Themed Icons (Brett und
   Pfosten, Buchstaben ausgestanzt). Kein eigenes Marken-Motiv, keine Fremdfarben: das
-  Icon zeigt genau das, was das Kind nach dem Tippen sieht. Die Buchstaben sind Baloo 2
+  Icon zeigte bis Dezember 2026 genau das, was das Kind nach dem Tippen sah. Die Buchstaben sind Baloo 2
   ExtraBold (OFL) als Pfade; Erzeugung im Kommentar des Vordergrund-Drawables. Verworfen:
   ein „A mit Schallwellen" (austauschbar) und drei bunte Jagd-Kugeln A/B/C (bricht die
   Farbrollen, zerfällt bei 48 dp).
 - **Der Start ist dunkel, in beiden Systemmodi.** Splash, Fenstergrund und der Ladegrund in
   `TaskShell` tragen denselben Ton wie der obere Pfad-Himmel (`DuskSkyTop` #1C1A42, als
   Ressource `dusk_sky_top`; `SplashThemeManifestTest` hält beide gleich). Das Motiv sind drei
-  matte ABC-Klötze im Laternenschein (`splash_blocks.xml`), dieselben wie auf dem Pfad, ohne
-  deren Glanzstreifen. Die Leistensymbole sind immer hell.
+  matte ABC-Klötze im Laternenschein (`splash_blocks.xml`), wie sie bis Dezember 2026 auf dem Pfad standen. Die Leistensymbole sind immer hell.
   `icon_preferred` hält das Motiv auch beim „Öffnen" aus dem Play Store (ab API 33). Bis Dezember 2026 zeigte der Splash
   das Launcher-Icon auf Papierweiß und blitzte vor dem Abendpfad auf. Das Launcher-Icon ist
   seitdem eine eigene Ressource und zeigt noch Holzschild und Tageshimmel.
@@ -1234,7 +1195,7 @@ aus dem Text abgeleitet. Automatisches Wort→Atom-Matching scheitert an Flexion
 Hut"), an geteilten Glyphen (`dach` und `haus` sind beide 🏠) und an der Frage, welches
 Nomen ein Bild verdient. `pictureAtomIds` ist eine fest autorierte Reihenfolge — kein
 Random, kein Shuffle — nach demselben Muster wie `content/LessonSign.kt`, das die
-Klötze und Bilder der Pfad-Schilder genauso deterministisch aus der Lektion ableitet.
+Laute und Bilder der Lektionskarten genauso deterministisch aus der Lektion ableitet.
 
 ### Redaktionsregeln für neue Sätze
 
@@ -1300,8 +1261,9 @@ Wenn eine Änderung vorgeschlagen wird, prüfen:
 | Ist ein neuer Finale-Satz länger als 7 Wörter oder eine Mini-Geschichte?     | Nein → Abschnitt 12, Validator prüft |
 | Wäre das Bild des Finale-Satzes in einem Kinderbuch denkbar?                 | Ja — sonst AI-Slop                   |
 | Zeigt der End-Screen eine Punktezahl?                                        | Nein → Punkte leben im Chrome/Pfad   |
-| Wirkt eine noch nicht gespielte Lektion gesperrt?                            | Nein → alle Schilder leuchten, sie hat nur kein Abzeichen |
-| Erkennt das Kind ohne Text, welches Schild jetzt dran ist?                   | Ja → Nebelring + Auto-Scroll         |
+| Wirkt eine noch nicht gespielte Lektion gesperrt?                            | Nein → sie sieht aus wie alle, sie hat nur kein Abzeichen |
+| Erkennt das Kind ohne Text, welche Lektion jetzt dran ist?                   | Ja → Schein, steht in der Mitte       |
+| Liest sich die Startseite als Auswahl, nicht als Spiel?                      | Ja → große Bildkarten, nichts lenkt ab |
 | Zeigt ein abgeleiteter Trainer ein Graphem, das die Lektion noch nicht kennt?  | Nein → Graphem-Tabelle ist lektionsbeschränkt |
 | Verlangt der Wort-Detektiv einen Tipp auf eine Form, die er nicht zeigt?       | Buchstaben nein → Paar `P · p`; Silben zeigen nur die Kleinform, der Treffer darf die Großform sein |
 

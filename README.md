@@ -239,11 +239,12 @@ Quellen liegen nicht im Repo:
 ## Offline-Smoke-Skript (manuell)
 
 1. `./gradlew :app:installDebug`, Gerät in den Flugmodus.
-2. App öffnen → **Pfad-Screen** erscheint, der Pfad ist auf Lektion 1 gescrollt, ihr Schild dreht
-   seine Würfel und steht im Nebelring („du bist hier“); alle anderen Schilder leuchten
-   genauso und tragen kein Abzeichen.
-3. Eine späte Lektion (z. B. 12) antippen → sie öffnet sich. Zwei Runden weiterblättern, zurück
-   zum Pfad: ihr Schild trägt die halbe Scheibe, der Pfeil steht weiter auf Lektion 1. Erneut
+2. App öffnen → die **Startseite** erscheint: ein Karussell aus Bildkarten, Lektion 1 (Mond, Ampel)
+   steht in der Mitte und leuchtet. Nach gut einer Sekunde zupft es einmal zur Seite. Wischen geht
+   auch vom Bildschirmrand aus, ohne die App zu schließen; senkrecht scrollt nichts.
+3. Kachel-Knopf oben rechts → Anlauttabelle von A bis Z; „Ä" antippen → Karte 12 steht in der
+   Mitte. Antippen öffnet sie. Zwei Runden weiterblättern, zurück: ihre Karte steht vorn und trägt
+   die halbe Scheibe, der Schein liegt weiter um Lektion 1. Erneut
    öffnen → dieselbe Stelle.
 4. Lektion 1 öffnen und die Trainer der Reihenfolge nach durchspielen:
    Visueller Spurensucher (Buchstaben nachspuren, zweimal) ·
@@ -265,10 +266,10 @@ Quellen liegen nicht im Repo:
    **Mit Hilfe** → überall drei Zahlkacheln (nur die Zahl, keine Bilder).
 8. Mitten in der Lektion App killen und neu öffnen → dieselbe Lektion, dieselbe Runde.
 9. Lektion beenden → Belohnungszusammenfassung → Weiter → zurück auf dem Pfad, Lektion 1
-   mit Stern (alles allein gelöst) oder halber Scheibe (mit Hilfe oder übersprungen). Der Marker hüpft dabei von Schild 1 zu
-   Schild 2, die Trittspuren dazwischen werden warm, der Pfad scrollt mit.
-10. Lektion 2 mit den Vor-Pfeilen bis zur letzten Runde überspringen und diese lösen → Feier, der
-    Pfeil springt auf Lektion 3. Lektion 2 erneut öffnen → sie beginnt von vorn. Langer Druck auf
+   mit Stern (alles allein gelöst) oder halber Scheibe (mit Hilfe oder übersprungen). Ihre
+   Karte springt und wirft Sterne, dann wandert das Karussell zu Lektion 2.
+10. Lektion 2 mit den Vor-Pfeilen bis zur letzten Runde überspringen und diese lösen → Feier, das
+    Karussell wandert zu Lektion 3. Lektion 2 erneut öffnen → sie beginnt von vorn. Langer Druck auf
     ⋯ → der Lernstand zählt beide Lektionen.
 11. Back auf dem Pfad verlässt die App; erneutes Öffnen zeigt den Fortschritt unverändert.
 

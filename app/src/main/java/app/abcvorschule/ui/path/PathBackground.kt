@@ -63,20 +63,16 @@ private val LanternFlame = Color(0xFFFFF3C4)
 private val LanternRim = Color(0xFFB8612F)
 
 /**
- * Die Abendlandschaft hinter dem Pfad (PRODUCT_PRINCIPLES §5): Himmel, tief stehende
- * Sonne und Sterne stehen fest, die Himmelslaternen steigen hinter den Hügeln auf, und
- * die drei Hügelbänder schieben sich beim Scrollen mit Parallaxe. Die Laternen liegen
- * **zwischen** Himmel und Hügeln — sie tauchen hinter den Bergen auf.
+ * Die Abendlandschaft hinter dem Karussell (PRODUCT_PRINCIPLES §5): Himmel, tief stehende
+ * Sonne, Sterne und Hügel stehen fest, nur die Himmelslaternen steigen auf. Sie liegen
+ * **zwischen** Himmel und Hügeln und tauchen so hinter den Bergen auf.
  */
 @Composable
 fun PathBackground(
-    scrollOffset: () -> Int,
     loops: LanternLoops,
     modifier: Modifier = Modifier,
-    /** Scrollweg des ganzen Pfads; 0 = unbekannt, dann greift nur der Deckel ([HillParallax]). */
-    maxScroll: () -> Int = { 0 },
     /**
-     * Sonne und Laternen: auf dem Pfad Stimmung, auf dem End-Screen ausgeblendet — dort
+     * Sonne und Laternen: auf der Startseite Stimmung, auf dem End-Screen ausgeblendet — dort
      * gehört der Himmel dem Sternbild, und eine helle Scheibe neben dem Lautsprecher läse
      * sich wie ein Knopf (wie vorher der Mond beim Rechnen).
      */
@@ -126,41 +122,9 @@ fun PathBackground(
 
         // Wellenhöhen in dp; die Brüche halten das Aussehen bei Dichte 3.0 (34/46/28 px),
         // als die Werte noch rohe Pixel waren und auf dichteren Displays flacher wurden.
-        HillBand(HillFar, baseFraction = 0.72f, amplitude = 34.dp / 3, parallax = 0.05f, scrollOffset, maxScroll)
-        HillBand(HillMid, baseFraction = 0.82f, amplitude = 46.dp / 3, parallax = 0.10f, scrollOffset, maxScroll, MidTrees)
-        HillBand(HillNear, baseFraction = 0.92f, amplitude = 28.dp / 3, parallax = 0.15f, scrollOffset, maxScroll, NearTrees)
-    }
-}
-
-/**
- * Wie weit ein Hügelband beim Scrollen nach oben wandert. Reine Mathematik, ohne Compose.
- *
- * Bis Dezember 2026 war das schlicht `scroll * parallax`, ohne Deckel: bei 34 Lektionen
- * (~5900 dp Scrollweg) stand der vordere Hügel am Pfadende ~880 dp höher — ab etwa
- * Lektion 12 war der halbe Bildschirm Hügel, ab 25 waren Himmel, Sterne und Laternen
- * ganz verdeckt. Jetzt steigt jedes Band über den ganzen Pfad höchstens um
- * [CapPerParallax] × Parallaxe der Bildhöhe (3 / 6 / 9 %): am Pfadende liegt der
- * fernste Kamm bei ~69 % der Höhe, der Himmel behält gut zwei Drittel des Bildes.
- */
-internal object HillParallax {
-    /** Deckel als Anteil der Bildhöhe je Einheit Parallaxe: 0,15 → 9 %. */
-    const val CapPerParallax = 0.6f
-
-    /**
-     * Versatz nach oben in Pixeln, nie negativ und monoton im Scrollweg.
-     *
-     * Mit bekanntem [maxScroll] verteilt sich der Deckel gleichmäßig über den ganzen
-     * Pfad (er wird genau am Ende erreicht, die Landschaft bewegt sich bis zuletzt);
-     * auf einem kurzen Pfad bleibt es beim alten `scroll * parallax`, das dort ohnehin
-     * unter dem Deckel liegt. Ohne [maxScroll] (≤ 0) gilt nur der Deckel.
-     */
-    fun offset(scroll: Int, maxScroll: Int, height: Float, parallax: Float): Float {
-        if (scroll <= 0 || height <= 0f) return 0f
-        val cap = height * parallax * CapPerParallax
-        val plain = scroll * parallax
-        if (maxScroll <= 0) return minOf(plain, cap)
-        val spread = cap * (scroll.toFloat() / maxScroll).coerceAtMost(1f)
-        return minOf(plain, spread)
+        HillBand(HillFar, baseFraction = 0.72f, amplitude = 34.dp / 3)
+        HillBand(HillMid, baseFraction = 0.82f, amplitude = 46.dp / 3, MidTrees)
+        HillBand(HillNear, baseFraction = 0.92f, amplitude = 28.dp / 3, NearTrees)
     }
 }
 
@@ -220,9 +184,6 @@ private fun HillBand(
     color: Color,
     baseFraction: Float,
     amplitude: Dp,
-    parallax: Float,
-    scrollOffset: () -> Int,
-    maxScroll: () -> Int,
     trees: List<Float> = emptyList(),
 ) {
     val hill = remember { Path() }
@@ -230,8 +191,7 @@ private fun HillBand(
         Modifier
             .fillMaxSize()
             .drawBehind {
-                val base = size.height * baseFraction -
-                    HillParallax.offset(scrollOffset(), maxScroll(), size.height, parallax)
+                val base = size.height * baseFraction
                 val amplitudePx = amplitude.toPx()
                 hill.rewind()
                 hill.apply {

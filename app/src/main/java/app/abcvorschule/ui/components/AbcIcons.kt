@@ -216,8 +216,31 @@ fun IconUnlock(
     }
 }
 
+/** Vier Kacheln: die Anlauttabelle mit allen Lauten. */
+@Composable
+fun IconGrid(
+    tint: Color,
+    modifier: Modifier = Modifier,
+    size: Dp = 24.dp,
+) {
+    Canvas(modifier.size(size)) {
+        val w = this.size.width
+        val tile = w * 0.36f
+        listOf(0.09f, 0.55f).forEach { x ->
+            listOf(0.09f, 0.55f).forEach { y ->
+                drawRoundRect(
+                    color = tint,
+                    topLeft = Offset(x * w, y * w),
+                    size = androidx.compose.ui.geometry.Size(tile, tile),
+                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(w * 0.08f),
+                )
+            }
+        }
+    }
+}
+
 /**
- * Wiederholung: ein Kreispfeil im Uhrzeigersinn. Steht auf den Pfad-Schildern der
+ * Wiederholung: ein Kreispfeil im Uhrzeigersinn. Steht auf den Karten der
  * Wiederholungslektionen, wo früher ein „+" im Label stand, das kein Kind liest.
  */
 @Composable

@@ -94,7 +94,7 @@ class SessionViewModel(
 
     fun contentPack(): ContentPack? = if (this::pack.isInitialized) pack else null
 
-    /** Nur autorierte Lektionen: eine geplante hat keinen Inhalt und bekäme ein totes Schild. */
+    /** Nur autorierte Lektionen: eine geplante hat keinen Inhalt und bekäme eine tote Karte. */
     fun pathLessons(): List<Lesson> = if (this::pack.isInitialized) pack.authoredLessons else emptyList()
 
     fun lessonStates(): Map<String, LessonState> =
@@ -112,7 +112,7 @@ class SessionViewModel(
         this::pack.isInitialized && LessonGating.allFinished(pack, progress)
 
     /**
-     * Path sign content (blocks, pictures, review badge) per lesson id. Computed once in [bootstrap] when the pack
+     * Lesson card content (sounds, pictures, review badge) per lesson id. Computed once in [bootstrap] when the pack
      * loads and cached from then on — not rebuilt on every call — so every call
      * after the pack has loaded returns the same Map instance. That is all this
      * accessor guarantees: whether a Compose caller actually skips also depends on
@@ -122,8 +122,8 @@ class SessionViewModel(
         if (this::pack.isInitialized) lessonSignsByLessonId else emptyMap()
 
     /**
-     * The path has picked up [SessionUiState.pathAdvanceFromLessonId] and its marker
-     * stands on that sign; from here the hop runs on the path's own animation. Clears
+     * The path has picked up [SessionUiState.pathAdvanceFromLessonId] and that
+     * card stands in the middle; from here the carousel animates on its own. Clears
      * the flag so it plays once and not again on the next recomposition.
      */
     fun onPathAdvanceAnimated() {
@@ -626,7 +626,7 @@ class SessionViewModel(
  * Der Zustand nach der Rückkehr auf den Pfad. Idempotent: wer schon auf dem Pfad steht,
  * bleibt unverändert — ein zweiter Aufruf (Doppeltipp) überschriebe sonst
  * [SessionUiState.pathAdvanceFromLessonId] mit null und
- * [SessionUiState.pathAdvanceFinished] mit false, und Feier und Hüpfer entfielen.
+ * [SessionUiState.pathAdvanceFinished] mit false, und Feier und Weiterwandern entfielen.
  */
 internal fun SessionUiState.returnedToPath(points: Int): SessionUiState =
     if (screen == AppScreen.Path) {
