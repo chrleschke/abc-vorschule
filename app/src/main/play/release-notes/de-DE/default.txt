@@ -1,3 +1,5 @@
-• Wörter bauen: Das erste Wort passt jetzt zur Silbe, die gerade verschmolzen wurde
-• Startbildschirm: Ein hüpfender Pfeil zeigt das nächste Schild
-• Nach einer Lektion geht der Pfad zur nächsten weiter
+• Neue Startseite: große Bildkarten zum Wischen, dazu eine Anlauttabelle von A bis Z
+• Alle Lektionen sind von Anfang an offen, angefangene gehen an ihrer Stelle weiter
+• Buchstaben und Wörter lassen sich schon während der Ansage ziehen
+• Bilder und lange Wörter passen jetzt auch auf kleine Handys
+• Korrigierte Wörter, Bilder und Rechenaufgaben
