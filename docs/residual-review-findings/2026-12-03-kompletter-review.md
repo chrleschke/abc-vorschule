@@ -67,14 +67,9 @@ Schneiden so behandelt. „st" verschmilzt auch im Wortinneren (Vogelnest).
 (L20, Paar I/O). Latent dasselbe für ck/x/qu bei K und z bei T/S. G hat nur
 zwei Karten (Gabel, Gras).
 
-### 1.9 Rechnen: Lösung immer in der Mitte, viele Wiederholungen
-*2026-12-22: jede Aufgabe höchstens zweimal (62 von 68 verschieden). Offen bleibt die
-Lösung in der Mitte.*
-
-`MathHinting.threeChoices` liefert {n−1, n, n+1}; bei 30 wird 31 angeboten.
-Von 68 Runden sind 48 verschieden (8−3 und 9−4 je sechsmal).
-**Nicht nebenbei behoben**, weil Distraktor-Streuung und Aufgabenauswahl
-didaktische Entscheidungen sind.
+### 1.9 Rechnen: Lösung immer in der Mitte, viele Wiederholungen — behoben 2026-12-22
+Jede Aufgabe kommt höchstens zweimal vor (62 von 68 verschieden); die Lösung ist mal die
+kleinste, mal die mittlere, mal die größte Zahl, nie über 30.
 
 ### 1.10 Distraktoren
 Alle 105 `word_build`-Runden sind distraktorfrei, auch die Wiederholungen

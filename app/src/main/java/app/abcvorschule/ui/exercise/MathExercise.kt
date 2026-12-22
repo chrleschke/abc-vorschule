@@ -43,10 +43,10 @@ fun MathExercise(
     val roundKey = "${trainer.spec.id}#$roundIndex-${round.operation}-${round.left}-${round.right}"
     var misses by remember(roundKey) { mutableIntStateOf(0) }
     var solved by remember(roundKey) { mutableStateOf<Int?>(null) }
-    // Seeded wie TrayOrder: die Kachel-Reihenfolge muss beim Rück-Chevron in eine
-    // besuchte Runde (und nach Recreation) dieselbe sein wie beim ersten Besuch.
+    // Seeded wie TrayOrder: Zahlen und Reihenfolge der Kacheln müssen beim Rück-Chevron in eine
+    // besuchte Runde (und nach Recreation) dieselben sein wie beim ersten Besuch.
     val choices = remember(roundKey) {
-        MathHinting.threeChoices(round.answer).shuffled(kotlin.random.Random(roundKey.hashCode()))
+        MathHinting.threeChoices(round.answer, kotlin.random.Random(roundKey.hashCode()))
     }
     val speakNumber: (Int) -> Unit = { onSpeakCounting(GermanNumberWord.of(it)) }
     val missLockout = remember(roundKey) { MissLockout() }

@@ -681,6 +681,9 @@ niemals mit einem stummen No-Op.
     zusammenzusetzen klang zu uneinheitlich — Qwen trifft Betonung und Stimme dabei nicht gleich.
 
 - Rechenaufgaben im Kachel-Modus: genau **3** Antwortoptionen, gleich groß, nur die Zahl. Die
+  falschen Zahlen liegen höchstens drei daneben, und die Lösung ist mal die kleinste, mal die
+  mittlere, mal die größte (`MathHinting.threeChoices`) — mit n−1, n, n+1 war sie immer die
+  mittlere. Gewürfelt wird fest pro Runde, damit sie beim Zurückblättern gleich aussieht. Die
   drei Kacheln stehen in **einer** Reihe und behalten ihre volle Trefferfläche; wird es eng,
   gibt der Abstand nach (`MathBoardSizing`). Die Zahlen auf Kacheln und Tasten wachsen mit der
   Systemschrift nur bis Skala 1,3 (`MathBoardSizing.cappedSp`) — eine Zahl in einer festen
@@ -698,7 +701,7 @@ niemals mit einem stummen No-Op.
   auf dieselbe falsche Kachel sind ein Fehler und ein Klang, nicht fünf. Ein richtiger Treffer
   zählt immer sofort. Dieselbe Sperre gilt im Satz-Versteher, wo sonst der Satz bei jedem Tipp
   von vorn begann.
-- **Eingabeart:** Zahlen-Eingabe bei fortgeschrittenem Scaffold **oder** sobald das Ergebnis über 10 liegt (Band `hard`/`expert`) — außer die Eltern haben ausdrücklich „Mit Hilfe“ (`ParentMode.Beginner`) gewählt, dann bleiben überall die drei Kacheln. Die Regel prüft den Eltern-Modus, nicht das abgeleitete Scaffold: im Default `Auto` startet ein frisches Kind auf `Beginner`, gegen das Scaffold geprüft liefe sie beim Normalnutzer ins Leere. Grund: drei Kacheln mit Nachbar-Distraktoren machen Raten zur billigsten Strategie. Regel in `MathHinting.inputFor`.
+- **Eingabeart:** Zahlen-Eingabe bei fortgeschrittenem Scaffold **oder** sobald das Ergebnis über 10 liegt (Band `hard`/`expert`) — außer die Eltern haben ausdrücklich „Mit Hilfe“ (`ParentMode.Beginner`) gewählt, dann bleiben überall die drei Kacheln. Die Regel prüft den Eltern-Modus, nicht das abgeleitete Scaffold: im Default `Auto` startet ein frisches Kind auf `Beginner`, gegen das Scaffold geprüft liefe sie beim Normalnutzer ins Leere. Grund: drei Kacheln machen Raten zur billigsten Strategie. Regel in `MathHinting.inputFor`.
 - **Kinder-Ziffernblock statt System-Tastatur** (`NumberPad`, seit September 2026; revidiert
   die frühere Regel „System-Tastatur im Zahlenmodus, kein Custom-Nummernblock"). Oben das
   Antwortfeld (blasses „?", solange leer) zwischen Löschen (Icon) und Absenden (SunCoral,

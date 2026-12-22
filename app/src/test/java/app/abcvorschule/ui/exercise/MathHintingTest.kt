@@ -1,11 +1,15 @@
 package app.abcvorschule.ui.exercise
 
+import app.abcvorschule.content.ContentRepository
+import app.abcvorschule.content.CountAddSpec
 import app.abcvorschule.progress.ParentMode
 import app.abcvorschule.progress.ScaffoldLevel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.math.abs
+import kotlin.random.Random
 
 class MathHintingTest {
     @Test
@@ -58,10 +62,40 @@ class MathHintingTest {
     ) = MathAttempt(resolved, correct)
 
     @Test
-    fun threeChoicesAlwaysExactlyThreeIncludingAnswer() {
-        val choices = MathHinting.threeChoices(4)
-        assertEquals(3, choices.size)
-        assertTrue(choices.contains(4))
-        assertEquals(choices.toSet().size, choices.size)
+    fun threeChoicesAreDistinctNearbyNumbersIncludingTheAnswer() {
+        for (answer in 1..30) for (seed in 0 until 50) {
+            val choices = MathHinting.threeChoices(answer, Random(seed))
+            assertEquals(3, choices.toSet().size)
+            assertTrue(answer in choices)
+            assertTrue("$answer: $choices", choices.all { it in 1..30 && abs(it - answer) <= 3 })
+        }
+    }
+
+    @Test
+    fun theAnswerIsNotGivenAwayByItsRankAmongTheChoices() {
+        val ranks = (0 until 3000).groupingBy { seed ->
+            MathHinting.threeChoices(7, Random(seed)).sorted().indexOf(7)
+        }.eachCount()
+        assertEquals(setOf(0, 1, 2), ranks.keys)
+        assertTrue("$ranks", ranks.values.all { it in 850..1150 })
+    }
+
+    @Test
+    fun theShippedTileRoundsSpreadTheAnswerOverAllRanksAndPlaces() {
+        // Gleicher Seed wie in MathExercise: geprüft wird, was das Kind wirklich sieht.
+        val pack = ContentRepository.fromClasspath().load()
+        val seen = pack.tasks.values.filterIsInstance<CountAddSpec>().flatMap { spec ->
+            spec.rounds.mapIndexedNotNull { index, round ->
+                if (round.answer >= MathHinting.TypedAnswerFrom) return@mapIndexedNotNull null
+                val key = "${spec.id}#$index-${round.operation}-${round.left}-${round.right}"
+                val choices = MathHinting.threeChoices(round.answer, Random(key.hashCode()))
+                choices.sorted().indexOf(round.answer) to choices.indexOf(round.answer)
+            }
+        }
+        listOf(seen.map { it.first }, seen.map { it.second }).forEach { slots ->
+            val counts = slots.groupingBy { it }.eachCount()
+            assertEquals(setOf(0, 1, 2), counts.keys)
+            assertTrue("$counts of ${seen.size}", counts.values.all { it <= seen.size / 2 })
+        }
     }
 }
