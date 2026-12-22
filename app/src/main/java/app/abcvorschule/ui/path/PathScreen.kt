@@ -327,13 +327,15 @@ fun PathScreen(
                     }
                     // Derived, so scrolling recomposes the signs only when the turn
                     // actually passes to another one.
-                    val turningIndex by remember(nodePoints, canTurn, contentTopPx) {
+                    val turningIndex by remember(nodePoints, canTurn, contentTopPx, headIndex) {
                         derivedStateOf {
                             PathFocus.turningIndex(
                                 nodeYs = nodePoints.map { it.y + contentTopPx },
                                 eligible = canTurn,
                                 scroll = scrollState.value,
                                 viewportHeight = scrollState.viewportSize,
+                                maxScroll = scrollState.maxValue,
+                                headIndex = headIndex,
                             )
                         }
                     }

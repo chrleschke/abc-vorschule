@@ -370,7 +370,8 @@ Der Bildwortschatz ist der Teil des Contents, der am schnellsten altert. Zwei Re
   Knoten der Fokuslinie am nächsten liegt (`PathFocus.turningIndex`, dieselbe Linie bei 42 %
   der Höhe, auf der der Pfad das aktuelle Schild parkt). Nach dem Öffnen ist das also das
   aktuelle Schild; scrollt das Kind, geht die Drehung an das Schild über, das dort zur Ruhe
-  kommt. Das Schild im Fokus dreht kurz nach
+  kommt. Am Anfang und Ende des Pfads erreicht das aktuelle Schild die Linie nicht;
+  solange der Pfad dort ruht, wo er es geparkt hat, dreht trotzdem dieses. Das Schild im Fokus dreht kurz nach
   dem Öffnen (1,4 s) bzw. nach dem Hinscrollen (0,7 s) und dann alle ~9 s einmal
   nacheinander zum Bild, hält 1,6 s und dreht zurück („M … wie Mond" ohne Worte); verliert
   es den Fokus mitten in der Drehung, dreht es weich zurück. Alle anderen Schilder zeigen

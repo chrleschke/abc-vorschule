@@ -141,6 +141,11 @@ internal object PathFocus {
      * the sign's middle: the sign stands above its node, and its middle would hand a
      * resting head's turn to the sign below it.
      *
+     * While the path rests where [scrollTarget] parked the head, the head turns even if
+     * another node lies closer to the line: at both ends of the path the scroll clamps,
+     * and the first sign can never reach the line. Without this the second sign would
+     * turn on a fresh install, right below the one the arrow points at.
+     *
      * Null when no eligible node is inside the viewport — nothing turns off screen.
      *
      * @param nodeYs Node positions in scroll-content coordinates.
@@ -150,8 +155,16 @@ internal object PathFocus {
         eligible: List<Boolean>,
         scroll: Int,
         viewportHeight: Int,
+        maxScroll: Int,
+        headIndex: Int,
     ): Int? {
         if (viewportHeight <= 0) return null
+        val headY = nodeYs.getOrNull(headIndex)
+        if (headY != null && eligible.getOrElse(headIndex) { false } &&
+            scroll == scrollTarget(headY, viewportHeight, maxScroll)
+        ) {
+            return headIndex
+        }
         val anchor = scroll + viewportHeight * ViewportAnchor
         return nodeYs.indices
             .filter { eligible.getOrElse(it) { false } && nodeYs[it] in scroll.toFloat()..(scroll + viewportHeight).toFloat() }

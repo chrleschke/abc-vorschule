@@ -171,23 +171,40 @@ class PathFocusTest {
     fun turningSignIsTheOneNearestTheAnchorLine() {
         // Parked like scrollTarget parks node 2 (536 - 336 = 200): the resting head
         // turns, not the sign below it.
-        assertEquals(2, PathFocus.turningIndex(nodeYs, allEligible, scroll = 200, viewportHeight = 800))
+        assertEquals(2, turning(nodeYs, allEligible, scroll = 200))
         // Scrolled on by a bit more than half a spacing: the turn moves down one.
-        assertEquals(3, PathFocus.turningIndex(nodeYs, allEligible, scroll = 290, viewportHeight = 800))
+        assertEquals(3, turning(nodeYs, allEligible, scroll = 290))
     }
 
     @Test
-    fun lockedSignsAreSkippedForTheNearestEligibleOne() {
+    fun signsWithoutPicturesAreSkippedForTheNearestEligibleOne() {
         val eligible = listOf(true, true, false, false, false)
-        assertEquals(1, PathFocus.turningIndex(nodeYs, eligible, scroll = 200, viewportHeight = 800))
+        assertEquals(1, turning(nodeYs, eligible, scroll = 200))
     }
 
     @Test
     fun nothingTurnsWithoutAnEligibleSignOnScreen() {
         val eligible = listOf(true, false, false, false, false)
         // Node 0 at y 200 is above a viewport scrolled to 400.
-        assertNull(PathFocus.turningIndex(nodeYs, eligible, scroll = 400, viewportHeight = 800))
+        assertNull(turning(nodeYs, eligible, scroll = 400))
         // Before the first layout the viewport is unknown.
-        assertNull(PathFocus.turningIndex(nodeYs, allEligible, scroll = 0, viewportHeight = 0))
+        assertNull(turning(nodeYs, allEligible, scroll = 0, viewportHeight = 0))
     }
+
+    @Test
+    fun theHeadTurnsWhereThePathParkedItEvenIfTheLineIsNearerToAnotherSign() {
+        // Frische Installation: Schild 0 (y 200) kommt nie an die Linie (336), Schild 1
+        // läge mit 368 näher — gedreht wird trotzdem das markierte.
+        assertEquals(0, turning(nodeYs, allEligible, scroll = 0, headIndex = 0))
+        // Sobald das Kind selbst scrollt, gilt wieder die Linie.
+        assertEquals(1, turning(nodeYs, allEligible, scroll = 20, headIndex = 0))
+    }
+
+    private fun turning(
+        nodeYs: List<Float>,
+        eligible: List<Boolean>,
+        scroll: Int,
+        viewportHeight: Int = 800,
+        headIndex: Int = -1,
+    ) = PathFocus.turningIndex(nodeYs, eligible, scroll, viewportHeight, maxScroll = 1000, headIndex = headIndex)
 }
