@@ -16,7 +16,7 @@ Dieses Dokument ersetzt die Punkte 1 und 2 aus
 
 ## 1. Content — braucht Autorierung und Produktentscheidungen
 
-### 1.1 Satzanfang klein im Satz-Architekten
+### 1.1 Satzanfang klein im Satz-Architekten — behoben 2026-12-22
 28 von 41 Sätzen stehen mit kleinem ersten Wort da („der Regen ist kalt"),
 weil die Atome `der/das/die/mein/wir/hier` klein sind und kein
 `displayOverride` tragen (nur `s-hol-den-ball`, `s-ruf-mama`,
@@ -24,7 +24,7 @@ weil die Atome `der/das/die/mein/wir/hier` klein sind und kein
 **Fix:** Großschreibung beim Aufbau von `sentenceWords` oder `displayOverride`
 am ersten Wort, dazu eine Validator-Regel.
 
-### 1.2 Ein Emoji, zwei Wörter
+### 1.2 Ein Emoji, zwei Wörter — behoben 2026-12-22
 🏠 Dach/Haus · 🌳 Baum/Park · 🛣️ Straße/Weg · 🏖️ Sand/Strand · ☕ Tee/Tasse ·
 🐱 Katze/Pepe · ⚽ Ball/Fußball · 🧥 Jacke/Regenjacke · 🚌 Bus/Schulbus ·
 🪺 Nest/Vogelnest · 🦉 Uhu/Eule. Im Laut-Fresser ist 🌳 die P-Karte „Park"
@@ -33,13 +33,15 @@ am ersten Wort, dazu eine Validator-Regel.
 Wörter aus dem Fresser-Vorrat nehmen; Validator: Emoji eindeutig je Bild-Atom.
 
 ### 1.3 Bilder, die nicht zum Wort passen
-- „Tisch" ist 🍽️ und entscheidet `l19-sp1`, `l23-sp1`, `l24-sp1` gegen 🪑.
+- *(behoben 2026-12-22, kein Kartenpaar hängt mehr am Tisch)* „Tisch" ist 🍽️ und entscheidet `l19-sp1`, `l23-sp1`, `l24-sp1` gegen 🪑.
 - `l12-t3` „Ä wie Äpfel" zeigt einen 🍎 (Atom Äpfel ist 🍎🍎).
 - `l12-t5` „Ü wie Überraschung" zeigt 🎁 („Geschenk").
+- Offen seit 2026-12-22: „Müll" 🚮 (Hinweisschild) und „Schneeball" ⚪ (grauer Kreis)
+  haben in Noto kein besseres Emoji; es bräuchte eigene Zeichnungen.
 
-### 1.4 Satz-Versteher mit zwei vertretbaren Bildern
+### 1.4 Satz-Versteher mit zwei vertretbaren Bildern — behoben 2026-12-22
 - `l31-sp1` „kleines Haus": Distraktor „Baumhaus" 🛖 ist eine Hütte.
-- `l31-sp1` „roter Hut": Distraktor „Helm" ⛑️ ist rot (🎩 nicht angesehen).
+- *(behoben 2026-12-22: „schwarzen Hut")* `l31-sp1` „roter Hut": Distraktor „Helm" ⛑️ ist rot (🎩 nicht angesehen).
 - `l15-sp1` „baden im Sand": 🏖️ zeigt Wasser, Distraktor ist 🌊.
 - Anzahl und Objekt wechseln gleichzeitig in L11, L12, L16, L17; Doppeltausch
   in L04 und L28 — lösbar, ohne den Satz zu lesen.
@@ -66,6 +68,9 @@ Schneiden so behandelt. „st" verschmilzt auch im Wortinneren (Vogelnest).
 zwei Karten (Gabel, Gras).
 
 ### 1.9 Rechnen: Lösung immer in der Mitte, viele Wiederholungen
+*2026-12-22: jede Aufgabe höchstens zweimal (62 von 68 verschieden). Offen bleibt die
+Lösung in der Mitte.*
+
 `MathHinting.threeChoices` liefert {n−1, n, n+1}; bei 30 wird 31 angeboten.
 Von 68 Runden sind 48 verschieden (8−3 und 9−4 je sechsmal).
 **Nicht nebenbei behoben**, weil Distraktor-Streuung und Aufgabenauswahl

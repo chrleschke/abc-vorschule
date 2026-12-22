@@ -28,7 +28,7 @@ object ContentValidator {
     /** Authored-distractor budget: preschoolers must be able to scan the tray. */
     private const val MaxDistractorsPerRound = 2
     private const val MaxWordTrayTiles = 5
-    private const val MaxSentenceTrayTiles = 6
+    private const val MaxSentenceTrayTiles = 5
 
     /** Redaktionsregeln für Finale-Sätze, siehe PRODUCT_PRINCIPLES.md Abschnitt 12. */
     private const val MinFinalePictures = 2
@@ -323,8 +323,9 @@ object ContentValidator {
                     // the sentence makes the "wrong" tile indistinguishable from a
                     // right one.
                     if (sentence != null) {
-                        val duplicate = round.distractors.map { it.display }
-                            .intersect(pack.sentenceWords(sentence).toSet())
+                        // Ignoring case: the first word is capitalised for display.
+                        val duplicate = round.distractors.map { it.display.lowercase() }
+                            .intersect(pack.sentenceWords(sentence).map { it.lowercase() }.toSet())
                         if (duplicate.isNotEmpty()) {
                             issues += ValidationIssue(
                                 "task $id distractors duplicate sentence words $duplicate",

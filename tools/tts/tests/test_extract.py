@@ -225,15 +225,15 @@ def test_number_words_match_the_counting_clips():
     assert _number_word(31) == "31"
 
 
-def test_shipped_math_tasks_are_48_distinct_clips_in_the_math_profile():
+def test_shipped_math_tasks_are_62_distinct_clips_in_the_math_profile():
     from ttskit.plan import clip_key
 
     extra = json.loads(Paths().extra_strings.read_text())
     items = extract_items(CONTENT_DIR, extra_strings=extra)
     tasks = [i for i in items if i.field == "mathTaskTts" and i.source == "tasks.json"]
     assert tasks and {profile_for_item(i) for i in tasks} == {"math"}
-    assert len({i.text for i in tasks}) == 48
-    assert len({clip_key(profile_for_item(i), i.text) for i in tasks}) == 48
+    assert len({i.text for i in tasks}) == 62
+    assert len({clip_key(profile_for_item(i), i.text) for i in tasks}) == 62
 
     by_id = {i.id: i for i in items}
     intro = by_id["ui:mathPromptIntro"]
