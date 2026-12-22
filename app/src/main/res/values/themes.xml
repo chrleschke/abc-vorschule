@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <!--
       Basis-Theme: alles, was auf jedem unterstützten API-Level (min 26) gilt.
       Die API-spezifischen Aufsätze in values-vNN erben davon, statt es zu
@@ -47,6 +47,9 @@
     <style name="Theme.AbcVorschule.Splash" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">@color/dusk_sky_top</item>
         <item name="windowSplashScreenAnimatedIcon">@drawable/splash_blocks</item>
+        <!-- Ohne das zeigt Android die Klötze nur beim Start vom Homescreen; nach
+             „Öffnen" im Play Store bliebe der Grund leer. Gibt es erst ab API 33. -->
+        <item name="android:windowSplashScreenBehavior" tools:targetApi="33">icon_preferred</item>
         <item name="postSplashScreenTheme">@style/Theme.AbcVorschule</item>
         <item name="android:windowLightStatusBar">false</item>
     </style>

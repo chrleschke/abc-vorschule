@@ -1166,7 +1166,8 @@ niemals mit einem stummen No-Op.
   `TaskShell` tragen denselben Ton wie der obere Pfad-Himmel (`DuskSkyTop` #1C1A42, als
   Ressource `dusk_sky_top`; `SplashThemeManifestTest` hält beide gleich). Das Motiv sind drei
   matte ABC-Klötze im Laternenschein (`splash_blocks.xml`), dieselben wie auf dem Pfad, ohne
-  deren Glanzstreifen. Die Leistensymbole sind immer hell. Bis Dezember 2026 zeigte der Splash
+  deren Glanzstreifen. Die Leistensymbole sind immer hell.
+  `icon_preferred` hält das Motiv auch beim „Öffnen" aus dem Play Store (ab API 33). Bis Dezember 2026 zeigte der Splash
   das Launcher-Icon auf Papierweiß und blitzte vor dem Abendpfad auf. Das Launcher-Icon ist
   seitdem eine eigene Ressource und zeigt noch Holzschild und Tageshimmel.
 
