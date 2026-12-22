@@ -83,6 +83,9 @@ Kernpunkte (Kurzfassung):
   PRODUCT_PRINCIPLES §10; verworfene Alternativen als Kommentar in `Color.kt`)
 - **Motion-Tokens** in `ui/theme/Motion.kt` (`AbcMotion`): Dauern, Easings, Federn aus einer
   Palette; eine Feder am Aufrufort bricht `AbcMotionTest` (PRODUCT_PRINCIPLES §10).
+- **Ruhe-Bewegungen wechseln sich ab** (`LocalIdleTurn`, `ui/exercise/IdleHint.kt`): leuchtender
+  Lautsprecher, lugende Muschel, atmende Silben-Kacheln. Wer eine neue baut, legt sie in
+  `idleTurn.withLock { … }` (PRODUCT_PRINCIPLES §7).
 - **Schriften** gebündelt unter `res/font/`: Lernschrift *Silbo Fibel* (Andika-Ableitung),
   UI-Schrift *Baloo 2*, Bildschrift *SilboEmoji* (Noto Color Emoji, auf den Pack gekürzt).
   Neubau mit `tools/fonts/build_fonts.py` — Pflicht, sobald ein neues Emoji in den Content

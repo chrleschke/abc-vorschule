@@ -98,4 +98,15 @@ class SoundFeederProgressTest {
         repeat(4) { state = SoundFeederProgress.drop(state, round.cards[it].side).state }
         assertEquals(SoundFeederDropOutcome.Ignored, SoundFeederProgress.drop(state, FeederSide.left).outcome)
     }
+
+    @Test
+    fun theSolvedPartGrowsWithEveryEatenCardButNotWithAMiss() {
+        assertEquals(0f, start.solvedPart, 0f)
+        var state = SoundFeederProgress.drop(start, FeederSide.right).state
+        assertEquals(0f, state.solvedPart, 0f)
+        round.cards.forEachIndexed { index, card ->
+            state = SoundFeederProgress.drop(state, card.side).state
+            assertEquals((index + 1) / 4f, state.solvedPart, 1e-4f)
+        }
+    }
 }

@@ -167,4 +167,18 @@ class SymbolHuntProgressTest {
         }
         assertTrue("expected at least one seed to pick a different subset than the first six", anyDiffers)
     }
+
+    @Test
+    fun theSolvedPartGrowsWithEveryPearlAndSurvivesAMiss() {
+        var state = SymbolHuntProgress.initialState(roundWithThreeDistractors, seed = 1L)
+        assertEquals(0f, state.solvedPart, 0f)
+        state = SymbolHuntProgress.tap(state, state.tiles.first { it.isTarget }.instanceId).state
+        assertEquals(0.2f, state.solvedPart, 1e-4f)
+        state = SymbolHuntProgress.tap(state, state.tiles.first { !it.isTarget }.instanceId).state
+        assertEquals(0.2f, state.solvedPart, 1e-4f)
+        while (state.tiles.any { it.isTarget }) {
+            state = SymbolHuntProgress.tap(state, state.tiles.first { it.isTarget }.instanceId).state
+        }
+        assertEquals(1f, state.solvedPart, 0f)
+    }
 }

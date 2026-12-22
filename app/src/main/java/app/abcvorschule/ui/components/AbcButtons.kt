@@ -41,6 +41,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.abcvorschule.R
+import app.abcvorschule.ui.exercise.IdleHint
 import app.abcvorschule.ui.exercise.LocalPromptNudge
 import app.abcvorschule.ui.exercise.LocalSpeakerBounds
 import app.abcvorschule.ui.theme.AbcDimens
@@ -48,6 +49,8 @@ import app.abcvorschule.ui.theme.AbcMotion
 import app.abcvorschule.ui.theme.Cream
 import app.abcvorschule.ui.theme.LeafGreen
 import app.abcvorschule.ui.world.LocalChromeColors
+import app.abcvorschule.ui.world.rememberReduceMotion
+import kotlinx.coroutines.delay
 
 /**
  * Primary action aligned to the trailing edge.
@@ -144,10 +147,24 @@ fun AbcSpeakerButton(
     val nudge = LocalPromptNudge.current
     val speakerBounds = LocalSpeakerBounds.current
     val flash = remember { Animatable(0f) }
-    val seenNudge = remember { intArrayOf(nudge) }
+    val seenNudge = remember { intArrayOf(nudge.count) }
+    val still = rememberReduceMotion()
     LaunchedEffect(nudge) {
-        if (nudge == seenNudge[0]) return@LaunchedEffect
-        seenNudge[0] = nudge
+        if (nudge.count == seenNudge[0]) return@LaunchedEffect
+        seenNudge[0] = nudge.count
+        if (nudge.gentle) {
+            if (still) {
+                // Ohne Animationen fiele das Auf und Ab auf null Frames zusammen. Der
+                // Hinweis bleibt als ruhiges Licht, unten ohne Größenänderung.
+                flash.snapTo(1f)
+                delay(IdleHint.GlowMs)
+                flash.snapTo(0f)
+            } else {
+                flash.animateTo(1f, tween(AbcMotion.BreathMs, easing = AbcMotion.Enter))
+                flash.animateTo(0f, tween(AbcMotion.BreathMs, easing = AbcMotion.Enter))
+            }
+            return@LaunchedEffect
+        }
         flash.snapTo(1f)
         flash.animateTo(0f, tween(AbcMotion.LongMs, easing = AbcMotion.Exit))
     }
@@ -158,7 +175,7 @@ fun AbcSpeakerButton(
             .defaultMinSize(minWidth = 56.dp, minHeight = 56.dp)
             .onGloballyPositioned { coords -> speakerBounds?.rect = coords.boundsInRoot() }
             .graphicsLayer {
-                val s = 1f + 0.05f * speakingPulse.value + 0.12f * flash.value
+                val s = 1f + 0.05f * speakingPulse.value + (if (still) 0f else 0.12f * flash.value)
                 scaleX = s
                 scaleY = s
             }

@@ -20,6 +20,8 @@ data class SoundFeederState(
     val current: SoundFeederCard? get() = cards.getOrNull(nextIndex)
     val remaining: Int get() = cards.size - nextIndex
     val eaten: Int get() = nextIndex
+    /** Gelöster Anteil der Runde für die Fortschrittskette. */
+    val solvedPart: Float get() = if (cards.isEmpty()) 0f else eaten.toFloat() / cards.size
     val hintActive: Boolean get() = missesOnCard >= SoundFeederProgress.HintAfterMisses
 }
 

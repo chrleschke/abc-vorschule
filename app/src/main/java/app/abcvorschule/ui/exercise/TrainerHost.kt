@@ -46,6 +46,9 @@ data class TrainerCallbacks(
     val onSpeakPartsSequenced: suspend (parts: List<SpokenPart>, onPartComplete: (Int) -> Unit) -> Unit = { _, _ -> },
     /** Feedback-Kanal mit Stimme: Tipp auf einen Fresser. */
     val onSpeakFeedbackVoiced: (SpokenPart) -> Unit = {},
+    /** Gelöster Anteil der laufenden Runde (0..1), nur für die Fortschrittskette: Jagd
+     * und Laut-Fresser sind je eine Runde aus mehreren Perlen bzw. Karten. */
+    val onRoundPart: (Float) -> Unit = {},
 )
 
 /** Dispatches a scheduled trainer's current round to its screen. */
@@ -160,6 +163,7 @@ fun TrainerHost(
             onSpeakPrompt = callbacks.onSpeakPrompt,
             onSpeak = callbacks.onSpeak,
             onResult = callbacks.onResult,
+            onRoundPart = callbacks.onRoundPart,
             modifier = modifier.fillMaxSize(),
         )
         is SymbolInWordRound -> SymbolInWordTrainer(
@@ -188,6 +192,7 @@ fun TrainerHost(
             onSpeakFeedback = callbacks.onSpeakFeedback,
             onSpeakFeedbackVoiced = callbacks.onSpeakFeedbackVoiced,
             onResult = callbacks.onResult,
+            onRoundPart = callbacks.onRoundPart,
             modifier = modifier.fillMaxSize(),
         )
     }

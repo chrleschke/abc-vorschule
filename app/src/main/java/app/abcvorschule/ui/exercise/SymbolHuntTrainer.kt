@@ -65,6 +65,7 @@ import app.abcvorschule.ui.world.rememberReduceMotion
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.withLock
 
 // Matches AbcDimens.kidTouch (the app-wide minimum touch target for 4-6-year-olds)
 // so that even the smallest scattered tile (scale 0.8, see SymbolHuntLayout) renders
@@ -110,6 +111,7 @@ fun SymbolHuntTrainer(
     onSpeak: (String) -> Unit,
     onResult: (correct: Boolean, resolved: Boolean, atomIds: List<String>) -> Unit,
     modifier: Modifier = Modifier,
+    onRoundPart: (Float) -> Unit = {},
 ) {
     val roundKey = "$roundIndex-${round.targetAtomId}-${round.mode}"
     var state by remember(roundKey) {
@@ -157,6 +159,7 @@ fun SymbolHuntTrainer(
     val scope = rememberCoroutineScope()
     val currentRound = rememberUpdatedState(roundKey)
     val reduceMotion = rememberReduceMotion()
+    val idleTurn = LocalIdleTurn.current
 
     fun launchPearl(from: Offset, color: Color, full: Boolean) {
         val flight = PearlFlight(from = from, slot = landed.size + flights.size, color = color, round = roundKey)
@@ -189,6 +192,7 @@ fun SymbolHuntTrainer(
             AbcSfx.play(Sfx.Shuffle)
         }
         state = result.state
+        onRoundPart(state.solvedPart)
         when (result.outcome) {
             SymbolHuntTapOutcome.Miss -> {
                 // Nudge on every wrong tap the child makes (matching the
@@ -239,9 +243,12 @@ fun SymbolHuntTrainer(
                 delay(wait)
                 wait = PearlFlight.PeekRepeatMs
                 if (flights.isNotEmpty() || openness.value > 0.01f) continue
-                openness.animateTo(CockleGeometry.PeekOpenness, tween(PearlFlight.PeekOpenMs, easing = AbcMotion.Linger))
-                delay(PearlFlight.PeekHoldMs)
-                openness.animateTo(0f, tween(PearlFlight.PeekCloseMs, easing = AbcMotion.Exit))
+                // Nie zugleich mit dem leuchtenden Lautsprecher (IdleHint).
+                idleTurn.withLock {
+                    openness.animateTo(CockleGeometry.PeekOpenness, tween(PearlFlight.PeekOpenMs, easing = AbcMotion.Linger))
+                    delay(PearlFlight.PeekHoldMs)
+                    openness.animateTo(0f, tween(PearlFlight.PeekCloseMs, easing = AbcMotion.Exit))
+                }
             }
         } finally {
             // Ein Tipp mitten im Lugen: zuklappen — außer eine Perle fliegt gerade,

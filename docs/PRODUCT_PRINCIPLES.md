@@ -557,6 +557,16 @@ Der Bildwortschatz ist der Teil des Contents, der am schnellsten altert. Zwei Re
   jüngste Ansage-Lauf, an demselben Freigabe-Punkt wie der erste (`PromptTurn` in `TaskShell`),
   sonst wäre das Feld offen, während die Ansage gerade neu beginnt. Während er spricht,
   atmet er sanft mit. Die Herzmuschel ruht mit dem Feld und lugt erst nach der Freigabe.
+- **Hinweis bei Untätigkeit** (`IdleHint`, seit Dezember 2026). Wer die Ansage verpasst hat,
+  weiß nicht, was zu tun ist — in der Jagd steckt das Ziel nur im Ton. Nach 8 s ohne Berührung,
+  gezählt ab dem Ende der Stimme, leuchtet der Lautsprecher **einmal sanft** auf (0,9 s auf,
+  0,9 s ab), danach alle 20 s. **Kein Klang, kein automatisches Sprechen**: die App lädt ein, sie
+  drängt nicht. Jede Berührung setzt die Zeit zurück; während Ansage, Erfolgsphase und Ziehen läuft
+  sie nicht, ohne deutsches TTS auch nicht (dann ist der Lautsprecher aus). **Ruhe-Bewegungen
+  wechseln sich ab** (`LocalIdleTurn`): lugt die Muschel oder atmen die Silben-Kacheln gerade,
+  wartet der Lautsprecher, bis sie fertig sind, und umgekehrt — in der Jagd kommt der erste
+  Hinweis deshalb erst nach dem Lugen, bei knapp 10 s. Eine neue Ruhe-Bewegung nimmt sich
+  denselben Platz. Bei „Bewegung reduzieren" wächst der Knopf nicht, er wird nur heller.
 - **Geräusche (`AbcSfx`, `assets/sfx/`).** Zwölf kurze, synthetisierte Klänge, erzeugt von
   `tools/sfx/generate_sfx.py` (keine Aufnahmen, keine Fremdlizenz; Ogg/Opus wie die Clips,
   zusammen ~35 KB, Spitze −8 dBFS und mit 0,7 gespielt — leiser als die Stimme). **Eine Tat,
@@ -716,7 +726,12 @@ Der Bildwortschatz ist der Teil des Contents, der am schnellsten altert. Zwei Re
   zwei Dritteln** (`SpeakerFollowFraction` in `TaskShell`): rückte der Speaker die volle
   Höhe nach, klebte er an der Fortschrittszeile.
 - **Fortschritt ist eine Segmentkette** (`AbcSegmentedProgress`): ein Segment je Trainer, das
-  laufende füllt sich nach Runden-Anteil. Sie ersetzt Balken, Textlabel „3/8" und Runden-Punkte —
+  laufende trägt einen Rand in der Fortschrittsfarbe („hier bist du") und füllt sich **erst,
+  wenn etwas gelöst ist** — leer beim Start, voll beim Vorsprechen der letzten Antwort, also
+  auch in der letzten Aufgabe sichtbar vor dem End-Screen. „Zeig mir" zählt wie auf dem Pfad (§5).
+  Jagd und Laut-Fresser sind eine Runde aus mehreren Treffern: dort wächst das Segment mit jeder
+  Perle bzw. Karte (`onRoundPart`). Bis Dezember 2026 zählte die laufende Runde schon beim Start
+  mit, und jeder Trainer mit einer Runde stand sofort auf voll. Die Kette ersetzt Balken, Textlabel „3/8" und Runden-Punkte —
   das Kind liest das Label ohnehin nicht.
 - **Vor/Zurück ist ein Rückfallweg, kein Angebot**: die Chevrons haben kein Button-Gehäuse mehr,
   nur den gedämpften Glyph (Trefferfläche bleibt 48 dp). Vorwärts kommt das Kind durch Lösen.
