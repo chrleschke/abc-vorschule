@@ -227,7 +227,10 @@ aber zwei davon in erweiterter Bedeutung:
 
 - **Silben-Verschmelzer** schiebt zwei *ganze Wörter* zusammen statt zweier Laute
   („Schiebe Hand und Schuh zusammen. Welches Wort entsteht.“). Die Magnet-Metapher trägt
-  das unverändert; nur der Prompt fragt nach dem Wort, nicht nach der Silbe. Das Ergebnis
+  das unverändert; nur der Prompt fragt nach dem Wort, nicht nach der Silbe. Zwischen
+  zwei Wörtern bleiben am Anfang mindestens 72dp Schiebeweg (`SyllableFrameSizing.WordGapDp`):
+  er hat Vorrang vor der Schriftgröße, die dafür auf schmalen Geräten bis 20dp nachgibt. Das
+  Ergebnis
   ist ein Wort-Atom, kein Silben-Atom — deshalb leitet sich hier **keine Silben-Jagd** ab
   (`SymbolHuntDerivation` findet nichts zu jagen), der Wort-Detektiv fällt auf den
   Buchstaben-Modus zurück.
