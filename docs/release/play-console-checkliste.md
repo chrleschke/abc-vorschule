@@ -107,7 +107,7 @@ Play Console > „Wachstum" > „Store-Präsenz" > „Haupt-Store-Eintrag". Text
 
 - [ ] App-Name: `Silbo – ABC Vorschule` (21/30 Zeichen)
 - [ ] Kurzbeschreibung (78/80 Zeichen)
-- [ ] Vollständige Beschreibung (2941/4000 Zeichen)
+- [ ] Vollständige Beschreibung (2917/4000 Zeichen)
 - [ ] **App-Symbol**: 512 × 512 px, PNG (32 Bit) oder JPEG, maximal 1 MB, keine Transparenz,
       keine abgerundeten Ecken (Play maskiert selbst). Motiv identisch mit dem Adaptive Icon der
       App (Pfad-Landschaft mit „ABC"-Holzschild, `docs/PRODUCT_PRINCIPLES.md` §10).
