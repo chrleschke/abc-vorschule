@@ -11,6 +11,17 @@ package app.abcvorschule.content
  * ist also zugleich ihr Freigabe-Punkt.
  */
 object PromptUnlock {
+    /**
+     * Ruht die Aufgabe während der Ansage (PRODUCT_PRINCIPLES §7)? Nur, wo das Gesuchte
+     * allein in der Stimme steckt und jeder Tipp davor Raten wäre. Wort-Bauer,
+     * Satz-Architekt und Silben-Verschmelzer zeigen ihre Aufgabe: Bild, Rahmen und
+     * Kacheln liegen da, das Kind darf sofort greifen.
+     */
+    fun locksDuringPrompt(round: TrainerRound?): Boolean = when (round) {
+        is WordBuildRound, is SentenceOrderRound, is SyllableMergeRound -> false
+        else -> true
+    }
+
     fun unlockIndex(round: TrainerRound, parts: List<String>): Int {
         if (parts.isEmpty()) return 0
         return when (round) {

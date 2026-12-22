@@ -142,6 +142,9 @@ class LongWordLayoutTest {
         rule.onNodeWithTag(tag, useUnmergedTree = true).performTouchInput {
             down(center)
             repeat(10) { moveBy(delta / 10f) }
+            // Kurz stehen bleiben wie eine Hand: gewertet wird die zuletzt gelayoutete
+            // Lage, und die hinkt einem Finger in Bewegung ein Bild hinterher.
+            moveBy(Offset.Zero, delayMillis = 100)
             up()
         }
         rule.waitForIdle()
@@ -199,16 +202,17 @@ class LongWordLayoutTest {
 
     @Test
     fun sentenceTrayRowsAreCentredAndThePictureStaysPut() {
+        // Aus dem Pack, nicht abgeschrieben: der Content-Review ändert auch die Schreibweise.
+        val words = pack.sentenceWords(pack.sentence("s-die-lampe-ist-hell"))
         show(TrainerWorld.Garden) { Sentence() }
         screens.forEach { s ->
             rule.runOnUiThread { screen = s; attempt++ }
             rule.waitForIdle()
             save("sentence")
-            assertRowsCentred(listOf("card_die", "card_Lampe", "card_ist", "card_hell", "card_klein").filter(::exists))
+            assertRowsCentred(words.map { "card_$it" } + "card_klein")
             assertPictureIsClear("sentence_picture", "peg_0")
             val picture = bounds("sentence_picture")
 
-            val words = pack.sentenceWords(pack.sentence("s-die-lampe-ist-hell"))
             words.forEachIndexed { index, word ->
                 drag("card_$word", bounds("peg_$index").center)
                 rule.onNodeWithTag("card_$word").assertDoesNotExist()
@@ -251,7 +255,4 @@ class LongWordLayoutTest {
             .getOrElse { rule.onNodeWithTag("word_picture", useUnmergedTree = true).fetchSemanticsNode() }
         return picture.height / natural.size.height
     }
-
-    private fun exists(tag: String) =
-        rule.onNodeWithTag(tag, useUnmergedTree = true).runCatching { fetchSemanticsNode() }.isSuccess
 }

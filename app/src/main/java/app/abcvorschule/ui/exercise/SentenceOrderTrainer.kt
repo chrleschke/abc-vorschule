@@ -42,7 +42,6 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -156,7 +155,6 @@ fun SentenceOrderTrainer(
     scaffoldFor: (String) -> ScaffoldLevel,
     ttsAvailable: Boolean,
     speaking: Boolean,
-    interactionLocked: Boolean = false,
     onSpeakPrompt: () -> Unit,
     onSpeak: (String) -> Unit,
     onResult: (correct: Boolean, resolved: Boolean, atomIds: List<String>) -> Unit,
@@ -180,8 +178,6 @@ fun SentenceOrderTrainer(
         seed = round.sentenceId.hashCode(),
     )
     val haptics = LocalAbcHaptics.current
-    // Ruhen statt dimmen (PromptRest): kaum gedämpft, die Ansage-Sperre hält die Taps.
-    val interactionOpacity = rememberRestOpacity()
     // Wie im Wort-Bauer: der Tray verliert Reihen und läuft leer, die Pegs werden zur
     // Textzeile. Beide halten ihre größte Höhe, sonst wandern Bild und Leine (§9).
     val lineReserve = remember(roundKey) { mutableIntStateOf(0) }
@@ -238,8 +234,8 @@ fun SentenceOrderTrainer(
             // noch auf "fertig", während der neue Rundenzustand schon "leer" ist —
             // die Bühne spielte dann den Eintritt der leeren Pegs ab, und das sieht
             // nach einem Fehler aus. Im ausgelieferten Pack liegen heute nie zwei
-            // sentence_order-Tasks hintereinander, im Wort-Bauer schon: die
-            // ausführliche Herleitung steht dort in WordBuildTrainer.kt.
+            // sentence_order-Tasks hintereinander; dagegen steht
+            // SentenceOrderRoundSwitchTest.
             key(roundKey) {
                 // Die Leine hängt am Rahmen um die Reihe, nicht an der Reihe selbst: sie
                 // bleibt stehen, wenn die Pegs dem fertigen Satz weichen.
@@ -319,8 +315,6 @@ fun SentenceOrderTrainer(
                                         filled = filled,
                                         showGhost = scaffoldFor(atomId) == ScaffoldLevel.Beginner,
                                         armed = field.selectedKey != null && filled == null,
-                                        enabled = !interactionLocked,
-                                        opacity = interactionOpacity,
                                         // Nur die eigene Tat federt. Nach „Auflösen"
                                         // fallen alle Pegs gleichzeitig — fünf Wackler
                                         // im Chor wären eine Feier für etwas, das das
@@ -370,7 +364,6 @@ fun SentenceOrderTrainer(
                         DragCard(
                             state = field,
                             key = key,
-                            enabled = !interactionLocked,
                             onTap = {
                                 field.select(key)
                                 onSpeak(card.display)
@@ -380,7 +373,6 @@ fun SentenceOrderTrainer(
                             },
                             modifier = Modifier
                                 .defaultMinSize(minHeight = AbcDimens.kidTouch - 8.dp)
-                                .alpha(interactionOpacity)
                                 .shadow(6.dp, RoundedCornerShape(18.dp))
                                 .background(
                                     // SkyBlue, nicht LeafGreen: die Auswahl ist ein
@@ -458,8 +450,6 @@ private fun Peg(
     filled: String?,
     showGhost: Boolean,
     armed: Boolean,
-    enabled: Boolean,
-    opacity: Float,
     morphOnFill: Boolean,
     onTap: () -> Unit,
     registerWith: app.abcvorschule.ui.exercise.drag.DragFieldState,
@@ -515,19 +505,15 @@ private fun Peg(
             scope.launch { swing.animateTo(0f, AbcMotion.Glide.spec(), initialVelocity = PegTapKick) }
             onTap()
         },
-        enabled = enabled,
         modifier = Modifier
             .width(pegWidthDp.dp)
             .defaultMinSize(minHeight = 64.dp)
             .graphicsLayer {
                 scaleX = SlotFillMorph.scaleX(settle.value)
                 scaleY = SlotFillMorph.scaleY(settle.value)
-                alpha = opacity
                 rotationZ = swing.value
                 // An der Klammer aufgehängt: der Drehpunkt sitzt oben in der Mitte.
                 transformOrigin = TransformOrigin(0.5f, 0f)
-                // Die Klammer ragt über den Peg hinaus — nicht in einer Ebene abschneiden.
-                compositingStrategy = CompositingStrategy.ModulateAlpha
             }
             .drawBehind {
                 val radius = SlotFillMorph.cornerRadius(

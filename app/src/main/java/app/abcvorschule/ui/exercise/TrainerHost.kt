@@ -62,10 +62,8 @@ fun TrainerHost(
     ttsAvailable: Boolean,
     speaking: Boolean,
     /** True, solange die Rundenansage (noch) nicht bis zu ihrem Freigabe-Index
-     * gelaufen ist — siehe design doc. LetterTraceTrainer liest das nicht, da seine
-     * Interaktion nie eigene Audio auslöst und die Ansage daher nie unterbrechen
-     * kann. Die restlichen 7 Trainer bekommen den Wert erst in ihren eigenen Tasks
-     * angeschlossen. */
+     * gelaufen ist. Spurensucher, Silben-Verschmelzer, Wort-Bauer und Satz-Architekt
+     * sperren nicht und bekommen den Wert deshalb nicht (`PromptUnlock.locksDuringPrompt`). */
     interactionLocked: Boolean = false,
     callbacks: TrainerCallbacks,
     modifier: Modifier = Modifier,
@@ -88,7 +86,6 @@ fun TrainerHost(
             resultSpeech = SyllableMergeSpeech.resultSpeech(round, pack.atoms[round.resultAtomId]),
             ttsAvailable = ttsAvailable,
             speaking = speaking,
-            interactionLocked = interactionLocked,
             onSpeakPrompt = callbacks.onSpeakPrompt,
             onSpeak = callbacks.onSpeak,
             onResult = callbacks.onResult,
@@ -102,7 +99,6 @@ fun TrainerHost(
             scaffoldFor = scaffoldFor,
             ttsAvailable = ttsAvailable,
             speaking = speaking,
-            interactionLocked = interactionLocked,
             onSpeakPrompt = callbacks.onSpeakPrompt,
             onSpeak = callbacks.onSpeak,
             onSpeakAndAwait = callbacks.onSpeakAndAwait,
@@ -120,7 +116,6 @@ fun TrainerHost(
                 scaffoldFor = scaffoldFor,
                 ttsAvailable = ttsAvailable,
                 speaking = speaking,
-                interactionLocked = interactionLocked,
                 onSpeakPrompt = callbacks.onSpeakPrompt,
                 onSpeak = callbacks.onSpeak,
                 onResult = callbacks.onResult,

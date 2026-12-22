@@ -65,4 +65,13 @@ class PromptUnlockTest {
         )
         assertEquals(0, PromptUnlock.unlockIndex(round, emptyList()))
     }
+
+    /** Bauen darf das Kind sofort; gesperrt bleibt nur, wo die Stimme das Gesuchte verrät. */
+    @Test
+    fun onlyRoundsWhoseGoalIsInTheVoiceLockDuringThePrompt() {
+        val pack = ContentRepository.fromClasspath().load()
+        val open = pack.tasks.values.flatMap { it.rounds }
+            .filterNot(PromptUnlock::locksDuringPrompt).map { it::class }.toSet()
+        assertEquals(setOf(WordBuildRound::class, SentenceOrderRound::class, SyllableMergeRound::class), open)
+    }
 }

@@ -35,6 +35,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.Alignment
@@ -51,6 +52,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.abcvorschule.R
 import app.abcvorschule.content.ContentPack
+import app.abcvorschule.content.PromptUnlock
 import app.abcvorschule.session.AppScreen
 import app.abcvorschule.session.SessionUiState
 import app.abcvorschule.session.SessionViewModel
@@ -293,7 +295,15 @@ private fun PracticeBody(
     // Zurückgesetzt auf true, sobald Runde/Task wechseln — sofort in derselben
     // Composition, damit kein Frame lang die neue Runde fälschlich entsperrt
     // aussieht, bevor der Effekt unten läuft (siehe design doc).
-    var interactionLocked by remember(task?.spec?.id, state.roundIndex) { mutableStateOf(true) }
+    // Wo das Kind sofort bauen darf, sperrt die Ansage gar nicht erst.
+    val locksDuringPrompt = PromptUnlock.locksDuringPrompt(round)
+    var interactionLocked by remember(task?.spec?.id, state.roundIndex) { mutableStateOf(locksDuringPrompt) }
+    // Dort wartet dafür das Echo der Kacheln, bis die Ansage zu Ende ist.
+    val currentOnSpeak by rememberUpdatedState(onSpeak)
+    val echo = remember(task?.spec?.id, state.roundIndex) {
+        PromptEcho(holds = !locksDuringPrompt) { currentOnSpeak(it) }
+    }
+    LaunchedEffect(echo) { echo.releaseHeld() }
     // Ruhen und Aufwachen (PromptRest): die Aufgabe ruht, solange die Ansage läuft, und
     // ein Tipp in dieser Zeit bekommt eine leise Antwort statt zu verpuffen.
     // Wem die Ansage gerade gehört (§7, Ansage-Sperre). Tippt das Kind während der
@@ -307,10 +317,15 @@ private fun PracticeBody(
     val announce: suspend (List<String>) -> Unit = { parts ->
         val turn = ++promptTurn.latest
         val unlockIndex = viewModel.currentPromptUnlockIndex()
-        onSpeakIntroSequence(parts) { index ->
-            if (index == unlockIndex && promptTurn.latest == turn) interactionLocked = false
+        echo.promptStarted()
+        try {
+            onSpeakIntroSequence(parts) { index ->
+                if (index == unlockIndex && promptTurn.latest == turn) interactionLocked = false
+            }
+            if (promptTurn.latest == turn) interactionLocked = false
+        } finally {
+            if (promptTurn.latest == turn) echo.promptEnded()
         }
-        if (promptTurn.latest == turn) interactionLocked = false
     }
     // Gelöster Anteil der laufenden Runde für die Fortschrittskette. Jagd und
     // Laut-Fresser melden Perlen und Karten; für alle gilt: sobald die Antwort
@@ -335,7 +350,7 @@ private fun PracticeBody(
         // `ttsAvailable` MITTEN in der Runde von false auf true kippt (TTS-Engine
         // wird erst nach dem Rundenstart bereit) — dann muss re-gesperrt werden,
         // obwohl Task/Runde sich nicht geändert haben.
-        interactionLocked = true
+        interactionLocked = locksDuringPrompt
         if (ttsAvailable && task != null) {
             val parts = viewModel.currentPromptParts()
             if (parts.isEmpty()) {
@@ -350,7 +365,7 @@ private fun PracticeBody(
     LaunchedEffect(state.speakCue) {
         val cue = state.speakCue ?: return@LaunchedEffect
         if (ttsAvailable) {
-            onSpeak(cue)
+            echo.speak(cue)
         } else {
             // No German voice: a miss must still be perceivable.
             haptics.nudge()
@@ -362,6 +377,7 @@ private fun PracticeBody(
         if (state.successPhase != SuccessPhase.SpeakAnswer) return@LaunchedEffect
         val parts = state.successSpeakParts
         if (ttsAvailable && parts.isNotEmpty()) {
+            echo.awaitPrompt()
             onSpeakPromptSequence(parts)
         } else {
             delay(350)
@@ -372,6 +388,7 @@ private fun PracticeBody(
         if (state.successPhase != SuccessPhase.RevealAnswer) return@LaunchedEffect
         val parts = state.successSpeakParts
         if (ttsAvailable && parts.isNotEmpty()) {
+            echo.awaitPrompt()
             onSpeakPromptSequence(parts)
             delay(900)
         } else {
@@ -540,10 +557,13 @@ private fun PracticeBody(
                     callbacks = TrainerCallbacks(
                         onResult = viewModel::submitRoundResult,
                         onMathResult = viewModel::submitMathResult,
-                        onSpeak = onSpeak,
+                        onSpeak = echo::speak,
                         onSpeakFeedback = onSpeakFeedback,
                         onSpeakCounting = onSpeakCounting,
-                        onSpeakAndAwait = onSpeakAndAwait,
+                        onSpeakAndAwait = { text ->
+                            echo.awaitPrompt()
+                            onSpeakAndAwait(text)
+                        },
                         onSpeakPrompt = speakPrompt,
                         onSpeakParts = onSpeakParts,
                         onSpeakPartsSequenced = onSpeakPartsSequenced,

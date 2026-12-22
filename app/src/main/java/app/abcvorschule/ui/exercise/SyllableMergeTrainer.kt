@@ -35,7 +35,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
@@ -105,7 +104,6 @@ fun SyllableMergeTrainer(
     resultSpeech: String,
     ttsAvailable: Boolean,
     speaking: Boolean,
-    interactionLocked: Boolean = false,
     onSpeakPrompt: () -> Unit,
     onSpeak: (String) -> Unit,
     onResult: (correct: Boolean, resolved: Boolean, atomIds: List<String>) -> Unit,
@@ -124,8 +122,6 @@ fun SyllableMergeTrainer(
         listOf(round.leftAtomId, round.rightAtomId, round.resultAtomId).distinct()
     }
     val haptics = LocalAbcHaptics.current
-    // Ruhen statt dimmen (PromptRest): kaum gedämpft, die Ansage-Sperre hält die Taps.
-    val interactionOpacity = rememberRestOpacity()
 
     fun commit() {
         if (merged) return
@@ -210,12 +206,12 @@ fun SyllableMergeTrainer(
     // Start ein — ohne den Key rechnete eine nach Breiten-/Skalenwechsel laufende
     // Geste mit der alten Distanz weiter.
     //
-    // Fällt `enabled` oder `travelPx` mitten im Zug weg, endet dieser Block ohne
+    // Wechselt `travelPx` mitten im Zug, endet dieser Block ohne
     // onDragEnd/onDragCancel. Das `finally` schwingt dann genauso ein wie ein
     // Loslassen — sonst bliebe `dragging` wahr (die Einladung zum Schieben käme nie
     // wieder) und die Kacheln stünden auf dem Zwischenwert.
-    fun Modifier.mergeDrag(fromRightTile: Boolean, enabled: Boolean, travelPx: Float): Modifier =
-        if (!enabled) this else pointerInput(roundKey, travelPx) {
+    fun Modifier.mergeDrag(fromRightTile: Boolean, travelPx: Float): Modifier =
+        pointerInput(roundKey, travelPx) {
             var holding = false
             // Gibt den Zug dieses Erkenners ab; wahr, wenn damit kein Finger mehr zieht.
             fun release(): Boolean {
@@ -363,13 +359,10 @@ fun SyllableMergeTrainer(
                                 glow = { MergeProgress.glow(fraction.value) },
                                 frozen = false,
                                 onTap = { nudgeTap(fromRightTile = false) },
-                                enabled = !interactionLocked,
-                                opacity = interactionOpacity,
                                 modifier = Modifier
                                     .offset { IntOffset(inwardPx().roundToInt(), 0) }
                                     .mergeDrag(
                                         fromRightTile = false,
-                                        enabled = !interactionLocked,
                                         travelPx = tileTravelPx,
                                     )
                                     .testTag("merge_left"),
@@ -382,13 +375,10 @@ fun SyllableMergeTrainer(
                                 glow = { MergeProgress.glow(fraction.value) },
                                 frozen = false,
                                 onTap = { nudgeTap(fromRightTile = true) },
-                                enabled = !interactionLocked,
-                                opacity = interactionOpacity,
                                 modifier = Modifier
                                     .offset { IntOffset(-inwardPx().roundToInt(), 0) }
                                     .mergeDrag(
                                         fromRightTile = true,
-                                        enabled = !interactionLocked,
                                         travelPx = tileTravelPx,
                                     )
                                     .testTag("merge_right"),
@@ -488,8 +478,6 @@ private fun Floe(
     glow: () -> Float,
     frozen: Boolean,
     onTap: () -> Unit,
-    enabled: Boolean = true,
-    opacity: Float = 1f,
     modifier: Modifier = Modifier,
 ) {
     // Der verschmolzene Laut bekommt den grünen Rand „richtig" (§10), das Licht bleibt.
@@ -498,12 +486,6 @@ private fun Floe(
         modifier = modifier
             .width(widthDp.dp)
             .height(AbcDimens.letterFrame)
-            // ModulateAlpha statt .alpha(): der Lichthof wird außerhalb der Kachel
-            // gezeichnet, und eine Offscreen-Ebene schnitte ihn an der Kante ab.
-            .graphicsLayer {
-                alpha = opacity
-                compositingStrategy = CompositingStrategy.ModulateAlpha
-            }
             // Fläche, Hof und Rand selbst gezeichnet statt background()/border(): nur
             // so lässt sich der Glühwert in der Zeichenphase lesen. Der Rand
             // sitzt um seine halbe Breite eingerückt und damit innen, genau wie
@@ -543,7 +525,7 @@ private fun Floe(
                     style = Stroke(width = stroke),
                 )
             }
-            .clickable(enabled = enabled, onClick = onTap),
+            .clickable(onClick = onTap),
         contentAlignment = Alignment.Center,
     ) {
         Text(

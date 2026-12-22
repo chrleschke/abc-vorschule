@@ -553,6 +553,17 @@ Der Bildwortschatz ist der Teil des Contents, der am schnellsten altert. Die Reg
   jüngste Ansage-Lauf, an demselben Freigabe-Punkt wie der erste (`PromptTurn` in `TaskShell`),
   sonst wäre das Feld offen, während die Ansage gerade neu beginnt. Während er spricht,
   atmet er sanft mit. Die Herzmuschel ruht mit dem Feld und lugt erst nach der Freigabe.
+- **Bauen während der Ansage** (`PromptUnlock.locksDuringPrompt`, seit Dezember 2026). Gesperrt
+  wird nur, wo das Gesuchte **allein in der Stimme** steckt (Jagd, Wort-Detektiv, Rechnen,
+  Satz-Versteher; der Laut-Fresser führt seine eigene Vorstellung). Wort-Bauer, Satz-Architekt und
+  Silben-Verschmelzer zeigen ihre Aufgabe — dort ruht nichts, Greifen, Ablegen und Tippen gehen ab
+  dem ersten Moment. Die Sperre galt vorher für alle, damit ein Tipp-Echo die Ansage nicht
+  abwürgt; eine Kachel, die sich nicht greifen lässt, las sich aber wie ein Fehler. Die Ansage
+  **läuft jetzt weiter**, und die Stimme redet nie über sich selbst: Antwort auf die Tat sind
+  sofort Klang, Haptik und Bewegung, das gesprochene Echo wartet das Ende der Ansage ab, und nur
+  das **letzte** wird nachgeholt (`PromptEcho`). Dasselbe gilt für „Probiere eine andere Antwort".
+  Ist das Wort schon vor dem Ende der Ansage fertig, warten letzter Baustein und
+  Erfolgs-Vorsprechen ebenso; ein wartendes Echo entfällt dann. Prüfung: `BuildDuringPromptTest`.
 - **Hinweis bei Untätigkeit** (`IdleHint`, seit Dezember 2026). Wer die Ansage verpasst hat,
   weiß nicht, was zu tun ist — in der Jagd steckt das Ziel nur im Ton. Nach 8 s ohne Berührung,
   gezählt ab dem Ende der Stimme, leuchtet der Lautsprecher **einmal sanft** auf (0,9 s auf,
@@ -986,13 +997,20 @@ Der Bildwortschatz ist der Teil des Contents, der am schnellsten altert. Die Reg
   das das Kind nicht geschafft hat. Gelesen wird die Feder in der **Zeichenphase**
   (`graphicsLayer` / `drawBehind`), damit 300ms Bewegung nicht 300ms rekomponieren
   und die registrierten Drop-Zonen nicht unter dem Finger wandern.
+- **Aus Rahmen wird ein Wort (`WordMergeMorph`, seit Dezember 2026).** Ist das Wort gebaut,
+  schließen die Rahmen des Wort-Bauers in 450 ms ihre Lücken und werden eine Fläche, die
+  Bausteine rücken an ihre Plätze im gesetzten Wort. Höhe, Schrift und Mitte bleiben stehen,
+  zuerst verblassen die grünen Ränder. Kein Austausch zweier Bauteile: vorher blendete die Reihe
+  weg und eine schmalere, erst beschnittene Textzeile darüber ein, und das las sich als Sprung.
+  Die Flächen zeichnet die Reihe, die Drop-Zonen rühren sich nicht. Gegen die Rückkehr misst
+  `WordCompleteMorphTest` die Kanten Bild für Bild.
 - **Ein Trainer, der geladen wird, animiert nichts** — er ist einfach da. Bewegung
   ist Antwort auf eine Tat des Kindes; eine Bühne, die sich beim Laden selbst
   aufbaut, liest als Fehler. Praktische Falle dabei: `AnimatedContent` merkt sich
   seinen Zustand in einem ungekeyten `remember`, und der Aufrufort überlebt den
   Rundenwechsel, solange zwei Trainer desselben Typs aufeinander folgen (Wort-Bauer
   36× im Pack). Der Rundenschlüssel muss deshalb auch die Transition keyen
-  (`key(roundKey)` in `WordBuildTrainer`), sonst spielt die neue Runde den Eintritt
+  (`key(roundKey)` in `SentenceOrderTrainer`; der Wort-Bauer hängt seinen Morph genauso daran), sonst spielt die neue Runde den Eintritt
   ihrer leeren Platzhalter ab. Gegen die Rückkehr steht
   `WordBuildRoundSwitchTest`.
 - **Druck-Morph der Jagd-Kacheln (Aufblähen, Plopp, Wegploppen).** Eine Kachel der
@@ -1072,7 +1090,7 @@ Der Bildwortschatz ist der Teil des Contents, der am schnellsten altert. Die Reg
     Standbilder: `WordDetectiveShotTest`.
   - **Werkstatt** (Wort-Bauer, gezeichnet): dunkles Holz mit Maserung, warmer Lampenkegel, der
     ganz langsam atmet (9 s). Das Bild steht auf einem Teller, die Bausteine sind Ahorn-Klötze
-    mit Schatten, das fertige Wort liegt auf einer Karte.
+    mit Schatten, das fertige Wort liegt auf einer Karte, zu der die Rahmen verschmelzen.
   - **Antippen macht Freude, auch ohne Aufgabe.** Was ein Kind in einer Welt anfasst, antwortet
     mit einer kleinen, weichen Bewegung — nie mit Stern oder Ton, und nie so, dass es die Aufgabe
     stört: Himmelslaternen auf dem Pfad fliegen einen Looping (`LanternLoops`, 2,8 s, Drehung um
