@@ -2,6 +2,7 @@ package app.abcvorschule.content
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import java.util.Locale
 
 @Serializable
 data class PackManifest(
@@ -145,7 +146,15 @@ data class ContentPack(
 
     fun tasksOf(lesson: Lesson): List<TaskSpec> = lesson.taskIds.map { task(it) }
 
-    /** Rendered words of a sentence, aligned with [Sentence.atomIds]. */
-    fun sentenceWords(sentence: Sentence): List<String> =
-        sentence.displayOverride ?: sentence.atomIds.map { atom(it).display }
+    /**
+     * Rendered words of a sentence, aligned with [Sentence.atomIds]. The first word is
+     * always capitalised: function-word atoms are lower case ("der"), a sentence never
+     * starts that way (PRODUCT_PRINCIPLES §4).
+     */
+    fun sentenceWords(sentence: Sentence): List<String> {
+        val words = sentence.displayOverride ?: sentence.atomIds.map { atom(it).display }
+        return words.mapIndexed { index, word ->
+            if (index == 0) word.replaceFirstChar { it.titlecase(Locale.GERMAN) } else word
+        }
+    }
 }

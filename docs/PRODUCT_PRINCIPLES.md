@@ -16,7 +16,7 @@ Bei Konflikten mit Implementierungsdetails oder älteren Planabschnitten gelten 
 
 ## 2. Kind-zentrierte Oberfläche
 
-- **Das Kind kann (noch) nicht esen.** UI-Steuerung muss über Bild, Icon, Layout und Audio verständlich sein.
+- **Das Kind kann (noch) nicht lesen.** UI-Steuerung muss über Bild, Icon, Layout und Audio verständlich sein.
 - Lesbare Labels sind erlaubt, wo sie Erwachsenen helfen oder wo Buchstaben/Wörter *die Lernaufgabe selbst* sind — nicht als Anweisungschrome (Pack-Titel, lange Erklärtexte).
 - Handlungs-Buttons (z. B. **Weiter**): Text optional, immer klares **Vektor-/ASCII-Icon** (keine Emojis in Buttons). 
 - Helles, warmes, ruhiges UI (Creme statt Weiß — augenfreundlich); weiches Feedback statt Strafe oder Drucksprache.
@@ -100,13 +100,17 @@ die verbliebenen Nummern bleiben, wie Code und Design-Dokumente sie nennen:
     überhaupt anschauen. Die Grenze ist Cartoon-Logik (§12), nicht Alltagsrealismus —
     und „lebensnah" ist **keine** Anforderung an diesen Trainer. Im September 2026 hat
     ein Review elf solcher Runden gegen Alltagsszenen getauscht und musste komplett
-    zurückgenommen werden. Wer hier aufräumen will, hat den Trainer missverstanden;
-    die Sachlichkeitsregel gilt für **Rechen-Szenen** (§3.7), nicht für die Bildkarten.
+    zurückgenommen werden. Wer hier aufräumen will, hat den Trainer missverstanden.
   - **Die falsche Karte tauscht eine Kategorie, nicht bloß die Anzahl.** Anderes Tier,
     anderes Kleidungsstück, anderer Akteur, anderes Objekt, anderer Ort. Zwei Äpfel
     gegen einen Apfel ist zu wenig Unterschied — das Kind rät die Menge, statt den
     Satz zu verstehen. Auch die Beispielobjekte und Tätigkeiten selbst wechseln, statt
     dieselbe Handlung durch die Lektionen zu tragen.
+    Umgekehrt tauscht sie auch **nur** eine: zwei Dinge gleichzeitig (Reiter und
+    Reittier) oder Anzahl plus Objekt machen den Satz zum Hören überflüssig. Und die
+    falsche Karte darf nicht ebenfalls stimmen („Musik im Radio" gegen ein Handy).
+  - **Keine Runde zweimal.** Zwei Lektionen zeigen nie dieselbe richtige Karte; dieselbe
+    Szene mit umgestelltem Satz ist keine Wiederholung, sondern ein Wiedererkennen.
   - **Ein Plural im Satz braucht nicht zwingend zwei Bilder.** „Die Wolken zogen über
     das Haus" ist die sprachlich wertvollere Form und darf auf einer Karte mit einer
     Wolke stehen — bei unscharfen Mengen (Wolken, Sand, Sterne) zählt niemand nach.
@@ -116,11 +120,20 @@ die verbliebenen Nummern bleiben, wie Code und Design-Dokumente sie nennen:
     Pfad, an der ein Kind sie überhaupt zu hören bekommt, und das ist sein Lernziel
     („Die Eule fing eine Maus", „Der Zug fuhr durch den Schnee", „Die Maus hat den Käse
     geklaut"). Eine bestehende Runde **nie** ins Präsens umschreiben.
+    Der Unterschied liegt im Trainer: geübt werden die Vergangenheitsformen in den
+    längeren Sätzen, die das Kind nur **hört**. Die Sätze, die es im Satz-Architekten
+    selbst **baut**, bleiben kurz und im Präsens. Eine Mindestzahl je Lektion gibt es nicht.
     Die einzige Grenze ist der Fall, den der Nutzer 2026-08 gemeldet hat: eine Form, die
     behauptet, die Situation sei vorbei, während die Karte sie zeigt („Zwei Vögel saßen
     auf dem Baum" neben zwei sitzenden Vögeln). Das ist ein Einzelfall-Veto gegen eine
     unglückliche Form, **keine** Regel „Zustand → Präsens"; als solche gelesen hat sie
     im September 2026 zehn Sätze zu Unrecht ins Präsens gezogen.
+  - **Was der Satz über das Aussehen sagt, muss die Karte zeigen.** Farbe und Form
+    werden gegen den Glyphen der gebündelten Schrift geprüft: „einen roten Hut" neben dem
+    schwarzen 🎩 und einem roten ⛑️ als Gegenkarte schickte das Kind, das genau zuhört,
+    zur falschen Antwort. Ein Wort ohne passendes Emoji (Tisch, Salami) entscheidet keine
+    Runde: es darf im Satz stehen, aber die Karten unterscheiden sich in etwas anderem.
+    Für die Farbe gilt das auch in den Finale-Sätzen (§12).
   - **Kartenoptik und Feedback.** Die Bildkarten sind Rahmen ohne Füllfläche (der
     `CreamElevated`-Grund verdunkelte die Emojis, ohne die Kartengrenze
     sichtbarer zu machen), stehen mit ihrer Oberkante knapp unterhalb der
@@ -216,8 +229,9 @@ Reihenfolge-Regeln, die Content und Validator erzwingen:
   Seither stehen die Silbenwörter vorn (l07: Pepe, Rose, dann Nest und Helm). Der
   Wort-Detektiv hängt an derselben Reihenfolge — sein zweiter Platz ist der Silbenplatz,
   ein Wort mit Rundum-Treffer (`Pe·pe`) gehört deshalb auf den ersten. Offen, weil
-  Umsortieren nicht reicht: `mo` (l02, l20), `ho` (l04), `fu` (l05), `na` (l06) und `mei`
-  (l09, l22) stehen in keinem Bauwort ihrer Lektion.
+  Umsortieren nicht reicht: `mo` (l02, l20), `ho` (l04), `na` (l06) und `mei` (l22)
+  stehen in keinem Bauwort ihrer Lektion. Seit Dezember 2026 verschmilzt l05 `hu`
+  (Hut) statt `fu`, und l09 baut mit `mei` zuerst die Ameise (statt Kleid).
 - Satzrunden (Satz-Architekt) nutzen nur gebaute Wörter, kleingeschriebene Funktionswörter oder ausdrücklich als `holisticAtomIds` markierte Ganzwort-Bilder (so führt die Fibel z. B. „Tor" vor dem R ein). Der **Satz-Versteher ist davon ausgenommen** — wie die Finale-Sätze lebt er von grammatischer Freiheit (Hör-Trainer, keine Bauen-Anforderung).
 - Gemeisterte Lektionen bleiben zum Wiederholen antippbar.
 
@@ -261,10 +275,10 @@ ist gebaut, bevor ein Kompositum es braucht (Ball vor Schneeball, Jacke vor Rege
 
 ### Redaktionsregel Wortschatz
 
-Der Bildwortschatz ist der Teil des Contents, der am schnellsten altert. Zwei Regeln:
+Der Bildwortschatz ist der Teil des Contents, der am schnellsten altert. Die Regeln:
 
 - **Freie Slots gehören dem Alltag des Kindes.** Belohnungswörter des Spurensuchers,
-  Rechen-Ikonen, Bildkarten und Finale-Bilder unterliegen **keiner** Graphem-Beschränkung —
+  Bildkarten und Finale-Bilder unterliegen **keiner** Graphem-Beschränkung —
   dort steht kein Wort, das ein heutiges Vorschulkind nicht kennt. Gebundene Slots
   (`word_build`, `syllable_merge`, `sentence_order`) folgen zuerst der Schreibbarkeit;
   dass „Ufo“ in l05 steht, ist eine Folge des Buchstabenpfads, kein Redaktionsfehler.
@@ -289,6 +303,11 @@ Der Bildwortschatz ist der Teil des Contents, der am schnellsten altert. Zwei Re
   (Uhu/Eule 🦉, Wespe/Biene 🐝, Rad/Fahrrad 🚲, Pflanze/Gras 🌱) sehen für ein Kind
   gleich aus; das zweite wurde gelöscht statt platziert. Die Regel gilt für Dinge und
   Tiere, die ohnehin dasselbe Bild wären.
+  Ausgenommen sind Paare, die wirklich dasselbe Bild **sind**: ein Kompositum und sein
+  Teilwort (Ball/Fußball, Nest/Vogelnest, Bus/Schulbus, Jacke/Regenjacke), die Katze Pepe
+  und Dach/Haus (es gibt kein Dach-Emoji; als Merksatzbild taugt 🏠 deshalb nicht: „Ch wie
+  in Buch"). Der Park ist 🌳🛝, damit er im Laut-Fresser nicht als Baum gilt.
+  `LessonCoverageTest` hält die Liste fest.
 - **Mehrere Kinder sind ausdrücklich erwünscht — die Doppelgänger-Regel ist kein Deckel
   auf einen Jungen.** Figuren, die dasselbe Basis-Emoji brauchen, unterscheidet die
   **Hautton-Variante**: Tom bleibt 👦 (die neutrale gelbe Grundform), Mateo ist 👦🏽,
@@ -308,8 +327,8 @@ Der Bildwortschatz ist der Teil des Contents, der am schnellsten altert. Zwei Re
   der Lektion (`focusAtomIds`), in der **Großform** des Lauts (`M`, `Sch`, `Ei`; `ck` und `ß`
   bleiben klein, es gibt sie nicht groß). Auf der Würfelseite steht das **Anlautbild aus dem
   Spurensucher** derselben Lektion (`letter_trace.rewardEmoji`: „M wie Mond" → 🌙) — das Kind
-  hört genau dieses Paar nach dem Nachzeichnen wieder. Das kehrt die frühere Regel um, das
-  Belohnungsbild nicht vorwegzunehmen: es ist jetzt der Anker. Die Klotzfarbe hängt am Laut
+  hört genau dieses Paar nach dem Nachzeichnen wieder. Zwei Laute teilen sich deshalb nie
+  dasselbe Bild („U wie Ufo", nicht „U wie Uhu": 🦉 gehört zu „Eu wie Eule"). Die Klotzfarbe hängt am Laut
   (Reihenfolge der Einführung im Pack), nicht am Platz — `M` ist überall derselbe Klotz.
   Wiederholungslektionen (Label endet auf „+") tragen statt des „+" ein ↻-Abzeichen.
   Verworfen: „M a" (erster Laut groß, Rest klein — las sich wie ein Wort, das keins ist) und
@@ -335,6 +354,8 @@ Der Bildwortschatz ist der Teil des Contents, der am schnellsten altert. Zwei Re
   so gedeckelt, dass Kasten **plus** Band in den gemessenen Platz passt — sonst lag das Band
   im Speaker darüber (Compose beschneidet ein Canvas nicht auf seine eigene Größe).
 - Orthografie: Silben eher klein; zusammengesetzte Wörter/Sätze korrekt großgeschrieben.
+  Das erste Wort eines Satzes im Satz-Architekten steht immer groß („Der Regen ist kalt"),
+  auch wenn sein Atom klein ist: `ContentPack.sentenceWords` macht das, nicht der Autor.
 - **Genus und Nomenklasse am Atom.** Jedes Substantiv-Atom trägt `gender` (`m`/`f`/`n`) und
   `nounClass` (`thing` / `person` / `name`); `articleSpeechOverride` überschreibt den
   abgeleiteten Sprechtext, wo die Regel nicht greift (Plural-Atome wie `Häuser` nehmen „die",
@@ -342,7 +363,6 @@ Der Bildwortschatz ist der Teil des Contents, der am schnellsten altert. Zwei Re
   Adjektive, Buchstaben, Silben — tragen die Felder nicht. `ContentValidator` erzwingt, dass
   jedes vom Erfolgs-Vorsprechen erreichbare Atom klassifiziert ist oder ausdrücklich in
   `ArticleFreeSpeechAtomIds` steht.
-- Rechnen nutzt die Bild-Ikonen derselben Lektion; Details zu Singular/Plural siehe Abschnitt 8.
 - Jede autorierte Lektion verweist über `finaleId` auf einen **Finale-Satz** in
   `finales.json` — den Belohnungssatz des End-Screens (Abschnitt 12). Wiederholungslektionen
   teilen den Satz ihrer Basis-Lektion, statt ihn zu duplizieren.
@@ -486,7 +506,7 @@ Der Bildwortschatz ist der Teil des Contents, der am schnellsten altert. Zwei Re
 
 ## 7. Sprache & Audio
 
-- App und Inhalte deutsch. Sprache ist bei jedem TTS Aufruf eindeutet angegeben. 
+- App und Inhalte deutsch. Sprache ist bei jedem TTS-Aufruf eindeutig angegeben. 
 - System-TTS für Prompts; Speaker (Vektor-Icon) **im Aufgabenbereich**, mittig am Kopf der
   Bühne (`ExerciseStage(promptChrome = …)`) und damit in **jedem** Trainer auf derselben
   Höhe, direkt unter der Fortschrittszeile — nicht als erstes Kind des zentrierten
@@ -673,6 +693,9 @@ Der Bildwortschatz ist der Teil des Contents, der am schnellsten altert. Zwei Re
     zusammenzusetzen klang zu uneinheitlich — Qwen trifft Betonung und Stimme dabei nicht gleich.
 
 - Rechenaufgaben im Kachel-Modus: genau **3** Antwortoptionen, gleich groß, nur die Zahl. Die
+  falschen Zahlen liegen höchstens drei daneben, und die Lösung ist mal die kleinste, mal die
+  mittlere, mal die größte (`MathHinting.threeChoices`) — mit n−1, n, n+1 war sie immer die
+  mittlere. Gewürfelt wird fest pro Runde, damit sie beim Zurückblättern gleich aussieht. Die
   drei Kacheln stehen in **einer** Reihe und behalten ihre volle Trefferfläche; wird es eng,
   gibt der Abstand nach (`MathBoardSizing`). Die Zahlen auf Kacheln und Tasten wachsen mit der
   Systemschrift nur bis Skala 1,3 (`MathBoardSizing.cappedSp`) — eine Zahl in einer festen
@@ -681,7 +704,7 @@ Der Bildwortschatz ist der Teil des Contents, der am schnellsten altert. Zwei Re
   im Ziffernblock-Modus gut ein Drittel. Geprüft von `MathBoardBoundsTest` (gerendertes
   Layout auf drei Breiten, drei Höhen, drei Schriftgrößen) und `NumberTowerGeometryTest`
   (jede Aufgabe bis 30 passt auf die schmalste Bühne).
-- **Progression (bewusst steil):** Zahlenraum 10 schon in Lektion 1, Wegnehmen ab Lektion 2, Zahlenraum 20 ab Lektion 3, Malnehmen ab Lektion 6, Zahlenraum **30** ab Lektion 9. Der Validator deckelt Operanden und Ergebnis bei 30 (`MaxMathQuantity`). Schwierigkeitsbänder: easy ≤5, medium ≤10, hard ≤20, expert ≤30.
+- **Progression (bewusst steil):** Zahlenraum 10 schon in Lektion 1, Wegnehmen ab Lektion 2, Zahlenraum 20 ab Lektion 3, Malnehmen ab Lektion 6, Zahlenraum **30** ab Lektion 9. Der Validator deckelt Operanden und Ergebnis bei 30 (`MaxMathQuantity`). Dieselbe Aufgabe kommt im ganzen Pfad höchstens zweimal vor. Schwierigkeitsbänder: easy ≤5, medium ≤10, hard ≤20, expert ≤30.
 - Korrekte Antwort bestätigt sich **grün** (Kachel bzw. Zahlenfeld), solange sie vorgesprochen wird.
   Falsche Antwort wird **nicht** rot markiert und **nicht** kommentiert: ein Fehlversuch ist
   nur ein Klang (`Sfx.Blocked`) mit `nudge`-Haptik, ohne Sprache — kein Echo der getippten
@@ -690,7 +713,7 @@ Der Bildwortschatz ist der Teil des Contents, der am schnellsten altert. Zwei Re
   auf dieselbe falsche Kachel sind ein Fehler und ein Klang, nicht fünf. Ein richtiger Treffer
   zählt immer sofort. Dieselbe Sperre gilt im Satz-Versteher, wo sonst der Satz bei jedem Tipp
   von vorn begann.
-- **Eingabeart:** Zahlen-Eingabe bei fortgeschrittenem Scaffold **oder** sobald das Ergebnis über 10 liegt (Band `hard`/`expert`) — außer die Eltern haben ausdrücklich „Mit Hilfe“ (`ParentMode.Beginner`) gewählt, dann bleiben überall die drei Kacheln. Die Regel prüft den Eltern-Modus, nicht das abgeleitete Scaffold: im Default `Auto` startet ein frisches Kind auf `Beginner`, gegen das Scaffold geprüft liefe sie beim Normalnutzer ins Leere. Grund: drei Kacheln mit Nachbar-Distraktoren machen Raten zur billigsten Strategie. Regel in `MathHinting.inputFor`.
+- **Eingabeart:** Zahlen-Eingabe bei fortgeschrittenem Scaffold **oder** sobald das Ergebnis über 10 liegt (Band `hard`/`expert`) — außer die Eltern haben ausdrücklich „Mit Hilfe“ (`ParentMode.Beginner`) gewählt, dann bleiben überall die drei Kacheln. Die Regel prüft den Eltern-Modus, nicht das abgeleitete Scaffold: im Default `Auto` startet ein frisches Kind auf `Beginner`, gegen das Scaffold geprüft liefe sie beim Normalnutzer ins Leere. Grund: drei Kacheln machen Raten zur billigsten Strategie. Regel in `MathHinting.inputFor`.
 - **Kinder-Ziffernblock statt System-Tastatur** (`NumberPad`, seit September 2026; revidiert
   die frühere Regel „System-Tastatur im Zahlenmodus, kein Custom-Nummernblock"). Oben das
   Antwortfeld (blasses „?", solange leer) zwischen Löschen (Icon) und Absenden (SunCoral,
@@ -1226,8 +1249,7 @@ Bild und Audio.
 ### Warum Bilder statt Graphem-Icons
 
 Die Bildreihe zeigt die **Nomen des Satzes**, nicht die Fokus-Grapheme der Lektion.
-`letter-*`-Atome tragen kein Emoji, und `letter_trace.rewardEmoji` ist die Belohnung des
-Spurensuchers und wird nicht vorweggenommen (siehe Abschnitt 4).
+`letter-*`-Atome tragen kein Emoji.
 
 Welche Nomen ein Bild bekommen, ist **redaktionell autoriert** (`pictureAtomIds`), nicht
 aus dem Text abgeleitet. Automatisches Wort→Atom-Matching scheitert an Flexion („roten
@@ -1247,7 +1269,7 @@ Klötze und Bilder der Pfad-Schilder genauso deterministisch aus der Lektion abl
 - **Kein AI-Slop:** keine Ansammlung seltener Wörter, keine Situation, deren einziger
   Zweck maximale Absurdität ist. Prüffrage: Würde das Bild in einem Kinderbuch stehen?
 - **Adjektive sparsam** — nur wenn sie für Bild oder Laut etwas leisten („dicker Apfel",
-  „roter Hut").
+  „schwarzer Hut").
 - **Reim und Alliteration sind erlaubt, nie Pflicht.** Klang darf helfen, aber nie den
   Satz erzwingen.
 - **Die bildtragenden Nomen tragen die Fokus-Grapheme der Lektion.** Das ist die eigentliche
@@ -1291,11 +1313,11 @@ Wenn eine Änderung vorgeschlagen wird, prüfen:
 | Fehlerfeedback für Vorschulkinder?                                  | Audio, kein Lesesatz                 |
 | Buttons mit Emoji?                                                  | Nein → Vektor/ASCII                  |
 | Zeigt der Wort-Bauer ein noch nicht eingeführtes Graphem?           | Nein → Fibel-Reihenfolge             |
-| Enthält der Rechen-Trainer Lesewörter?                              | Nein → nur Icons und Ziffern         |
+| Enthält der Rechen-Trainer Lesewörter?                              | Nein → nur Zahlentürme und Ziffern   |
 | Hält jede autorierte Lektion die sechs Trainer-Typen in nicht-fallender Rangfolge (Start Visueller Spurensucher, Ende Rechnen)? | Ja → Validator prüft das             |
 | Zeigt der Satz-Versteher zwei ununterscheidbare Karten oder liest sich seine Instruktion in jedem Satz wieder? | Nein → Validator prüft beides |
 | Unterscheiden sich die beiden Karten nur in der Anzahl desselben Bildes?      | Nein → Kategorie tauschen (Tier, Objekt, Akteur, Ort) |
-| Steht ein Satz-Versteher-Satz im Präteritum, obwohl die Karte den Zustand zeigt? | Nein → Präsens; Vergangenheit nur wo sie natürlich klingt |
+| Steht ein Satz in der Vergangenheit? | Satz-Versteher: gewollt, nicht ins Präsens umschreiben. Satz-Architekt: nein → Präsens (§3) |
 | Nutzen alle Satz-Versteher dieselbe Instruktion (eine Aufnahme)?              | Ja → Validator prüft das |
 | Ist ein neuer Finale-Satz länger als 7 Wörter oder eine Mini-Geschichte?     | Nein → Abschnitt 12, Validator prüft |
 | Wäre das Bild des Finale-Satzes in einem Kinderbuch denkbar?                 | Ja — sonst AI-Slop                   |

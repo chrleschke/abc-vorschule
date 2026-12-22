@@ -2,18 +2,27 @@ package app.abcvorschule.ui.exercise
 
 import app.abcvorschule.progress.ParentMode
 import app.abcvorschule.progress.ScaffoldLevel
+import kotlin.random.Random
 
 object MathHinting {
-    /** Exactly three numeric choices including the answer (near distractors only). */
-    fun threeChoices(answer: Int): List<Int> {
-        val opts = linkedSetOf(answer)
-        if (answer > 1) opts += answer - 1
-        var next = answer + 1
-        while (opts.size < 3) {
-            opts += next
-            next++
-        }
-        return opts.toList()
+    /** So weit liegt eine falsche Zahl höchstens neben der richtigen. */
+    const val MaxDistractorDistance = 3
+
+    /** Zahlenraum der Kacheln, wie der Deckel im ContentValidator. */
+    private val ChoiceRange = 1..30
+
+    /**
+     * Drei verschiedene Zahlen samt Lösung, in zufälliger Reihenfolge. Zuerst wird
+     * gewürfelt, ob die Lösung die kleinste, mittlere oder größte ist: mit festen
+     * Nachbarn (n−1, n, n+1) war sie immer die mittlere und damit ohne Rechnen zu finden.
+     */
+    fun threeChoices(answer: Int, random: Random): List<Int> {
+        val below = (answer - MaxDistractorDistance until answer).filter { it in ChoiceRange }
+        val above = (answer + 1..answer + MaxDistractorDistance).filter { it in ChoiceRange }
+        val smallerCount = (0..2).filter { it <= below.size && 2 - it <= above.size }.random(random)
+        val distractors = below.shuffled(random).take(smallerCount) +
+            above.shuffled(random).take(2 - smallerCount)
+        return (distractors + answer).shuffled(random)
     }
 
     /**

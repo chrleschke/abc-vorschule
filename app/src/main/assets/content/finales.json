@@ -3,7 +3,7 @@
     { "id": "f-l01", "text": "Mama Maus mampft einen dicken Apfel!", "tts": "Mama Maus mampft einen dicken Apfel!", "pictureAtomIds": ["maus", "apfel"] },
     { "id": "f-l02", "text": "Oma und Mia fliegen im Ufo!", "tts": "Oma und Mia fliegen im Ufo!", "pictureAtomIds": ["oma", "mia", "ufo"] },
     { "id": "f-l03", "text": "Papa und Opa tanzen auf dem Tisch!", "tts": "Papa und Opa tanzen auf dem Tisch!", "pictureAtomIds": ["papa", "opa"] },
-    { "id": "f-l04", "text": "Das Lama hat einen roten Hut!", "tts": "Das Lama hat einen roten Hut!", "pictureAtomIds": ["lama", "hut"] },
+    { "id": "f-l04", "text": "Das Lama hat einen schwarzen Hut!", "tts": "Das Lama hat einen schwarzen Hut!", "pictureAtomIds": ["lama", "hut"] },
     { "id": "f-l05", "text": "Der Fuchs futtert den Kuchen!", "tts": "Der Fuchs futtert den Kuchen!", "pictureAtomIds": ["fuchs", "kuchen"] },
     { "id": "f-l06", "text": "Die Rose kitzelt Opas Nase!", "tts": "Die Rose kitzelt Opas Nase!", "pictureAtomIds": ["rose", "opa", "nase"] },
     { "id": "f-l07", "text": "Der Fuchs schläft im Nest!", "tts": "Der Fuchs schläft im Nest!", "pictureAtomIds": ["fuchs", "nest"] },
