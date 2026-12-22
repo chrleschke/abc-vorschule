@@ -127,6 +127,9 @@ nicht geschafft hat.
 
 ### Der fertige Satz
 
+> Überholt seit Dezember 2026: die Pegs verschmelzen selbst zum Satz
+> (PRODUCT_PRINCIPLES §10), `completedGlyphDp` gibt es nicht mehr.
+
 `AnimatedContent` zeigt nach dem letzten Peg den Satz als Textzeile. Die stand in
 `headlineSmall` und lief selbst über: „Oma hat einen Hut" braucht dort bei
 `font_scale 1.3` mehr als die Bühne hergibt. Sie wird jetzt mit

@@ -1,7 +1,7 @@
 # Interaktion sperren, bis die Aufgabenansage vorgelesen wurde
 
 **Datum:** 2026-08-07
-**Status:** Genehmigt
+**Status:** Genehmigt; seit 2026-12-22 gilt die Sperre nicht mehr für Wort-Bauer, Satz-Architekt und Silben-Verschmelzer (PRODUCT_PRINCIPLES §7, „Bauen während der Ansage")
 
 ## Problem
 

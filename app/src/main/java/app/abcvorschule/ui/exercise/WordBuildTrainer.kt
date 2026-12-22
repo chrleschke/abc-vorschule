@@ -1,10 +1,7 @@
 package app.abcvorschule.ui.exercise
 
-import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -18,6 +15,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -34,17 +32,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.testTag
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.abcvorschule.content.Atom
@@ -69,7 +71,6 @@ import app.abcvorschule.ui.theme.LeafGreen
 import app.abcvorschule.ui.theme.SkyBlue
 import app.abcvorschule.ui.theme.WarmInk
 import app.abcvorschule.ui.theme.WarmMuted
-import app.abcvorschule.ui.world.lightIsland
 
 object WordBuildTray {
     /** Preschoolers must be able to scan the whole tray at a glance. */
@@ -148,7 +149,6 @@ fun WordBuildTrainer(
     scaffoldFor: (String) -> ScaffoldLevel,
     ttsAvailable: Boolean,
     speaking: Boolean,
-    interactionLocked: Boolean = false,
     onSpeakPrompt: () -> Unit,
     onSpeak: (String) -> Unit,
     onSpeakAndAwait: suspend (String) -> Unit,
@@ -182,14 +182,16 @@ fun WordBuildTrainer(
         completed = true
         onResult(true, false, scoredIds)
     }
-    // Ruhen statt dimmen (PromptRest): kaum gedämpft, die Ansage-Sperre hält die Taps.
-    val interactionOpacity = rememberRestOpacity()
+    // 0 = einzelne Rahmen, 1 = ein Wort (WordMergeMorph).
+    val merge = remember(roundKey) { Animatable(0f) }
+    LaunchedEffect(roundKey, completed) {
+        if (completed) merge.animateTo(1f, tween(AbcMotion.LongMs, easing = AbcMotion.Enter))
+    }
     // Die Bühne zentriert den Aufgabenblock in dem, was der Antwortblock übrig
     // lässt (ExerciseStage), also verschiebt jede Höhenänderung unten das Wort in
-    // der Mitte. Im Lauf einer Runde passiert das zweimal: der Tray läuft leer,
-    // sobald alle Bausteine sitzen, und die Rahmenreihe wird zur fertigen
-    // Textzeile. Beide Blöcke halten darum ihre größte Höhe fest — gemeldet als
-    // "der main content springt vertikal hin und her", drei Positionen.
+    // der Mitte. Der Tray verliert Reihen und läuft leer, sobald alle Bausteine
+    // sitzen. Beide Blöcke halten darum ihre größte Höhe fest — gemeldet als
+    // "der main content springt vertikal hin und her".
     val wordRowReserve = remember(roundKey) { mutableIntStateOf(0) }
     val trayReserve = remember(roundKey) { mutableIntStateOf(0) }
 
@@ -246,98 +248,49 @@ fun WordBuildTrainer(
                 // wächst der gerenderte Glyph aus dem festen Rahmen (live: „Mam"
                 // statt „Mama" bei font_scale 1.3).
                 val row = WordFrameSizing.solve(maxWidth.value, solution)
-                val gap = row.gapDp
+                val stageWidthPx = constraints.maxWidth
                 val glyphSp = WordFrameSizing.glyphSp(row.glyphDp, fontScale)
-                // Der Kasten hält die Höhe der Rahmenreihe, damit das fertige
-                // Wort danach genau dort steht, wo die Rahmen standen, statt den
-                // ganzen Block hochzuziehen.
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .holdTallest(wordRowReserve),
                     contentAlignment = Alignment.Center,
                 ) {
-                    // `key(roundKey)` ist der Fix gegen "die Platzhalter bauen
-                    // sich auf": AnimatedContent merkt sich seinen Zustand in
-                    // einem ungekeyten `remember`, und der Aufrufort überlebt den
-                    // Rundenwechsel, solange zwei Wort-Bauer aufeinander folgen
-                    // (im ausgelieferten Pack 36x, z. B. l02-t7 -> l02-t8). Ohne
-                    // Schlüssel stand die Transition beim Laden noch auf "fertig",
-                    // während der neue Rundenzustand schon "leer" war — die Bühne
-                    // spielte den Eintritt der leeren Rahmen ab und sah nach
-                    // Fehler aus. Über den Weiter-Chevron fiel es nicht auf, weil
-                    // die Runde dort vor `completed` verlassen wird.
+                    // `key(roundKey)`: der Aufrufort überlebt den Rundenwechsel, solange
+                    // zwei Wort-Bauer aufeinander folgen (im Pack 36x). Die neue Runde
+                    // beginnt mit frischen Rahmen und animiert nichts.
                     key(roundKey) {
-                        AnimatedContent(
-                            targetState = completed,
-                            transitionSpec = { fadeIn(tween(AbcMotion.ShortMs)) togetherWith fadeOut(tween(AbcMotion.QuickMs)) },
-                            contentAlignment = Alignment.Center,
-                            label = "word_complete",
-                        ) { isComplete ->
-                            if (isComplete) {
-                                Row(
-                                    horizontalArrangement = Arrangement.Center,
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    modifier = Modifier.fillMaxWidth(),
-                                ) {
-                                    Text(solution.joinToString(""), fontSize = glyphSp.sp, color = WarmInk, modifier = Modifier.testTag("completed_word").lightIsland())
+                        WordFrames(
+                            solution = solution,
+                            filled = { index -> if (resolved) solution[index] else placed[index] },
+                            showSilhouette = { index ->
+                                scaffoldFor(round.blocks[index].atomId) == ScaffoldLevel.Beginner
+                            },
+                            // Nur die eigene Tat federt. Nach "Auflösen" füllen sich alle
+                            // Rahmen gleichzeitig — ein Chor aus Wacklern wäre eine Feier
+                            // für etwas, das das Kind nicht geschafft hat (wie beim Peg
+                            // des Satz-Architekten).
+                            morphOnFill = !resolved,
+                            completed = completed,
+                            merge = { merge.value },
+                            field = field,
+                            row = row,
+                            widthPx = stageWidthPx,
+                            glyphSp = glyphSp,
+                            onTap = { index ->
+                                // Nicht während eines laufenden Drags: startDrag wählt die
+                                // gezogene Kachel aus, und ein zweiter Finger auf einem
+                                // Rahmen setzte sie sonst, während der erste sie noch hält.
+                                val filled = if (resolved) solution[index] else placed[index]
+                                val selected = field.selectedKey.takeIf { field.draggingKey == null }
+                                tiles
+                                    .firstOrNull { (i, block) -> WordBuildTray.tileKey(i, block) == selected }
+                                    ?.let { (slot, block) -> place(index, slot, block) }
+                                if (filled != null) {
+                                    onSpeak(SpeechClipText.forWordBlock(pack, round.blocks[index].atomId, filled))
                                 }
-                            } else Row(
-                                horizontalArrangement = Arrangement.spacedBy(gap.dp, Alignment.CenterHorizontally),
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.fillMaxWidth(),
-                            ) {
-                                solution.forEachIndexed { index, expected ->
-                                    val filled = if (resolved) expected else placed[index]
-                                    val atomId = round.blocks[index].atomId
-                                    Frame(
-                                        expected = expected,
-                                        filled = filled,
-                                        showSilhouette = scaffoldFor(atomId) == ScaffoldLevel.Beginner,
-                                        armed = field.selectedKey != null && filled == null,
-                                        // Nur die eigene Tat federt. Nach
-                                        // "Auflösen" füllen sich alle Rahmen
-                                        // gleichzeitig — ein Chor aus Wacklern
-                                        // wäre eine Feier für etwas, das das Kind
-                                        // nicht geschafft hat (wie beim Peg des
-                                        // Satz-Architekten).
-                                        morphOnFill = !resolved,
-                                        onTap = {
-                                            // Nicht während eines laufenden Drags:
-                                            // startDrag wählt die gezogene Kachel aus,
-                                            // und ein zweiter Finger auf einem Rahmen
-                                            // setzte sie sonst, während der erste sie
-                                            // noch hält.
-                                            val selected = field.selectedKey
-                                                .takeIf { field.draggingKey == null }
-                                            tiles
-                                                .firstOrNull { (i, block) ->
-                                                    WordBuildTray.tileKey(i, block) == selected
-                                                }
-                                                ?.let { (slot, block) -> place(index, slot, block) }
-                                            if (filled != null) {
-                                                onSpeak(
-                                                    SpeechClipText.forWordBlock(
-                                                        pack,
-                                                        round.blocks[index].atomId,
-                                                        filled,
-                                                    ),
-                                                )
-                                            }
-                                        },
-                                        registerWith = field,
-                                        index = index,
-                                        frameWidthDp = row.frameWidthsDp.getOrElse(index) {
-                                            WordFrameSizing.MinFrameDp
-                                        },
-                                        frameHeightDp = row.frameHeightDp,
-                                        glyphSp = glyphSp,
-                                        enabled = !interactionLocked,
-                                        opacity = interactionOpacity,
-                                    )
-                                }
-                            }
-                        }
+                            },
+                        )
                     }
                 }
             }
@@ -366,7 +319,6 @@ fun WordBuildTrainer(
                         DragCard(
                             state = field,
                             key = key,
-                            enabled = !interactionLocked,
                             onTap = {
                                 field.select(key)
                                 onSpeak(SpeechClipText.forWordBlock(pack, block.atomId, block.display))
@@ -379,7 +331,6 @@ fun WordBuildTrainer(
                                     minWidth = AbcDimens.tileMinWidth,
                                     minHeight = AbcDimens.kidTouch,
                                 )
-                                .alpha(interactionOpacity)
                                 // Ein heller Holzklotz auf der Werkbank: Ahorn mit Kante und
                                 // Schatten, damit er auf dem dunklen Holz liegt statt klebt.
                                 .shadow(elevation = 6.dp, shape = RoundedCornerShape(22.dp))
@@ -458,40 +409,163 @@ internal fun Modifier.holdTallest(reserved: MutableIntState): Modifier =
     heightIn(min = with(LocalDensity.current) { reserved.intValue.toDp() })
         .onSizeChanged { if (it.height > reserved.intValue) reserved.intValue = it.height }
 
+/**
+ * Die Rahmenreihe samt fertigem Wort. Alle Flächen zeichnet die **Reihe**, nicht der
+ * einzelne Rahmen: beim Verschmelzen liegen sie Kante an Kante, und ein Rahmen, der seine
+ * Fläche über den Nachbarn zöge, schnitte dessen Buchstaben an. Alles Bewegte wird in der
+ * Zeichenphase gelesen; die Rahmen selbst (Drop-Zonen) rühren sich nie.
+ */
+@Composable
+private fun WordFrames(
+    solution: List<String>,
+    filled: (Int) -> String?,
+    showSilhouette: (Int) -> Boolean,
+    morphOnFill: Boolean,
+    completed: Boolean,
+    merge: () -> Float,
+    field: DragFieldState,
+    row: WordFrameSizing.Row,
+    widthPx: Int,
+    glyphSp: Float,
+    onTap: (Int) -> Unit,
+) {
+    val word = solution.joinToString("")
+    val density = LocalDensity.current
+    val style = LocalTextStyle.current.copy(fontSize = glyphSp.sp)
+    val measurer = rememberTextMeasurer()
+    // Wohin die Bausteine rücken: ihre Plätze im als Ganzes gesetzten Wort.
+    val letters = remember(measurer, solution, style, density, widthPx) {
+        val setWord = measurer.measure(word, style, softWrap = false, maxLines = 1)
+        val starts = solution.runningFold(0) { at, part -> at + part.length }.dropLast(1)
+            .map { setWord.getHorizontalPosition(it, usePrimaryDirection = true) }
+        WordMergeMorph.letters(widthPx.toFloat(), starts, setWord.size.width.toFloat())
+    }
+    val frames = with(density) {
+        WordMergeMorph.frames(
+            available = widthPx.toFloat(),
+            widths = row.frameWidthsDp.map { it.dp.roundToPx().toFloat() },
+            gap = row.gapDp.dp.roundToPx().toFloat(),
+        )
+    }
+    // Squish-Settle wie beim Peg des Satz-Architekten: dieselbe Tat (ein Baustein rastet
+    // ein), dieselbe Antwort.
+    val settles = solution.indices.map { index ->
+        key(index) { rememberSlotFillSettle(filled = filled(index) != null, morphOnFill = morphOnFill) }
+    }
+    val colors = solution.indices.map { index ->
+        val isFilled = filled(index) != null
+        // SkyBlue-Wash wie die armierte Kachel im Tray: "hier kann die gewählte
+        // Kachel hin" ist ein Aktiv-Signal, kein "richtig" — LeafGreen bleibt dem
+        // gefüllten Slot (§10).
+        val armed = field.selectedKey != null && !isFilled
+        FrameColors(
+            fill = if (armed) SkyBlue.copy(alpha = 0.22f) else CreamElevated,
+            // Deviates from the literal mapping (LeafGreen.copy(0.7f) / WarmMuted.copy(0.5f)):
+            // both fail the 3:1 UI-component floor once composited over CreamElevated
+            // (2.06:1 / 1.77:1). WarmMuted at alpha 0.9f clears 3:1 against CreamElevated
+            // itself (3.11:1). LeafGreen at full opacity still only reaches 2.87:1 against
+            // CreamElevated (it's calibrated against Cream, see Color.kt) — SlotBorderGreen
+            // is the dedicated darker fix for that case (3.79:1).
+            border = if (isFilled) SlotBorderGreen else WarmMuted.copy(alpha = 0.9f),
+        )
+    }
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(row.gapDp.dp, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .then(
+                // Fertig ist es ein Wort, kein Satz Rahmen — auch für TalkBack.
+                if (completed) {
+                    Modifier.clearAndSetSemantics {
+                        contentDescription = word
+                        testTag = "completed_word"
+                    }
+                } else {
+                    Modifier
+                },
+            )
+            .drawBehind { drawFrames(frames, letters, colors, merge()) { settles[it].value } },
+    ) {
+        solution.forEachIndexed { index, expected ->
+            val shift = letters[index].center - frames[index].center
+            Frame(
+                expected = expected,
+                filled = filled(index),
+                showSilhouette = showSilhouette(index),
+                // Ein Tipp aufs fertige Wort darf das Lob nicht abschneiden.
+                enabled = !completed,
+                onTap = { onTap(index) },
+                registerWith = field,
+                index = index,
+                frameWidthDp = row.frameWidthsDp.getOrElse(index) { WordFrameSizing.MinFrameDp },
+                frameHeightDp = row.frameHeightDp,
+                glyphSp = glyphSp,
+                settle = { settles[index].value },
+                shiftPx = { shift * merge() },
+            )
+        }
+    }
+}
+
+private class FrameColors(val fill: Color, val border: Color)
+
+private fun DrawScope.drawFrames(
+    frames: List<WordMergeMorph.Span>,
+    letters: List<WordMergeMorph.Span>,
+    colors: List<FrameColors>,
+    merge: Float,
+    settle: (Int) -> Float,
+) {
+    // Die Ränder gehen zuerst: aneinanderstoßende Linien wären Fugen im Wort.
+    val borderAlpha = (1f - 2f * merge).coerceAtLeast(0f)
+    frames.indices.forEach { index ->
+        val span = WordMergeMorph.plate(frames, letters, index, WordMergeMorph.WordPaddingDp.dp.toPx(), merge)
+        val resting = SlotFillMorph.cornerRadius(
+            settle = settle(index),
+            resting = FrameCornerRadius.toPx(),
+            gain = SlotFillMorph.CornerGainDp.dp.toPx(),
+            min = SlotFillMorph.MinCornerRadiusDp.dp.toPx(),
+        )
+        // Innen werden die Ecken eckig, außen behält das Wort die Rundung der Rahmen.
+        val inner = resting * (1f - merge)
+        val left = if (index == 0) resting else inner
+        val right = if (index == frames.lastIndex) resting else inner
+        // Ein Hauch Überlappung, sonst schimmert zwischen zwei Flächen die Welt durch.
+        val overlap = if (index < frames.lastIndex) merge * SeamOverlapPx else 0f
+        fun outline(inset: Float) =
+            mergedPlatePath(span.left, span.right + overlap, size.height, inset, left, right)
+        scale(
+            scaleX = SlotFillMorph.scaleX(settle(index)),
+            scaleY = SlotFillMorph.scaleY(settle(index)),
+            pivot = Offset(span.center, size.height / 2f),
+        ) {
+            drawPath(outline(0f), colors[index].fill)
+            if (borderAlpha > 0f) {
+                // Der Rand wird um seine halbe Breite eingerückt gezeichnet, damit er wie
+                // Modifier.border innen sitzt und nicht halb über die Kante malt.
+                val stroke = FrameBorderWidth.toPx()
+                drawPath(outline(stroke / 2f), colors[index].border, alpha = borderAlpha, style = Stroke(stroke))
+            }
+        }
+    }
+}
+
 @Composable
 private fun Frame(
     expected: String,
     filled: String?,
     showSilhouette: Boolean,
-    armed: Boolean,
-    morphOnFill: Boolean,
+    enabled: Boolean,
     onTap: () -> Unit,
     registerWith: DragFieldState,
     index: Int,
     frameWidthDp: Float,
     frameHeightDp: Float,
     glyphSp: Float,
-    enabled: Boolean = true,
-    opacity: Float = 1f,
+    settle: () -> Float,
+    shiftPx: () -> Float,
 ) {
-    // Squish-Settle wie beim Peg des Satz-Architekten: dieselbe Tat (ein Baustein
-    // rastet ein), dieselbe Antwort. Bewusst nicht `by` — der Wert wird
-    // ausschließlich in graphicsLayer und drawBehind gelesen, also in der
-    // Zeichenphase, sonst zittern die registrierten Drop-Zonen unter dem Finger.
-    val settle = rememberSlotFillSettle(filled = filled != null, morphOnFill = morphOnFill)
-
-    // SkyBlue-Wash wie die armierte Kachel im Tray: "hier kann die gewählte
-    // Kachel hin" ist ein Aktiv-Signal, kein "richtig" — LeafGreen bleibt dem
-    // gefüllten Slot (§10).
-    val fill = if (armed) SkyBlue.copy(alpha = 0.22f) else CreamElevated
-    // Deviates from the literal mapping (LeafGreen.copy(0.7f) / WarmMuted.copy(0.5f)):
-    // both fail the 3:1 UI-component floor once composited over CreamElevated
-    // (2.06:1 / 1.77:1). WarmMuted at alpha 0.9f clears 3:1 against CreamElevated
-    // itself (3.11:1). LeafGreen at full opacity still only reaches 2.87:1 against
-    // CreamElevated (it's calibrated against Cream, see Color.kt) — SlotBorderGreen
-    // is the dedicated darker fix for that case (3.79:1).
-    val borderColor = if (filled != null) SlotBorderGreen else WarmMuted.copy(alpha = 0.9f)
-
     DropZone(
         state = registerWith,
         key = WordBuildTray.frameKey(index),
@@ -501,29 +575,9 @@ private fun Frame(
             .width(frameWidthDp.dp)
             .defaultMinSize(minHeight = frameHeightDp.dp)
             .graphicsLayer {
-                scaleX = SlotFillMorph.scaleX(settle.value)
-                scaleY = SlotFillMorph.scaleY(settle.value)
-                alpha = opacity
-            }
-            .drawBehind {
-                val radius = SlotFillMorph.cornerRadius(
-                    settle = settle.value,
-                    resting = FrameCornerRadius.toPx(),
-                    gain = SlotFillMorph.CornerGainDp.dp.toPx(),
-                    min = SlotFillMorph.MinCornerRadiusDp.dp.toPx(),
-                )
-                drawRoundRect(color = fill, cornerRadius = CornerRadius(radius))
-                // Der Rand wird um seine halbe Breite eingerückt gezeichnet, damit
-                // er wie Modifier.border innen sitzt und nicht halb über die Kante
-                // malt.
-                val stroke = FrameBorderWidth.toPx()
-                drawRoundRect(
-                    color = borderColor,
-                    topLeft = Offset(stroke / 2f, stroke / 2f),
-                    size = Size(size.width - stroke, size.height - stroke),
-                    cornerRadius = CornerRadius((radius - stroke / 2f).coerceAtLeast(0f)),
-                    style = Stroke(width = stroke),
-                )
+                scaleX = SlotFillMorph.scaleX(settle())
+                scaleY = SlotFillMorph.scaleY(settle())
+                translationX = shiftPx()
             }
             .padding(
                 horizontal = WordFrameSizing.FramePaddingDp.dp,

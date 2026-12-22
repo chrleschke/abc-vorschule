@@ -110,7 +110,7 @@ private fun DrawScope.drawPole(x: Float, top: Float, bottom: Float) {
 }
 
 /** Eine Holzklammer oben mittig am Peg, über dessen Oberkante hinaus. */
-internal fun DrawScope.drawClothesPin() {
+internal fun DrawScope.drawClothesPin(alpha: Float = 1f) {
     val w = 7.dp.toPx()
     val h = 17.dp.toPx()
     val top = -(ClothesLineGeometry.PinRiseDp - ClothesLineGeometry.RopeYDp + 3f).dp.toPx()
@@ -125,8 +125,9 @@ internal fun DrawScope.drawClothesPin() {
         topLeft = Offset(size.width / 2f - w / 2f, top),
         size = Size(w, h),
         cornerRadius = CornerRadius(2.dp.toPx()),
+        alpha = alpha,
     )
-    drawLine(PinDark, Offset(size.width / 2f, top + 2.dp.toPx()), Offset(size.width / 2f, top + h - 2.dp.toPx()), strokeWidth = 1.dp.toPx())
+    drawLine(PinDark, Offset(size.width / 2f, top + 2.dp.toPx()), Offset(size.width / 2f, top + h - 2.dp.toPx()), strokeWidth = 1.dp.toPx(), alpha = alpha)
 }
 
 private val Rope = Color(0xFFD8CDB7)

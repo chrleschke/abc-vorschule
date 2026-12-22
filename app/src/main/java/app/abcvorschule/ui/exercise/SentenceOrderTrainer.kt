@@ -1,12 +1,7 @@
 package app.abcvorschule.ui.exercise
 
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -38,11 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -50,6 +41,10 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.testTag
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -71,7 +66,6 @@ import app.abcvorschule.ui.theme.LeafGreen
 import app.abcvorschule.ui.theme.SkyBlue
 import app.abcvorschule.ui.theme.WarmInk
 import app.abcvorschule.ui.theme.WarmMuted
-import app.abcvorschule.ui.world.lightIsland
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
@@ -156,7 +150,6 @@ fun SentenceOrderTrainer(
     scaffoldFor: (String) -> ScaffoldLevel,
     ttsAvailable: Boolean,
     speaking: Boolean,
-    interactionLocked: Boolean = false,
     onSpeakPrompt: () -> Unit,
     onSpeak: (String) -> Unit,
     onResult: (correct: Boolean, resolved: Boolean, atomIds: List<String>) -> Unit,
@@ -180,10 +173,18 @@ fun SentenceOrderTrainer(
         seed = round.sentenceId.hashCode(),
     )
     val haptics = LocalAbcHaptics.current
-    // Ruhen statt dimmen (PromptRest): kaum gedämpft, die Ansage-Sperre hält die Taps.
-    val interactionOpacity = rememberRestOpacity()
-    // Wie im Wort-Bauer: der Tray verliert Reihen und läuft leer, die Pegs werden zur
-    // Textzeile. Beide halten ihre größte Höhe, sonst wandern Bild und Leine (§9).
+    // 0 = einzelne Pegs, 1 = ein Satz (WordMergeMorph). Die letzte Karte rastet erst ein.
+    val merge = remember(roundKey) { Animatable(0f) }
+    LaunchedEffect(roundKey, completed) {
+        if (completed) {
+            merge.animateTo(
+                1f,
+                tween(AbcMotion.LongMs, delayMillis = AbcMotion.QuickMs, easing = AbcMotion.Enter),
+            )
+        }
+    }
+    // Wie im Wort-Bauer: der Tray verliert Reihen und läuft leer, das Bild gibt
+    // nach. Beide Blöcke halten ihre größte Höhe, sonst wandern Bild und Leine (§9).
     val lineReserve = remember(roundKey) { mutableIntStateOf(0) }
     val trayReserve = remember(roundKey) { mutableIntStateOf(0) }
 
@@ -231,18 +232,12 @@ fun SentenceOrderTrainer(
             val line = remember(roundKey) { ClothesLineState() }
             val sagPx = with(density) { ClothesLineGeometry.SagDp.dp.toPx() }
             val insetPx = with(density) { ClothesLineGeometry.PoleInsetDp.dp.toPx() }
-            // `key(roundKey)` bindet die Transition an die Runde. Ohne Schlüssel
-            // merkt sich AnimatedContent seinen Zustand in einem ungekeyten
-            // `remember`, und der Aufrufort überlebt einen Rundenwechsel: folgen
-            // zwei Satz-Architekten aufeinander, stünde die Transition beim Laden
-            // noch auf "fertig", während der neue Rundenzustand schon "leer" ist —
-            // die Bühne spielte dann den Eintritt der leeren Pegs ab, und das sieht
-            // nach einem Fehler aus. Im ausgelieferten Pack liegen heute nie zwei
-            // sentence_order-Tasks hintereinander, im Wort-Bauer schon: die
-            // ausführliche Herleitung steht dort in WordBuildTrainer.kt.
+            // `key(roundKey)` bindet die Federn der Pegs an die Runde: sie merken sich
+            // ihren Zustand in ungekeyten `remember`, und der Aufrufort überlebt einen
+            // Rundenwechsel. Dagegen steht SentenceOrderRoundSwitchTest.
             key(roundKey) {
                 // Die Leine hängt am Rahmen um die Reihe, nicht an der Reihe selbst: sie
-                // bleibt stehen, wenn die Pegs dem fertigen Satz weichen.
+                // bleibt stehen, wenn die Pegs zum Satz verschmelzen.
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -250,108 +245,89 @@ fun SentenceOrderTrainer(
                         .clothesLine(line, window.width.toFloat(), window.height.toFloat())
                         .padding(top = ClothesLineGeometry.PinRiseDp.dp, bottom = ClothesLineGeometry.SagDp.dp),
                 ) {
-                AnimatedContent(
-                    targetState = completed,
-                    // clip = false: Klammern, Schwingen und die Überlänge langer Sätze
-                    // ragen über die Grenzen des Inhalts hinaus.
-                    transitionSpec = {
-                        (fadeIn(tween(AbcMotion.ShortMs)) togetherWith fadeOut(tween(AbcMotion.QuickMs)))
-                            .using(SizeTransform(clip = false))
-                    },
-                    label = "sentence_complete",
-                ) { isComplete ->
                     // Die Bühne wird gemessen, nicht geraten: die Peg-Reihe bricht nie um
                     // (Produktentscheidung), also ist die gemessene Breite die einzige
                     // Größe, gegen die Glyph und Peg-Breiten gelöst werden dürfen.
                     BoxWithConstraints(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
-                        val fontScale = LocalDensity.current.fontScale
                         val widthPx = with(density) { maxWidth.toPx() }
-                        if (isComplete) {
-                            // Auch der fertige Satz wird gelöst statt in headlineSmall
-                            // gesetzt: „Oma hat einen Hut" braucht dort bei font_scale
-                            // 1.3 rund 382dp von 296dp.
-                            val glyphDp =
-                                SentencePegSizing.completedGlyphDp(maxWidth.value, words)
-                            Text(
-                                text = words.joinToString(" "),
-                                style = MaterialTheme.typography.headlineSmall.copy(
-                                    fontSize = SentencePegSizing.glyphSp(glyphDp, fontScale).sp,
+                        // Eine Glyphgröße für den ganzen Satz (gemischte Größen lesen
+                        // sich nicht als Satz), aber eine eigene Breite je Peg — die
+                        // Silhouette des Wortes, und der Grund, warum die Reihe
+                        // überhaupt in eine Zeile passt. Herleitung und der alte
+                        // Überlauf stehen in SentencePegSizing.
+                        // Auf der Leine darf ein langer Satz über die Bühne hinaus
+                        // hängen (solveOnLine); requiredWidth zentriert die Reihe dann
+                        // über der Bühne, statt die letzten Pegs zu stauchen.
+                        val row = SentencePegSizing.solveOnLine(maxWidth.value, words)
+                        val glyphSp = SentencePegSizing.glyphSp(row.glyphDp, density.fontScale)
+                        val geometry = rememberSentenceMerge(words, row, glyphSp)
+                        val rowLeftPx = (widthPx - geometry.rowWidth) / 2f
+                        val sentence = words.joinToString(" ")
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(row.gapDp.dp),
+                            verticalAlignment = Alignment.Top,
+                            modifier = Modifier
+                                .requiredWidth(row.widthDp.dp)
+                                .then(
+                                    // Fertig ist es ein Satz, keine Reihe Karten — auch für TalkBack.
+                                    if (completed) {
+                                        Modifier.clearAndSetSemantics {
+                                            contentDescription = sentence
+                                            testTag = "completed_sentence"
+                                        }
+                                    } else {
+                                        Modifier
+                                    },
                                 ),
-                                color = WarmInk,
-                                maxLines = 1,
-                                modifier = Modifier
-                                    .align(Alignment.Center)
-                                    .graphicsLayer { translationY = line.sagAt(widthPx / 2f, insetPx, sagPx) }
-                                    .lightIsland()
-                                    .testTag("completed_sentence"),
-                            )
-                        } else {
-                            // Eine Glyphgröße für den ganzen Satz (gemischte Größen lesen
-                            // sich nicht als Satz), aber eine eigene Breite je Peg — die
-                            // Silhouette des Wortes, und der Grund, warum die Reihe
-                            // überhaupt in eine Zeile passt. Herleitung und der alte
-                            // Überlauf stehen in SentencePegSizing.
-                            // Auf der Leine darf ein langer Satz über die Bühne hinaus
-                            // hängen (solveOnLine); requiredWidth zentriert die Reihe dann
-                            // über der Bühne, statt die letzten Pegs zu stauchen.
-                            val row = SentencePegSizing.solveOnLine(maxWidth.value, words)
-                            val glyphSp = SentencePegSizing.glyphSp(row.glyphDp, fontScale)
-                            val rowLeftPx = with(density) { (widthPx - row.widthDp.dp.toPx()) / 2f }
-                            val pegCentersPx = with(density) {
-                                var x = rowLeftPx
-                                row.pegWidthsDp.map { w ->
-                                    val center = x + w.dp.toPx() / 2f
-                                    x += (w + row.gapDp).dp.toPx()
-                                    center
-                                }
-                            }
-                            Row(
-                                horizontalArrangement = Arrangement.spacedBy(row.gapDp.dp),
-                                verticalAlignment = Alignment.Top,
-                                modifier = Modifier.requiredWidth(row.widthDp.dp),
-                            ) {
-                                words.forEachIndexed { index, expected ->
-                                    val filled = if (resolved) expected else placed[index]
-                                    val atomId = atomIds.getOrElse(index) { expected }
-                                    Peg(
-                                        index = index,
-                                        expected = expected,
-                                        filled = filled,
-                                        showGhost = scaffoldFor(atomId) == ScaffoldLevel.Beginner,
-                                        armed = field.selectedKey != null && filled == null,
-                                        enabled = !interactionLocked,
-                                        opacity = interactionOpacity,
-                                        // Nur die eigene Tat federt. Nach „Auflösen"
-                                        // fallen alle Pegs gleichzeitig — fünf Wackler
-                                        // im Chor wären eine Feier für etwas, das das
-                                        // Kind nicht geschafft hat.
-                                        morphOnFill = !resolved,
-                                        onTap = {
-                                            // Nicht während eines laufenden Drags:
-                                            // ein zweiter Finger auf einem Peg hängte
-                                            // sonst die Karte auf, die der erste noch
-                                            // hält (startDrag wählt sie aus).
-                                            val selected = field.selectedKey
-                                                .takeIf { field.draggingKey == null }
-                                            val card = cards
-                                                .firstOrNull { (i, c) -> cardKey(i, c) == selected }
-                                            if (card != null) place(index, card.index, card.value)
-                                            if (filled != null) onSpeak(filled)
-                                        },
-                                        registerWith = field,
-                                        pegWidthDp = row.pegWidthsDp.getOrElse(index) {
-                                            SentencePegSizing.MinPegWidthDp
-                                        },
-                                        glyphSp = glyphSp,
-                                        hang = {
-                                            line.sagAt(pegCentersPx.getOrElse(index) { 0f }, insetPx, sagPx)
-                                        },
-                                    )
-                                }
+                        ) {
+                            words.forEachIndexed { index, expected ->
+                                val filled = if (resolved) expected else placed[index]
+                                val atomId = atomIds.getOrElse(index) { expected }
+                                Peg(
+                                    index = index,
+                                    expected = expected,
+                                    filled = filled,
+                                    showGhost = scaffoldFor(atomId) == ScaffoldLevel.Beginner,
+                                    armed = field.selectedKey != null && filled == null,
+                                    // Nur die eigene Tat federt. Nach „Auflösen"
+                                    // fallen alle Pegs gleichzeitig — fünf Wackler
+                                    // im Chor wären eine Feier für etwas, das das
+                                    // Kind nicht geschafft hat.
+                                    morphOnFill = !resolved,
+                                    // Ein Tipp auf den fertigen Satz darf das Lob nicht abschneiden.
+                                    enabled = !completed,
+                                    onTap = {
+                                        // Nicht während eines laufenden Drags:
+                                        // ein zweiter Finger auf einem Peg hängte
+                                        // sonst die Karte auf, die der erste noch
+                                        // hält (startDrag wählt sie aus).
+                                        val selected = field.selectedKey
+                                            .takeIf { field.draggingKey == null }
+                                        val card = cards
+                                            .firstOrNull { (i, c) -> cardKey(i, c) == selected }
+                                        if (card != null) place(index, card.index, card.value)
+                                        if (filled != null) onSpeak(filled)
+                                    },
+                                    registerWith = field,
+                                    pegWidthDp = row.pegWidthsDp.getOrElse(index) {
+                                        SentencePegSizing.MinPegWidthDp
+                                    },
+                                    glyphSp = glyphSp,
+                                    geometry = geometry,
+                                    merge = { merge.value },
+                                    hang = {
+                                        // Einzeln folgt jede Karte dem Durchhang, als Satz
+                                        // hängen alle auf der Höhe der Mitte.
+                                        WordMergeMorph.lerp(
+                                            line.sagAt(rowLeftPx + geometry.pegs[index].center, insetPx, sagPx),
+                                            line.sagAt(widthPx / 2f, insetPx, sagPx),
+                                            merge.value,
+                                        )
+                                    },
+                                )
                             }
                         }
                     }
-                }
                 }
             }
         },
@@ -370,7 +346,6 @@ fun SentenceOrderTrainer(
                         DragCard(
                             state = field,
                             key = key,
-                            enabled = !interactionLocked,
                             onTap = {
                                 field.select(key)
                                 onSpeak(card.display)
@@ -380,7 +355,6 @@ fun SentenceOrderTrainer(
                             },
                             modifier = Modifier
                                 .defaultMinSize(minHeight = AbcDimens.kidTouch - 8.dp)
-                                .alpha(interactionOpacity)
                                 .shadow(6.dp, RoundedCornerShape(18.dp))
                                 .background(
                                     // SkyBlue, nicht LeafGreen: die Auswahl ist ein
@@ -451,6 +425,41 @@ private const val PegSwingDegrees = 8f
 /** Anstoß beim Antippen, in Grad pro Sekunde — auf der `Glide`-Feder rund 7° Ausschlag. */
 private const val PegTapKick = 160f
 
+/** Wo die Pegs hängen und wohin sie im fertigen Satz rücken — px, ab dem linken Rand der Reihe. */
+private class SentenceMerge(
+    val rowWidth: Float,
+    val pegs: List<WordMergeMorph.Span>,
+    val slices: List<WordMergeMorph.Span>,
+    val wordCenters: List<Float>,
+)
+
+@Composable
+private fun rememberSentenceMerge(words: List<String>, row: SentencePegSizing.Row, glyphSp: Float): SentenceMerge {
+    val density = LocalDensity.current
+    val style = MaterialTheme.typography.headlineSmall.copy(fontSize = glyphSp.sp)
+    val measurer = rememberTextMeasurer()
+    return remember(measurer, words, row, style, density) {
+        val set = measurer.measure(words.joinToString(" "), style, softWrap = false, maxLines = 1)
+        fun x(offset: Int) = set.getHorizontalPosition(offset, usePrimaryDirection = true)
+        val offsets = words.runningFold(0) { at, word -> at + word.length + 1 }.dropLast(1)
+        val rowWidth = with(density) { row.widthDp.dp.roundToPx().toFloat() }
+        val slices = WordMergeMorph.letters(rowWidth, offsets.map(::x), set.size.width.toFloat())
+        SentenceMerge(
+            rowWidth = rowWidth,
+            pegs = with(density) {
+                val widths = row.pegWidthsDp.map { it.dp.roundToPx().toFloat() }
+                val gap = row.gapDp.dp.roundToPx().toFloat()
+                WordMergeMorph.frames(widths.sum() + gap * (widths.size - 1).coerceAtLeast(0), widths, gap)
+            },
+            slices = slices,
+            // Die Fläche eines Wortes reicht bis zum nächsten, das Wort selbst nur bis zum Leerzeichen.
+            wordCenters = words.indices.map { i ->
+                slices[i].left + (x(offsets[i] + words[i].length) - x(offsets[i])) / 2f
+            },
+        )
+    }
+}
+
 @Composable
 private fun Peg(
     index: Int,
@@ -458,13 +467,15 @@ private fun Peg(
     filled: String?,
     showGhost: Boolean,
     armed: Boolean,
-    enabled: Boolean,
-    opacity: Float,
     morphOnFill: Boolean,
     onTap: () -> Unit,
     registerWith: app.abcvorschule.ui.exercise.drag.DragFieldState,
     pegWidthDp: Float,
     glyphSp: Float,
+    enabled: Boolean,
+    geometry: SentenceMerge,
+    /** 0 = eigene Karte, 1 = Teil des Satzes; nur beim Platzieren und Zeichnen gelesen. */
+    merge: () -> Float,
     /** Durchhang der Leine an diesem Peg, in px — nur beim Platzieren gelesen, nie in der Komposition. */
     hang: () -> Float,
 ) {
@@ -507,27 +518,27 @@ private fun Peg(
     // Als translationY im graphicsLayer hing die Karte bis zu 14dp tiefer,
     // als sie Tipps und Karten annahm — der untere Rand eines mittleren Pegs war taub.
     Box(Modifier.offset { IntOffset(0, hang().roundToInt()) }) {
+    val shift = geometry.wordCenters[index] - geometry.pegs[index].center
     DropZone(
         state = registerWith,
+        enabled = enabled,
         key = SentenceOrderTray.pegKey(index),
         // Jeder Tipp stupst die Karte an der Leine an: sie schaukelt kurz, voll wie leer.
         onTap = {
             scope.launch { swing.animateTo(0f, AbcMotion.Glide.spec(), initialVelocity = PegTapKick) }
             onTap()
         },
-        enabled = enabled,
         modifier = Modifier
             .width(pegWidthDp.dp)
             .defaultMinSize(minHeight = 64.dp)
             .graphicsLayer {
                 scaleX = SlotFillMorph.scaleX(settle.value)
                 scaleY = SlotFillMorph.scaleY(settle.value)
-                alpha = opacity
-                rotationZ = swing.value
+                // Als Teil des Satzes schwingt nichts mehr einzeln, sonst klaffen Fugen.
+                rotationZ = swing.value * (1f - merge())
+                translationX = shift * merge()
                 // An der Klammer aufgehängt: der Drehpunkt sitzt oben in der Mitte.
                 transformOrigin = TransformOrigin(0.5f, 0f)
-                // Die Klammer ragt über den Peg hinaus — nicht in einer Ebene abschneiden.
-                compositingStrategy = CompositingStrategy.ModulateAlpha
             }
             .drawBehind {
                 val radius = SlotFillMorph.cornerRadius(
@@ -536,21 +547,40 @@ private fun Peg(
                     gain = SlotFillMorph.CornerGainDp.dp.toPx(),
                     min = SlotFillMorph.MinCornerRadiusDp.dp.toPx(),
                 )
-                drawRoundRect(color = fill, cornerRadius = CornerRadius(radius))
+                val m = merge()
+                val span = WordMergeMorph.plate(
+                    geometry.pegs, geometry.slices, index, WordMergeMorph.WordPaddingDp.dp.toPx(), m,
+                )
+                // Der Knoten ist schon um `shift` gerückt, die Fläche rechnet ab seinem Rand.
+                val origin = geometry.pegs[index].left + shift * m
+                val inner = radius * (1f - m)
+                val last = index == geometry.pegs.lastIndex
+                fun outline(inset: Float) = mergedPlatePath(
+                    left = span.left - origin,
+                    right = span.right - origin + if (last) 0f else m * SeamOverlapPx,
+                    height = size.height,
+                    inset = inset,
+                    leftRadius = if (index == 0) radius else inner,
+                    rightRadius = if (last) radius else inner,
+                )
+                drawPath(outline(0f), fill)
                 // Der Rand wird um seine halbe Breite eingerückt gezeichnet, damit er
                 // wie Modifier.border innen sitzt und nicht halb über die Kante malt.
-                val stroke = PegBorderWidth.toPx()
-                drawRoundRect(
-                    color = borderColor,
-                    topLeft = Offset(stroke / 2f, stroke / 2f),
-                    size = Size(size.width - stroke, size.height - stroke),
-                    cornerRadius = CornerRadius((radius - stroke / 2f).coerceAtLeast(0f)),
-                    style = Stroke(
-                        width = if (dashed) stroke * 0.7f else stroke,
-                        pathEffect = if (dashed) PathEffect.dashPathEffect(floatArrayOf(stroke * 2.2f, stroke * 1.6f)) else null,
-                    ),
-                )
-                drawClothesPin()
+                // Er geht zuerst, wie im Wort-Bauer: sonst bleiben Fugen im Satz.
+                val single = (1f - 2f * m).coerceAtLeast(0f)
+                if (single > 0f) {
+                    val stroke = PegBorderWidth.toPx()
+                    drawPath(
+                        outline(stroke / 2f),
+                        borderColor,
+                        alpha = single,
+                        style = Stroke(
+                            width = if (dashed) stroke * 0.7f else stroke,
+                            pathEffect = if (dashed) PathEffect.dashPathEffect(floatArrayOf(stroke * 2.2f, stroke * 1.6f)) else null,
+                        ),
+                    )
+                    drawClothesPin(alpha = single)
+                }
             }
             .padding(
                 horizontal = SentencePegSizing.PegPaddingDp.dp,

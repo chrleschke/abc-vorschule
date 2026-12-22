@@ -21,7 +21,7 @@ import kotlinx.coroutines.flow.SharedFlow
 /**
  * Ruhen und Aufwachen während der Rundenansage (PRODUCT_PRINCIPLES §7, „Ansage-Sperre").
  *
- * Solange die Ansage läuft, nimmt die Aufgabe keine Tipps an — der gesuchte Buchstabe
+ * Nur wo die Ansage sperrt (`PromptUnlock.locksDuringPrompt`): solange sie läuft, nimmt die Aufgabe keine Tipps an — der gesuchte Buchstabe
  * steckt nur in der Stimme, jeder Tipp davor wäre Raten. Bis September 2026 war die
  * Aufgabe dabei auf 50 % gedimmt und Tipps verpufften stumm; das sah aus wie kaputt.
  *
