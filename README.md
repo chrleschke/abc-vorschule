@@ -198,13 +198,13 @@ Grafik-Quellen (Icon 512×512, Feature-Grafik 1024×500) unter `docs/release/sto
 | `atoms.json` | Buchstaben (mit Strichdaten für den Spurensucher), Silben, Wörter, Bildwörter |
 | `sentences.json` | Sätze als Atom-Folgen |
 | `tasks.json` | Ein Eintrag pro Trainer, `trainer`-Feld als Typ-Diskriminator, 1..n Runden |
-| `lessons.json` | 34 Lektionen in Fibel-Reihenfolge; `authored` = spielbar, `planned` = Knoten gesperrt |
+| `lessons.json` | 34 Lektionen in Fibel-Reihenfolge; `authored` = spielbar, `planned` = ohne Inhalt, nicht auf dem Pfad |
 | `finales.json` | Ein kurzer Satz plus Bildreihe (`pictureAtomIds`) je Lektions-Ende |
 
 Autoriert: alle 34 Lektionen (Phase 1–8) — 18 Basis-Lektionen mit dem Buchstabenpfad, 8
 Wiederholungen und 8 Lektionen der Phase 8 für zusammengesetzte Wörter. Derzeit steht keine
-Lektion auf `planned`; der Status bleibt im Schema erhalten, damit künftige Lektionen als gesperrte
-Pfad-Knoten angelegt werden können, ohne Code zu ändern.
+Lektion auf `planned`; der Status bleibt im Schema erhalten, damit künftige Lektionen
+angelegt werden können, ohne Code zu ändern; auf dem Pfad erscheinen sie erst als `authored`.
 
 Die sechs autorierten Trainer-Typen in Rangfolge (`ContentValidator.TrainerOrder`):
 `letter_trace` · `syllable_merge` · `word_build` · `sentence_order` ·
@@ -240,9 +240,11 @@ Quellen liegen nicht im Repo:
 
 1. `./gradlew :app:installDebug`, Gerät in den Flugmodus.
 2. App öffnen → **Pfad-Screen** erscheint, der Pfad ist auf Lektion 1 gescrollt, ihr Schild dreht
-   seine Würfel und steht im Nebelring („du bist hier“); die folgenden Lektionen sind gesperrt
-   (entsperren sich, sobald die vorige durchgespielt ist).
-3. Gesperrten Knoten antippen → gesprochener Hinweis, kein stummes No-Op.
+   seine Würfel und steht im Nebelring („du bist hier“); alle anderen Schilder leuchten
+   genauso und tragen kein Abzeichen.
+3. Eine späte Lektion (z. B. 12) antippen → sie öffnet sich. Zwei Runden weiterblättern, zurück
+   zum Pfad: ihr Schild trägt die halbe Scheibe, der Pfeil steht weiter auf Lektion 1. Erneut
+   öffnen → dieselbe Stelle.
 4. Lektion 1 öffnen und die Trainer der Reihenfolge nach durchspielen:
    Visueller Spurensucher (Buchstaben nachspuren, zweimal) ·
    optional Buchstaben-Jagd in der Tiefsee (jeder Treffer fliegt als Perle in die Herzmuschel; voll → Feier, automatisch weiter, kein Weiter-Button) ·
@@ -263,11 +265,11 @@ Quellen liegen nicht im Repo:
    **Mit Hilfe** → überall drei Zahlkacheln (nur die Zahl, keine Bilder).
 8. Mitten in der Lektion App killen und neu öffnen → dieselbe Lektion, dieselbe Runde.
 9. Lektion beenden → Belohnungszusammenfassung → Weiter → zurück auf dem Pfad, Lektion 1
-   als gemeistert markiert, Lektion 2 freigeschaltet. Der Marker hüpft dabei von Schild 1 zu
+   mit Stern (alles allein gelöst) oder halber Scheibe (mit Hilfe oder übersprungen). Der Marker hüpft dabei von Schild 1 zu
    Schild 2, die Trittspuren dazwischen werden warm, der Pfad scrollt mit.
-10. Langer Druck auf ⋯ → „Reihenfolge frei wählbar“ an → eine späte Lektion (z. B. 12) öffnen und
-    durchspielen → zurück auf dem Pfad ist ihr Schild hell mit Stern (nicht mehr abgedunkelt),
-    Lektion 13 ist frei, der Marker bleibt aber auf Lektion 2.
+10. Lektion 2 mit den Vor-Pfeilen bis zur letzten Runde überspringen und diese lösen → Feier, der
+    Pfeil springt auf Lektion 3. Lektion 2 erneut öffnen → sie beginnt von vorn. Langer Druck auf
+    ⋯ → der Lernstand zählt beide Lektionen.
 11. Back auf dem Pfad verlässt die App; erneutes Öffnen zeigt den Fortschritt unverändert.
 
 ## Product notes

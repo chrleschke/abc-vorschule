@@ -109,7 +109,6 @@ data class SessionUiState(
      * empty, that `copy` yields an equal state that `MutableStateFlow` conflates away.
      */
     val parentMode: ParentMode = ParentMode.Auto,
-    val unlockAllLessons: Boolean = false,
     /**
      * Die Lektion, aus der das Kind gerade zum Pfad zurückgekommen ist — Startpunkt
      * des Ringwechsels auf dem Pfad (der Nebelring verblasst dort und wächst am

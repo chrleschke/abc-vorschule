@@ -42,22 +42,19 @@ class PathAdvanceShotTest {
         // Mit „Zeig mir" durchgespielt: das Schild bleibt „angefangen", der Pfad zieht trotzdem weiter.
         val progress = LearnerProgress(
             taskStats = pack.tasksOf(first).associate { it.id to SkillStats(attempts = 1, resolves = 1) },
-            lastFinishedLessonId = first.id,
-        )
+        ).let { LessonGating.finish(pack, it, first.id) }
         rule.mainClock.autoAdvance = false
         rule.setContent {
             AbcTheme {
                 PathScreen(
                     lessons = pack.lessons,
                     states = LessonGating.states(pack, progress),
-                    unlockAllLessons = false,
                     signsByLessonId = pack.lessons.associate { it.id to LessonSigns.forLesson(pack, it) },
-                    highlightedLessonId = LessonGating.nextPlayable(pack, progress)?.id,
+                    highlightedLessonId = LessonGating.nextLesson(pack, progress)?.id,
                     advanceFromLessonId = first.id,
                     advanceFinished = true,
                     points = 12,
                     onOpenLesson = {},
-                    onLockedTap = {},
                     onAdvanceAnimated = {},
                     onParentGateUnlocked = {},
                     modifier = Modifier.fillMaxSize().testTag("shot"),

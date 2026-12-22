@@ -89,7 +89,6 @@ import kotlin.math.roundToInt
 fun PathScreen(
     lessons: List<Lesson>,
     states: Map<String, LessonState>,
-    unlockAllLessons: Boolean,
     signsByLessonId: Map<String, LessonSign>,
     highlightedLessonId: String?,
     advanceFromLessonId: String?,
@@ -102,7 +101,6 @@ fun PathScreen(
      */
     allFinished: Boolean = false,
     onOpenLesson: (String) -> Unit,
-    onLockedTap: () -> Unit,
     onAdvanceAnimated: () -> Unit,
     onParentGateUnlocked: () -> Unit,
     modifier: Modifier = Modifier,
@@ -222,11 +220,11 @@ fun PathScreen(
                         )
                     }
 
-                    val headIndex = PathFocus.headIndex(lessons, states, highlightedLessonId)
+                    val headIndex = PathFocus.headIndex(lessons, highlightedLessonId)
                     // Starts on the sign the child came back from, so the very first
                     // frame after a finished lesson still shows the old position; the
                     // effect below then walks it to the new one. A from-lesson AHEAD
-                    // of the head (free-order detour) starts on the head instead —
+                    // of the head (left midway) starts on the head instead —
                     // see PathFocus.markerStartIndex — so the marker never hops
                     // backwards. Deliberately key-less remember: leaving the path
                     // disposes this composable, so the flag from the session state is
@@ -322,11 +320,9 @@ fun PathScreen(
                         }
                     }
 
-                    val canTurn = remember(lessons, states, signsByLessonId) {
+                    val canTurn = remember(lessons, signsByLessonId) {
                         lessons.map { lesson ->
-                            signsByLessonId[lesson.id]?.let { sign ->
-                                signCanTurn(states[lesson.id] ?: LessonState.Locked, sign)
-                            } ?: false
+                            signsByLessonId[lesson.id]?.blocks.orEmpty().any { it.emoji != null }
                         }
                     }
                     // Derived, so scrolling recomposes the signs only when the turn
@@ -352,7 +348,6 @@ fun PathScreen(
                     PathSigns(
                         lessons = lessons,
                         states = states,
-                        unlockAllLessons = unlockAllLessons,
                         signsByLessonId = signsByLessonId,
                         // „Aktuell" gibt es nicht mehr, wenn alles geschafft ist.
                         highlightedLessonId = highlightedLessonId.takeUnless { allFinished },
@@ -360,7 +355,6 @@ fun PathScreen(
                         turnDelayMs = if (entryTurnDone) SignTurnChoreo.FocusDelayMs else SignTurnChoreo.FirstDelayMs,
                         points = nodePoints,
                         onOpenLesson = onOpenLesson,
-                        onLockedTap = onLockedTap,
                         lift = { index -> if (index == celebrateIndex) PathCelebration.signLift(celebration.value) else 0f },
                         ringFor = { index ->
                             if (allFinished || headIndex < 0 || (index != headIndex && index != ringFrom)) {
@@ -399,10 +393,6 @@ fun PathScreen(
                         }
                         val arcPx = with(density) { PathArrowMotion.HopArcDp.dp.toPx() }
                         val headLesson = lessons[headIndex]
-                        val headPlayable = LessonGating.isPlayable(
-                            states[headLesson.id] ?: LessonState.Locked,
-                            unlockAllLessons,
-                        )
                         // Still in the air while waiting for, or doing, the hop.
                         val grounded = { !markerIndex.isRunning && markerIndex.value == headIndex.toFloat() }
                         PathArrow(
@@ -413,7 +403,7 @@ fun PathScreen(
                             squash = {
                                 if (ringStill || !grounded()) 0f else PathArrowMotion.squash(ringSeconds.value - bounceOrigin)
                             },
-                            onClick = { if (headPlayable) onOpenLesson(headLesson.id) else onLockedTap() },
+                            onClick = { onOpenLesson(headLesson.id) },
                         )
                     }
                 }
@@ -536,14 +526,12 @@ private fun AutoScrollToHead(
 private fun PathSigns(
     lessons: List<Lesson>,
     states: Map<String, LessonState>,
-    unlockAllLessons: Boolean,
     signsByLessonId: Map<String, LessonSign>,
     highlightedLessonId: String?,
     turningIndex: Int?,
     turnDelayMs: Long,
     points: List<PathPoint>,
     onOpenLesson: (String) -> Unit,
-    onLockedTap: () -> Unit,
     lift: (Int) -> Float,
     ringFor: (Int) -> FogRing?,
 ) {
@@ -552,8 +540,6 @@ private fun PathSigns(
 
     lessons.forEachIndexed { index, lesson ->
         val point = points.getOrNull(index) ?: return@forEachIndexed
-        val state = states[lesson.id] ?: LessonState.Locked
-        val playable = LessonGating.isPlayable(state, unlockAllLessons)
         val sign = signsByLessonId[lesson.id] ?: LessonSign(blocks = emptyList(), review = false)
         // The geometry point is the tower's foot, so the sign is drawn fully above it
         // and the trail arrives at the fog ring under the blocks.
@@ -561,8 +547,7 @@ private fun PathSigns(
         PathSignNode(
             sign = sign,
             tag = lesson.nodeLabel,
-            state = state,
-            playable = playable,
+            state = states[lesson.id] ?: LessonState.Available,
             highlighted = lesson.id == highlightedLessonId,
             turning = index == turningIndex,
             turnDelayMs = turnDelayMs,
@@ -581,9 +566,7 @@ private fun PathSigns(
                     scaleY = 1f + 0.06f * l
                     transformOrigin = TransformOrigin(0.5f, 1f)
                 },
-            onClick = {
-                if (playable) onOpenLesson(lesson.id) else onLockedTap()
-            },
+            onClick = { onOpenLesson(lesson.id) },
         )
     }
 }

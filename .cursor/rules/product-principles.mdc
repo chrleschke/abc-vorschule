@@ -14,7 +14,7 @@ Full source: `docs/PRODUCT_PRINCIPLES.md`. Follow it for every change.
 - Practice chrome: back/forward chevrons above progress bar; speaker in the task area above the title; safe-area insets + extra bottom padding.
 - Success: speak answer → star in upper third → wait for audio before next task. No speak-only “Sag…” screens with only Continue.
 - No decorative pack titles or instruction headlines in the practice shell.
-- Sechs Trainer pro Lektion in fester Reihenfolge: Auditiver Finder · Spurensucher · Verschmelzer · Wort-Bauer · Satz-Architekt · Rechnen. Pfad-Screen ist der Einstieg; gesperrte Knoten antworten mit gesprochenem Hinweis, nie stumm.
+- Sechs Trainer pro Lektion in fester Reihenfolge: Auditiver Finder · Spurensucher · Verschmelzer · Wort-Bauer · Satz-Architekt · Rechnen. Pfad-Screen ist der Einstieg; kein Knoten ist gesperrt, der Pfeil zeigt die nächste Lektion.
 - No fake wrong-answer distractors — only authored, already-practiced atoms (max. 2 per round, tray ≤ 5 word / ≤ 6 sentence); freeware, ad-free, offline-capable core.
 - Exercise layout: prompt upper-center, answers bottom-center (`ExerciseStage`).
 - Rechnen: 3 Zahlkacheln bzw. Kinder-Ziffernblock (`NumberPad`, keine System-Tastatur); in jeder Lektion; keine Lesewörter; Ansage: Einleitung „Wie viel ist“ + ganze Aufgabe als ein Clip (`MathPromptSpeech.taskText`, Profil `math`, einzeln im TTS-UI kuratiert); Fehlversuch nur `Sfx.Blocked`, keine Sprache.

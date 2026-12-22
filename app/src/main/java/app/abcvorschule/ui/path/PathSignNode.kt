@@ -48,18 +48,15 @@ import app.abcvorschule.R
 import app.abcvorschule.content.LessonSign
 import app.abcvorschule.content.SignBlock
 import app.abcvorschule.progress.LessonState
-import app.abcvorschule.ui.components.IconLock
 import app.abcvorschule.ui.components.IconRepeat
 import app.abcvorschule.ui.components.IconStar
 import app.abcvorschule.ui.theme.AbcMotion
 import app.abcvorschule.ui.theme.Cream
-import app.abcvorschule.ui.theme.SignBlockLocked
 import app.abcvorschule.ui.theme.SignBlockTone
 import app.abcvorschule.ui.theme.SignBlockTones
 import app.abcvorschule.ui.theme.SilboEmoji
 import app.abcvorschule.ui.theme.SilboFibel
 import app.abcvorschule.ui.theme.SkyBlueLight
-import app.abcvorschule.ui.theme.SoftSand
 import app.abcvorschule.ui.theme.StarGold
 import app.abcvorschule.ui.theme.WoodDark
 import app.abcvorschule.ui.theme.WoodDarkShade
@@ -223,25 +220,15 @@ internal object SignTurnChoreo {
     const val PauseMs = 6500L
 }
 
-/** Locked and planned signs: dark, dimmed blocks, and they never turn. */
-internal fun LessonState.dimsSign() = this == LessonState.Locked || this == LessonState.Planned
-
-/** Whether a sign can be the one in focus that turns its cubes ([PathFocus.turningIndex]). */
-internal fun signCanTurn(state: LessonState, sign: LessonSign) =
-    !state.dimsSign() && sign.blocks.any { it.emoji != null }
-
 /**
 * A lesson as a small tower of ABC blocks: one cube per sound, in its capital form,
  * with the sound's Anlaut picture on the cube's side. Only the sign in focus turns its
  * cubes to show the pictures; every other sign shows the letters alone, which keeps
- * the path calm. Locked signs carry a lock and dark, dimmed blocks — the letters stay
- * legible, so the path shows what is ahead. The state lives in the corner badges
- * (star, started, lock) and the blocks' colour; "this one is next" is the fog ring
+ * the path calm. Every sign can be tapped and looks it: nothing is locked, so a lesson
+ * the child has not touched has the same lit blocks and simply no badge. What was done
+ * lives in the corner badge alone (star, started); "this one is next" is the fog ring
  * the current sign stands in.
  *
- * @param playable Whether a tap opens the lesson. The caller owns this because the
- * parent's "free order" switch feeds into it — a sign can be [LessonState.Locked]
- * and still playable.
  * @param highlighted The current lesson: brighter glow, and TalkBack says so.
  * @param turning The sign in focus, which turns its cubes now and then.
  * @param turnDelayMs Wait before the first turn once [turning] goes on.
@@ -254,7 +241,6 @@ internal fun PathSignNode(
     sign: LessonSign,
     tag: String,
     state: LessonState,
-    playable: Boolean,
     highlighted: Boolean,
     turning: Boolean,
     turnDelayMs: Long,
@@ -263,16 +249,11 @@ internal fun PathSignNode(
     modifier: Modifier = Modifier,
     ring: FogRing? = null,
 ) {
-    // Deliberately not `!playable`: a parent-unlocked sign keeps the dimmed look of the
-    // lesson the child has not reached yet, so the path still shows where it stands.
-    val dimmed = state.dimsSign()
     val stateDesc = stringResource(
-        when {
-            // What TalkBack has to convey is whether the sign opens, so a
-            // parent-unlocked one announces itself as available despite its state.
-            state == LessonState.Mastered -> R.string.lesson_mastered
-            playable -> R.string.lesson_available
-            else -> R.string.lesson_locked
+        when (state) {
+            LessonState.Mastered -> R.string.lesson_mastered
+            LessonState.InProgress -> R.string.lesson_started
+            LessonState.Available -> R.string.lesson_available
         },
     )
     val nodeDesc = stringResource(R.string.path_node)
@@ -326,12 +307,12 @@ internal fun PathSignNode(
         Box(
             Modifier
                 .align(Alignment.BottomCenter)
-                // Am Abendhimmel: erreichbare Schilder leuchten warm, als hinge eine
+                // Am Abendhimmel: die Schilder leuchten warm, als hinge eine
                 // Laterne daneben — sonst verschwänden die Klötze im Dunkel. Das
                 // aktuelle nicht: dort ist der Nebelring das Licht, und ein Schein
                 // dahinter wüsche ihn zu einem orangen Fleck aus.
                 .drawBehind {
-                    if (!dimmed && !highlighted) {
+                    if (!highlighted) {
                         val r = size.maxDimension * 0.85f
                         drawCircle(
                             brush = Brush.radialGradient(
@@ -358,16 +339,10 @@ internal fun PathSignNode(
                     // above the lower row's second block is empty air.
                     Box {
                         Row(horizontalArrangement = Arrangement.spacedBy(PathSignLayout.BlockGapDp.dp)) {
-                            if (row.isEmpty()) {
-                                // A planned lesson without sounds: one blank block, so
-                                // the sign is not empty ground.
-                                SignCube(SignBlock("", "", null, 0), SignBlockLocked, dimmed = true, turn = { 0f }, tilt = 0f)
-                            }
                             row.forEach { (i, block) ->
                                 SignCube(
                                     block = block,
-                                    tone = if (dimmed) SignBlockLocked else toneFor(block),
-                                    dimmed = dimmed,
+                                    tone = toneFor(block),
                                     turn = { turns[i].value },
                                     tilt = 3f * PathNoise.signed(index * 8 + i, salt = 13),
                                 )
@@ -376,7 +351,6 @@ internal fun PathSignNode(
                         if (level == 0) {
                             SignBadges(
                                 state = state,
-                                playable = playable,
                                 review = sign.review,
                                 modifier = Modifier.matchParentSize(),
                             )
@@ -390,20 +364,18 @@ internal fun PathSignNode(
 }
 
 /**
- * Star (mastered), half-full disc (started) or lock (not playable) at the top right,
- * ↻ for a review at the top left.
+ * Star (mastered) or half-full disc (started) at the top right, ↻ for a review at the
+ * top left. No badge at all: nothing done here yet.
  *
- * "Started" was the plank's blue rim until October 2026 (green meant reachable, which
- * the lit blocks already say). It is the one state nothing else on the sign shows —
- * a lesson begun out of order, or one finished with "Zeig mir" and not yet alone —
- * so it moved here instead of disappearing with the plank.
+ * "Started" also covers a lesson played to the end with "Zeig mir" or with trainers
+ * skipped — finished, but not yet all solved alone.
  */
 @Composable
-private fun SignBadges(state: LessonState, playable: Boolean, review: Boolean, modifier: Modifier) {
+private fun SignBadges(state: LessonState, review: Boolean, modifier: Modifier) {
     Box(modifier.clearAndSetSemantics {}) {
         val corner = Modifier.size(BadgeSize)
-        when {
-            state == LessonState.Mastered -> Box(
+        when (state) {
+            LessonState.Mastered -> Box(
                 corner
                     .align(Alignment.TopEnd)
                     .offset(x = 8.dp, y = (-10).dp)
@@ -419,7 +391,7 @@ private fun SignBadges(state: LessonState, playable: Boolean, review: Boolean, m
             // (SkyBlueLight on WoodDarkShade > 5.4:1). A half pie inside the badge's
             // ring: half done. The ring keeps it from reading as a moon, which the
             // cube next to it may well show (🌙).
-            state == LessonState.InProgress && playable -> Box(
+            LessonState.InProgress -> Box(
                 corner
                     .align(Alignment.TopEnd)
                     .offset(x = 8.dp, y = (-10).dp)
@@ -429,19 +401,7 @@ private fun SignBadges(state: LessonState, playable: Boolean, review: Boolean, m
             ) {
                 HalfPie(SkyBlueLight, Modifier.size(15.dp))
             }
-            // The child cannot read, so "not yet" must not rest on the dark blocks
-            // alone. Vector lock, not the 🔒 emoji: the emoji renders vendor-gold and
-            // collides with the StarGold reward role (§10: UI chrome is vector/ASCII).
-            !playable -> Box(
-                corner
-                    .align(Alignment.TopEnd)
-                    .offset(x = 8.dp, y = (-10).dp)
-                    .background(WoodDarkShade, CircleShape)
-                    .border(1.5.dp, SoftSand.copy(alpha = 0.35f), CircleShape),
-                contentAlignment = Alignment.Center,
-            ) {
-                IconLock(tint = SoftSand.copy(alpha = 0.6f), size = 16.dp)
-            }
+            LessonState.Available -> Unit
         }
         if (review) {
             Box(
@@ -465,7 +425,7 @@ private fun SignBadges(state: LessonState, playable: Boolean, review: Boolean, m
  * recomposing the sign.
  */
 @Composable
-private fun SignCube(block: SignBlock, tone: SignBlockTone, dimmed: Boolean, turn: () -> Float, tilt: Float) {
+private fun SignCube(block: SignBlock, tone: SignBlockTone, turn: () -> Float, tilt: Float) {
     val density = LocalDensity.current
     val fontScale = density.fontScale
     val depthPx = with(density) { PathSignLayout.BlockDp.dp.toPx() }
@@ -492,7 +452,7 @@ private fun SignCube(block: SignBlock, tone: SignBlockTone, dimmed: Boolean, tur
                     alpha = if (CubeTurn.frontVisible(a)) 1f else 0f
                 }
                 .drawBehind {
-                    drawBlockFace(tone, sheen = !dimmed)
+                    drawBlockFace(tone)
                     // The face turning away loses light.
                     val a = CubeTurn.angleDeg(turn()).coerceIn(0f, 90f)
                     drawFaceShade(0.32f * sin(a / 180f * PI.toFloat()))
@@ -507,7 +467,7 @@ private fun SignCube(block: SignBlock, tone: SignBlockTone, dimmed: Boolean, tur
                 fontFamily = SilboFibel,
                 fontWeight = FontWeight.Bold,
                 fontSize = (PathSignLayout.GlyphDp / fontScale).sp,
-                color = if (dimmed) SoftSand.copy(alpha = 0.6f) else WoodDark,
+                color = WoodDark,
                 maxLines = 1,
                 softWrap = false,
                 // Optical centre: the font's line box sits a touch low on capitals.
@@ -515,7 +475,7 @@ private fun SignCube(block: SignBlock, tone: SignBlockTone, dimmed: Boolean, tur
             )
         }
         val emoji = block.emoji
-        if (emoji != null && !dimmed) {
+        if (emoji != null) {
             Box(
                 Modifier
                     .size(PathSignLayout.BlockDp.dp)
@@ -561,11 +521,7 @@ private fun HalfPie(tint: Color, modifier: Modifier) {
 }
 
 /** Block grammar of the Zahlentürme: light edge top left, shadow bottom right, rim, sheen. */
-/**
- * @param sheen The glossy bar top left. Only lit blocks carry it: on a locked block's
- * dark wood it read as a mysterious stripe, not as light.
- */
-private fun DrawScope.drawBlockFace(tone: SignBlockTone, sheen: Boolean = true) {
+private fun DrawScope.drawBlockFace(tone: SignBlockTone) {
     val b = size.height
     val r = CornerRadius(b * 0.18f)
     drawRoundRect(
@@ -573,7 +529,6 @@ private fun DrawScope.drawBlockFace(tone: SignBlockTone, sheen: Boolean = true) 
         cornerRadius = r,
     )
     drawRoundRect(tone.rim, cornerRadius = r, alpha = 0.55f, style = Stroke(width = max(1f, b * 0.05f)))
-    if (!sheen) return
     drawRoundRect(
         Color.White,
         topLeft = Offset(b * 0.12f, b * 0.09f),
@@ -593,5 +548,5 @@ private fun toneFor(block: SignBlock): SignBlockTone = SignBlockTones[Math.floor
 
 private val BadgeSize = 24.dp
 
-/** Warmes Laternenlicht hinter erreichbaren Schildern. */
+/** Warmes Laternenlicht hinter den Schildern. */
 private val SignGlow = Color(0xFFFFC878)

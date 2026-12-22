@@ -7,8 +7,8 @@ Bei Konflikten mit Implementierungsdetails oder älteren Planabschnitten gelten 
 ## 1. Für wen die App da ist
 
 - Primäre Nutzer: Kinder im Vorschulalter (ca. 4–7 Jahre).
-- Eltern steuern nur selten und immer hinter derselben Kindersicherung: Hilfestufe und Freigabe der
-  Lektionsreihenfolge — nicht den Lerninhalt im Alltag.
+- Eltern steuern nur selten und immer hinter derselben Kindersicherung: die Hilfestufe — nicht
+  den Lerninhalt im Alltag.
 - Die App ist kostenlos, werbefrei und ohne Monetarisierung in der Produktidentität.
 - Offline nach Installation: Kernpraxis braucht kein Netz.
 
@@ -356,7 +356,7 @@ Der Bildwortschatz ist der Teil des Contents, der am schnellsten altert. Zwei Re
   ungedeckelt verdeckten die Hügel bei 34 Lektionen ab etwa Lektion 25 Himmel, Sterne und Laternen. Hinter den Hügeln steigen **ständig Himmelslaternen** auf (`SkyLanterns`):
   im Mittel alle 10 s eine, jede braucht 90–150 s bis über den oberen Rand und pendelt dabei
   leicht; ferne sind kleiner, langsamer und blasser. Sie sind reine Stimmung, ohne Aufgabe, und
-  stehen bei „Bewegung reduzieren" still — der Himmel ist dann trotzdem voll. Erreichbare
+  stehen bei „Bewegung reduzieren" still — der Himmel ist dann trotzdem voll. Alle
   Schilder leuchten warm (außer dem aktuellen, dort ist der Nebelring das Licht), Stern und
   Punktestand stehen hell auf dem Himmel. Ein Schild pro Lektion: **ABC-Klötze, frei am Weg
   stehend** (`PathSignNode`), ein Klotz pro Laut (§4); ein oder zwei Laute stehen
@@ -364,23 +364,25 @@ Der Bildwortschatz ist der Teil des Contents, der am schnellsten altert. Zwei Re
   **Kein Brett, kein Pfosten** (bis Oktober 2026 standen die Klötze auf einem Holzbrett an
   einem Pfosten). Der Zustand
   steht an den Abzeichen oben rechts: Stern = geschafft, halb gefüllte Scheibe in
-  `SkyBlueLight` = angefangen (früher die blaue Brettkontur — die einzige Brett-Farbe, die
-  sonst nirgends stand), Schloss = gesperrt; ohne Abzeichen = bereit. Die Klötze sind **Würfel**: vorn der Buchstabe,
-  an der Seite das Anlautbild. Nur **ein** Schild dreht seine Würfel: das offene, dessen
+  `SkyBlueLight` = angefangen (auch: zu Ende gespielt, aber mit Hilfe oder übersprungenen
+  Trainern); ohne Abzeichen = hier noch nichts getan. Die Klötze sind **Würfel**: vorn der Buchstabe,
+  an der Seite das Anlautbild. Nur **ein** Schild dreht seine Würfel: das, dessen
   Knoten der Fokuslinie am nächsten liegt (`PathFocus.turningIndex`, dieselbe Linie bei 42 %
   der Höhe, auf der der Pfad das aktuelle Schild parkt). Nach dem Öffnen ist das also das
   aktuelle Schild; scrollt das Kind, geht die Drehung an das Schild über, das dort zur Ruhe
-  kommt. Gesperrte und geplante Schilder drehen nie. Das Schild im Fokus dreht kurz nach
+  kommt. Das Schild im Fokus dreht kurz nach
   dem Öffnen (1,4 s) bzw. nach dem Hinscrollen (0,7 s) und dann alle ~9 s einmal
   nacheinander zum Bild, hält 1,6 s und dreht zurück („M … wie Mond" ohne Worte); verliert
   es den Fokus mitten in der Drehung, dreht es weich zurück. Alle anderen Schilder zeigen
   nur Buchstaben; so bleibt der Pfad ruhig. Die Drehung ersetzt den früher atmenden Ring des
   aktuellen Schilds und steht bei „Bewegung reduzieren" still. Der Nebelring bleibt dabei
   immer unter dem aktuellen Schild, auch wenn ein anderes im Fokus dreht. Der bereits zurückgelegte Teil des Weges ist wärmer
-  gezeichnet als der Rest. Gesperrte Schilder zeigen dunkle Klötze mit gedämpften, aber
-  lesbaren Buchstaben und ein Schloss; Bilder zeigen sie nicht.
-Gesperrte und noch nicht autorierte Schilder reagieren auf Tippen mit einem gesprochenen Hinweis —
-niemals mit einem stummen No-Op.
+  gezeichnet als der Rest.
+- **Nichts ist gesperrt** (Nutzerentscheidung, Dezember 2026): jede autorierte Lektion ist immer
+  antippbar und sieht auch so aus. Bis dahin öffnete eine Lektion erst nach der vorigen, mit
+  Schloss, dunklen Klötzen, Ansage „Das üben wir später.“ und einer Eltern-Option zum Aufheben.
+  Die Fibel-Reihenfolge zeigt jetzt allein die Markierung (Ring und Pfeil). Lektionen ohne Inhalt
+  (`planned`) stehen nicht auf dem Pfad: ein Schild, das nichts tut, wäre ein stummer No-Op.
 - **„Du bist hier“ = der Nebelring** (`PathFogRing`): das Schild der aktuellen Lektion steht
   in einem flachen Ring aus warmem Nebel (Breite : Höhe ≈ 6,5 : 1, Turmbreite + 2 × 20 dp,
   Mitte an der Unterkante der Klötze). Die hintere Hälfte liegt hinter den Klötzen, die
@@ -390,7 +392,7 @@ niemals mit einem stummen No-Op.
   `drawPoints` pro Hälfte), alle 3,2 s eine Nebelwelle (1 → 1,5, verblassend), das Band atmet
   in derselben Periode. Eine Uhr für alle Ringe, gezeichnet nur in der Zeichenphase; bei
   „Bewegung reduzieren" stehen Dunst und Körner still, keine Welle. Nur das aktuelle Schild
-  hat einen Ring — gesperrte und noch nicht erreichte nie. Er ersetzt die frühere Stecknadel
+  hat einen Ring. Er ersetzt die frühere Stecknadel
   (`SunCoral`, wippend), die einem Vorschulkind nichts sagte. Verworfen: glänzender
   Planetenring, punktiger Staubring, Fortschrittsring mit Segmenten, Ringe unter allen
   Schildern, Play-Knopf über dem Schild, zeigende Hand. Der Pfad scrollt beim Öffnen
@@ -402,18 +404,20 @@ niemals mit einem stummen No-Op.
   Lektion wie das Schild. Für TalkBack ist er Dekoration; bei „Bewegung reduzieren" steht er still.
   Der Pfad hat oben deshalb 188 dp Rand (`PathGeometry.DefaultMargin`), damit der Pfeil über dem
   ersten Schild nicht unter die Kopfzeile rutscht.
-- **Welches Schild aktuell ist** (`LessonGating.nextPlayable`): die erste **offene** Lektion
-  (erreicht und noch nicht durchgespielt) **hinter der zuletzt zu Ende gespielten**
-  (`LearnerProgress.lastFinishedLessonId`); gibt es dahinter keine, die erste offene überhaupt.
-  Durchgespielt zählt, nicht gemeistert: eine mit „Zeig mir" beendete Lektion bleibt
-  „angefangen", der Pfad zieht trotzdem weiter. Bis Oktober 2026 blieb er dort (und nach einem
+- **Welches Schild aktuell ist** (`LessonGating.nextLesson`): die erste noch **nicht beendete**
+  Lektion **hinter der zuletzt beendeten** (`LearnerProgress.lastFinishedLessonId`); gibt es
+  dahinter keine, die erste nicht beendete überhaupt. **Beendet heißt: das Ende erreicht**
+  (`LearnerProgress.finishedLessonIds`), auch mit „Zeig mir" oder übersprungenen Trainern. Das
+  Abzeichen bleibt dann „angefangen" — der Stern verlangt, dass jeder Trainer allein gelöst
+  wurde —, der Pfad zieht trotzdem weiter. Spielstände von vorher führen die Liste nicht; für sie
+  gilt bis zur nächsten geöffneten Lektion die alte Regel (jeder Trainer gelöst oder aufgelöst). Bis Oktober 2026 blieb er dort (und nach einem
   Abstecher an der ersten Lücke) stehen, und die Kinder spielten dieselbe Lektion noch einmal,
   weil sie einfach das markierte Schild antippten. Ein Abbruch mitten in der Lektion bewegt nichts.
-  **Sind alle Lektionen durchgespielt** (`LessonGating.allFinished`), gibt es weder Pfeil noch
+  **Sind alle Lektionen beendet** (`LessonGating.allFinished`), gibt es weder Pfeil noch
   Nebelring: sie bäten sonst dauerhaft darum, die letzte Lektion noch einmal zu spielen. Der Pfad
-  steht dann am letzten spielbaren Schild, alle Schilder bleiben antippbar.
-- **Nach dem Abschluss animiert der Fortschritt**, egal ob allein gelöst, mit Hilfe oder als
-  Wiederholung: das gerade geschaffte Schild springt einmal hoch und wirft einen Kranz aus zehn
+  steht dann am letzten Schild, alle Schilder bleiben antippbar.
+- **Nach dem Abschluss animiert der Fortschritt**, egal ob allein gelöst, mit Hilfe, mit
+  übersprungenen Trainern oder als Wiederholung: das gerade geschaffte Schild springt einmal hoch und wirft einen Kranz aus zehn
   Glühsternen samt Lichtring ab (`PathCelebration`, 1,1 s, ab 0,25 s). Danach (ab 1,15 s) hüpft
   der Pfeil im Bogen von Schild zu Schild zum nächsten, der Ring verblasst am alten Schild und
   wächst am neuen auf, die Trittspuren dazwischen werden warm, und die Ansicht scrollt mit.
@@ -423,30 +427,17 @@ niemals mit einem stummen No-Op.
   (`PathFocus.MaxHopNodes` — etwa eine frühe Lektion wiederholt, während das Ziel weit hinten
   liegt), läuft der Marker den Weg nicht ab, sondern steht sofort am Ziel: sonst raste er in
   1,5 s über den ganzen Pfad. Frames: `PathAdvanceShotTest`.
-- Mit der Eltern-Freigabe der Reihenfolge bleiben **noch nicht erreichte** gesperrte Schilder
-  abgedunkelt und behalten ihre Silhouetten, verlieren aber Schloss und „später“-Hinweis und sind
-  antippbar. Noch nicht autorierte Lektionen bleiben in jedem Fall gesperrt — sie haben keinen Inhalt.
-- **Eigener Fortschritt schlägt die Reihenfolgesperre**: was das Kind in einer Lektion getan hat,
-  ist die stärkere Aussage. Eine frei gespielte Lektion zeigt danach ihren echten Zustand
-  (angefangen bzw. geschafft mit Stern), bleibt antippbar und schaltet die folgende Lektion frei —
-  auch wenn die Eltern-Freigabe später wieder ausgeht. „Gesperrt“ heißt damit: in der
-  Fibel-Reihenfolge noch nicht erreicht **und** hier noch nichts getan. Ring und Pfeil folgen dabei
-  der zuletzt zu Ende gespielten Lektion: wer außer der Reihe eine Lektion beendet, bekommt das
-  Schild dahinter markiert, nicht die erste Lücke weiter vorn (die bleibt antippbar).
-- **Freischalten heißt durchgespielt, nicht fehlerfrei.** Die nächste Lektion öffnet, sobald in
-  der vorherigen jeder spielbare Trainer zu Ende gebracht wurde — allein gelöst **oder** über
-  „Zeig mir" aufgelöst (`LessonGating.isCompleted`). Der Stern am Schild (`Mastered`) verlangt
-  weiterhin, dass jeder Trainer allein gelöst wurde, hält den Pfad aber nicht mehr auf. Grund:
-  183 der 226 spielbaren Trainer haben genau eine Runde — ein einziges „Zeig mir" sperrte dort
-  die Folgelektion dauerhaft, obwohl die Lektion samt Feier zu Ende gespielt war. Das traf
-  genau das Kind, das die Hilfe gebraucht hat, war für es nicht erkennbar und ist damit eine
-  Strafe (§8).
-- Tippen auf ein freigeschaltetes Schild startet die Trainer-Session dieser Lektion — die
+- Tippen auf ein Schild startet die Trainer-Session dieser Lektion — die
   sechs autorierten Typen (Abschnitt 3), ergänzt um etwaige abgeleitete Zusatz-Trainer
   (Jagd, Wort-Detektiv).
 - Kein Domänen-Mix, keine Zufallsrotation: die Trainer-Reihenfolge ist didaktisch fix.
 - Vor/Zurück zwischen Runden ist **immer** möglich, unabhängig von Punkten/Fortschritt.
-- Fortschritt speichern nach jeder Antwort; unfertige Lektion wird beim Öffnen fortgesetzt.
+- Fortschritt speichern nach jeder Antwort. **Jede angefangene Lektion behält ihre Lesestelle**
+  (`LearnerProgress.pausedSessions`, ein Eintrag je Lektion): vom Pfad geöffnet geht sie dort
+  weiter, wo das Kind sie verlassen hat, auch wenn es dazwischen eine andere angefangen hat. Eine
+  beendete Lektion beginnt von vorn. Nach einem Neustart öffnet sich die zuletzt offene Lektion
+  direkt (`unfinishedSession`). Eine Lektion, die am Anfang gleich wieder verlassen wurde, gilt
+  nicht als angefangen.
 - Back in der Übung und der Zurück-Pfeil verlassen die Lektion **direkt** zum Pfad, ohne
   End-Screen — unabhängig von den Punkten. Der Zurück-Pfeil oben links verlangt dafür
   **Gedrückthalten** (0,8 s, `AbcHoldToExitButton`): ein Ring in `SunCoral` füllt sich,
@@ -471,8 +462,9 @@ niemals mit einem stummen No-Op.
   **native Overflow-Icon — drei senkrechte Punkte** (`Icons.Rounded.MoreVert`), keinen getippten
   ⋯-Glyph: Erwachsene erkennen daran ohne Text, dass hier ein Menü liegt, und ein Vektor wächst
   nicht mit der Schriftskalierung aus dem 48-dp-Knopf heraus. In der Lektion gibt es ihn nicht: dort führt der Weg zu den Einstellungen über das Verlassen der Lektion. Das Sheet
-  bietet die Hilfestufe (**Auto / Mit Hilfe / Ohne Hilfe**) und die Freigabe „Reihenfolge frei
-  wählbar“, die die Fortschrittssperre des Pfades aufhebt — sonst nichts. Kein Entwickler-Eintrag,
+  bietet die Hilfestufe (**Auto / Mit Hilfe / Ohne Hilfe**, je mit einem Halbsatz, was sie tut —
+  ändert sich das Verhalten, ändert sich der Satz in `strings.xml` mit) und zeigt darunter den
+  Lernstand („12 von 34 Lektionen beendet“) — sonst nichts. Kein Entwickler-Eintrag,
   auch nicht in Debug-Builds: die frühere Seite „TTS Debug“ ist entfernt, die Clip-Texte entstehen
   in `tools/tts`.
 - Ein **kurzer Tipp** auf das Drei-Punkte-Menü öffnet nichts, sondern zeigt den nativen Toast
@@ -566,7 +558,7 @@ niemals mit einem stummen No-Op.
   `ding` Erfolgs-Stern fliegt los/landet im Punktestand · `chime` Runde geschafft · `fanfare`
   Lektion geschafft (der Finale-Satz beginnt 0,7 s danach) · `tap` Ziffernblock · `blip`
   Spurensucher-Stern (Tonleiter über die Abspielrate) · `shuffle` Jagd mischt · `blubb` Tipp in der Ansage-Sperre · `blocked`
-  gesperrt, Fehlversuch im Rechnen. Kein Klang klingt nach „falsch" — auch `boing` und `blocked` sind weich.
+  Fehlversuch im Rechnen. Kein Klang klingt nach „falsch" — auch `boing` und `blocked` sind weich.
   **Tief und warm, nicht hell:** Grundtöne 150–800 Hz, reine Sinus-Töne mit höchstens einer
   leisen Oktave, keine Glocken-Obertöne, Tiefpass 3 kHz; der Generator bricht ab, wenn ein
   Klang im Mittel über 1,1 kHz liegt. Die erste Fassung (Glöckchen bis 2,7 kHz) war laut
@@ -1263,7 +1255,7 @@ Wenn eine Änderung vorgeschlagen wird, prüfen:
 | Ist ein neuer Finale-Satz länger als 7 Wörter oder eine Mini-Geschichte?     | Nein → Abschnitt 12, Validator prüft |
 | Wäre das Bild des Finale-Satzes in einem Kinderbuch denkbar?                 | Ja — sonst AI-Slop                   |
 | Zeigt der End-Screen eine Punktezahl?                                        | Nein → Punkte leben im Chrome/Pfad   |
-| Sieht eine geschaffte Lektion danach noch gesperrt aus (frei gewählte Reihenfolge)? | Nein → eigener Fortschritt schlägt die Sperre |
+| Wirkt eine noch nicht gespielte Lektion gesperrt?                            | Nein → alle Schilder leuchten, sie hat nur kein Abzeichen |
 | Erkennt das Kind ohne Text, welches Schild jetzt dran ist?                   | Ja → Nebelring + Auto-Scroll         |
 | Zeigt ein abgeleiteter Trainer ein Graphem, das die Lektion noch nicht kennt?  | Nein → Graphem-Tabelle ist lektionsbeschränkt |
 | Verlangt der Wort-Detektiv einen Tipp auf eine Form, die er nicht zeigt?       | Buchstaben nein → Paar `P · p`; Silben zeigen nur die Kleinform, der Treffer darf die Großform sein |

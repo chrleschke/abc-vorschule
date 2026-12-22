@@ -56,11 +56,6 @@ data class SessionSnapshot(
 @Serializable
 data class LearnerProgress(
     val parentMode: ParentMode = ParentMode.Auto,
-    /**
-     * Parent override of the progress-based lock, so a later lesson can be practised
-     * on purpose. Planned lessons stay locked regardless — they have no content.
-     */
-    val unlockAllLessons: Boolean = false,
     val points: Int = 0,
     /** Per-atom stats drive per-slot scaffolds. */
     val atomStats: Map<String, SkillStats> = emptyMap(),
@@ -68,13 +63,24 @@ data class LearnerProgress(
     val mathStats: Map<String, SkillStats> = emptyMap(),
     /** Per-trainer stats drive lesson state on the path. */
     val taskStats: Map<String, SkillStats> = emptyMap(),
+    /** Die zuletzt offene Lektion — in ihr startet die App nach einem Neustart. */
     val unfinishedSession: SessionSnapshot? = null,
     /**
-     * Die zuletzt bis zum Ende gespielte Lektion, egal ob allein gelöst, mit „Zeig mir"
-     * oder als Wiederholung. Der Pfad zeigt danach auf die nächste offene Lektion
-     * *hinter* ihr ([app.abcvorschule.progress.LessonGating.nextPlayable]) — sonst
-     * sprang er nach einem Abstecher zur ersten offenen zurück, und das Kind spielte
-     * dieselbe Lektion noch einmal, weil es einfach das markierte Schild antippte.
+     * Lesestelle je angefangener Lektion. Alle Lektionen sind frei wählbar, ein Kind
+     * kann also mehrere angefangen haben; ein einzelner Snapshot vergäße die erste,
+     * sobald es die zweite öffnet. Geschrieben über [LessonGating.pause], gelöscht über
+     * [LessonGating.finish].
+     */
+    val pausedSessions: Map<String, SessionSnapshot> = emptyMap(),
+    /**
+     * Alle Lektionen, deren Ende das Kind erreicht hat, auch mit übersprungenen
+     * Trainern. null = Spielstand von vor Dezember 2026, siehe [LessonGating.finishedIds].
+     */
+    val finishedLessonIds: Set<String>? = null,
+    /**
+     * Die zuletzt bis zum Ende gespielte Lektion, egal ob allein gelöst, mit „Zeig mir",
+     * mit übersprungenen Trainern oder als Wiederholung. Der Pfad zeigt danach auf die
+     * nächste noch nicht beendete Lektion *hinter* ihr ([LessonGating.nextLesson]).
      */
     val lastFinishedLessonId: String? = null,
 )

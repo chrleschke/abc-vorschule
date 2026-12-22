@@ -14,17 +14,22 @@
     <!-- Hinweis auf die Long-Press-Geste, wenn ein kurzer Tipp am Parent-Gate landet. -->
     <string name="parent_gate_hint">Lange drücken für das Eltern-Menü</string>
     <string name="parent_section_difficulty">Hilfestufe</string>
-    <string name="parent_unlock_all">Reihenfolge frei wählbar</string>
+    <string name="parent_section_progress">Lernstand</string>
+    <string name="parent_progress">%1$d von %2$d Lektionen beendet</string>
     <string name="mode_auto">Auto</string>
+    <!-- Was die Stufen wirklich tun: ProgressionEngine (Auto) und MathHinting.inputFor. -->
+    <string name="mode_auto_explanation">Hilfe verschwindet, wenn etwas sitzt, und kommt zurück, wenn es hakt</string>
     <string name="mode_beginner">Mit Hilfe</string>
+    <string name="mode_beginner_explanation">Wörter sind blass vorgezeichnet, beim Rechnen stehen drei Zahlen zur Wahl</string>
     <string name="mode_advanced">Ohne Hilfe</string>
+    <string name="mode_advanced_explanation">Felder bleiben leer, Rechenergebnisse werden eingetippt</string>
     <string name="speaker">Vorlesen</string>
     <string name="resolve">Auflösen</string>
     <string name="nav_back">Zurück</string>
     <string name="nav_forward">Weiter</string>
     <string name="back_to_path">Zurück zum Pfad</string>
-    <string name="lesson_locked">Noch gesperrt</string>
     <string name="lesson_available">Bereit</string>
+    <string name="lesson_started">Angefangen</string>
     <string name="lesson_mastered">Geschafft</string>
     <!-- Was der Nebelring („du bist hier“) auf dem Pfad sichtbar sagt, für TalkBack. -->
     <string name="lesson_current">jetzt dran</string>

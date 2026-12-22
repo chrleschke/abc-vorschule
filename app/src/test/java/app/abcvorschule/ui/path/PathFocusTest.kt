@@ -2,7 +2,6 @@ package app.abcvorschule.ui.path
 
 import app.abcvorschule.content.Lesson
 import app.abcvorschule.content.LessonStatus
-import app.abcvorschule.progress.LessonState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -22,32 +21,8 @@ class PathFocusTest {
 
     @Test
     fun headFollowsTheHighlightedLesson() {
-        val states = mapOf("l0" to LessonState.Mastered, "l1" to LessonState.Available)
-        assertEquals(1, PathFocus.headIndex(lessons, states, "l1"))
-    }
-
-    @Test
-    fun headFallsBackToTheFurthestReachedLessonWithoutAHighlight() {
-        val states = mapOf("l0" to LessonState.Mastered, "l1" to LessonState.InProgress)
-        assertEquals(1, PathFocus.headIndex(lessons, states, null))
-        assertEquals(1, PathFocus.headIndex(lessons, states, "not-in-this-pack"))
-    }
-
-    @Test
-    fun headIsMinusOneOnAnUntouchedPathWithoutAHighlight() {
-        assertEquals(-1, PathFocus.headIndex(lessons, emptyMap(), null))
-    }
-
-    @Test
-    fun headStaysOnTheFibelOrderWhenALaterLessonWasFinishedOutOfOrder() {
-        // Free order: l3 is mastered while l0 is still the highlight. The marker — and
-        // with it the warm stretch of trail — must not jump ahead to l3; that lesson
-        // shows its own progress on its own sign.
-        val states = mapOf(
-            "l0" to LessonState.Available,
-            "l3" to LessonState.Mastered,
-        )
-        assertEquals(0, PathFocus.headIndex(lessons, states, "l0"))
+        assertEquals(1, PathFocus.headIndex(lessons, "l1"))
+        assertEquals(-1, PathFocus.headIndex(lessons, null))
     }
 
     @Test
