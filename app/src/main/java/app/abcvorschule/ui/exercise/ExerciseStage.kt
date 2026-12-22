@@ -17,6 +17,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.isFinite
 import androidx.compose.ui.zIndex
@@ -66,6 +67,15 @@ enum class AnswerAnchor {
 private const val PromptHeightFraction = 0.58f
 
 /**
+ * Untergrenze des Antwortblocks im [AnswerAnchor.BelowCenter]-Modus. Der Anteil gilt,
+ * solange dem Block darüber (Lautsprecher und Aufgabe) [promptMin] bleibt; auf kurzen
+ * Geräten gibt zuerst der leere Platz unter den Antworten nach. Nur die Untergrenze —
+ * was der Antwortblock für seinen Inhalt braucht, bekommt er in jedem Fall.
+ */
+internal fun belowCenterAnswersMinHeight(stage: Dp, promptMin: Dp): Dp =
+    minOf(stage * (1f - PromptHeightFraction), stage - promptMin).coerceAtLeast(0.dp)
+
+/**
  * Bühne einer Übung: Speaker-Kopfzeile ganz oben, darunter der Aufgabenblock,
  * darunter der Antwortblock, alle drei auf 420dp Breite gedeckelt, damit nichts
  * am Bildschirmrand klebt.
@@ -86,6 +96,9 @@ private const val PromptHeightFraction = 0.58f
  * 305dp im Spurensucher, 425dp im Silben-Verschmelzer). Als ungewichtetes
  * erstes Kind der Bühne sitzt er in jedem Trainer auf derselben Höhe, direkt
  * unter Fortschritt und Punktestand.
+ * @param promptMinHeight Nur für [AnswerAnchor.BelowCenter]: so viel Höhe sollen Kopf und
+ * Aufgabenblock mindestens behalten, siehe [belowCenterAnswersMinHeight]. Vorbelegung 0:
+ * es gilt allein der Anteil.
  * @param promptAboveAnswers Zeichnet den Aufgabenblock über dem Antwortblock statt
  * darunter. Named exception wie [answerAnchor]: `Column` zeichnet ihre Kinder in
  * Deklarationsreihenfolge, der Aufgabenblock kommt zuerst und liegt damit normalerweise
@@ -105,6 +118,7 @@ private const val PromptHeightFraction = 0.58f
 fun ExerciseStage(
     modifier: Modifier = Modifier,
     answerAnchor: AnswerAnchor = AnswerAnchor.Bottom,
+    promptMinHeight: Dp = 0.dp,
     promptAboveAnswers: Boolean = false,
     answersBackdrop: (DrawScope.() -> Unit)? = null,
     promptChrome: @Composable ColumnScope.() -> Unit = {},
@@ -119,7 +133,7 @@ fun ExerciseStage(
         // ist immer beschränkt; wer diese Bühne aber einmal in eine scrollbare Spalte
         // hängt, soll ein brauchbares Layout bekommen statt eines absurden.
         val answersMinHeight = if (maxHeight.isFinite) {
-            maxHeight * (1f - PromptHeightFraction)
+            belowCenterAnswersMinHeight(maxHeight, promptMinHeight)
         } else {
             0.dp
         }

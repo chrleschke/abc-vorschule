@@ -103,7 +103,6 @@ fun SentencePictureTrainer(
         BookPageContent(
             sentence = round.promptTts,
             picture = emojisOf(round.correctAtomIds, pack),
-            pictureCount = round.correctAtomIds.size,
         )
     }
 
@@ -198,6 +197,9 @@ fun SentencePictureTrainer(
         // Der Aufgabenblock trägt das Buch — am unteren Rand verdeckt die tippende
         // Hand sonst genau die Bildkarten, die die ganze Aufgabe sind.
         answerAnchor = AnswerAnchor.BelowCenter,
+        // Auf kurzen Geräten rückt der leere Tisch unter den Karten zuerst nach, damit
+        // der Bildrahmen im Buch ein Ziel bleibt (SentenceBookSizing).
+        promptMinHeight = SentenceBookSizing.StagePromptDp.dp,
         // Der Lesetisch liegt außerhalb des Ruhens: er gehört zur Welt, nicht zur Aufgabe.
         answersBackdrop = { drawReadingTable() },
         promptChrome = {
@@ -400,13 +402,17 @@ private const val CardsInRiseDp = 14f
 /** Periode des ruhigen Glimmens der Balken beim Vorlesen. */
 private const val BarBreathS = 1.8f
 
+/** Stärke des Holzrahmens, stark genug, dass das Holz als Rahmen liest. */
+private const val CardFrameDp = 5f
+
 /**
  * Innenabstand der Karte je Seite; zugleich der Abzug für die Emoji-
- * Breitenrechnung. 4dp statt vormals 10dp: ohne Füllfläche muss der Rahmen keine
- * Fläche mehr einfassen, und jedes eingesparte dp landet direkt im Breitendeckel
- * der Emoji-Reihe — bei drei Emojis ist die Breite die bindende Grenze.
+ * Breitenrechnung: der Holzrahmen plus 1dp Luft. Der Rahmen wird **über** den
+ * Kartenrand gezeichnet, nicht außen herum — mit weniger Abstand als seiner Stärke
+ * (bis Dezember 2026 waren es 4dp) liegt das letzte Bild unter dem Holz. Mehr als
+ * nötig soll es nicht sein: bei drei Emojis ist die Breite die bindende Grenze.
  */
-private const val CardPaddingHorizontalDp = 4f
+private const val CardPaddingHorizontalDp = CardFrameDp + 1f
 
 /** Abstand der beiden Karten in der Reihe, ebenfalls Breitenbudget der Emojis. */
 private const val CardGapDp = 8f
@@ -461,7 +467,7 @@ private fun PictureCard(
     BoxWithConstraints(modifier = modifier.onGloballyPositioned { onPlaced(it.boundsInRoot()) }) {
         val contentWidthDp = (maxWidth.value - 2 * CardPaddingHorizontalDp).coerceAtLeast(1f)
         val emojiSp = SentencePictureCardSizing.emojiSp(
-            atomCount = atomIds.size,
+            pictureCount = SentencePictureCardSizing.pictureCount(emojis),
             contentWidthDp = contentWidthDp,
             fontScale = fontScale,
         )
@@ -494,10 +500,9 @@ private fun PictureCard(
                 // die Fläche hält die Emojis hell.
                 .shadow(elevation = 8.dp, shape = RoundedCornerShape(22.dp))
                 .background(IslandCream, RoundedCornerShape(22.dp))
-                // Der Rahmen ist 5dp stark, damit das Holz als Rahmen liest; LeafGreen
-                // markiert weiter die richtige Karte (§10), auf IslandCream mit gut 3:1.
+                // LeafGreen markiert weiter die richtige Karte (§10), auf IslandCream mit gut 3:1.
                 .border(
-                    width = 5.dp,
+                    width = CardFrameDp.dp,
                     color = if (highlight) LeafGreen else FrameWood,
                     shape = RoundedCornerShape(22.dp),
                 )

@@ -125,8 +125,11 @@ die verbliebenen Nummern bleiben, wie Code und Design-Dokumente sie nennen:
     `CreamElevated`-Grund verdunkelte die Emojis, ohne die Kartengrenze
     sichtbarer zu machen), stehen mit ihrer Oberkante knapp unterhalb der
     Bildschirmmitte, und die Emoji-Reihe füllt die Karte so weit die Breite es
-    zulässt. Ein Fehltipp wird **bewegt** quittiert, nicht gefärbt: die getippte
-    Karte wackelt (`SentencePictureCardShake`), dazu `nudge`-Haptik und der Satz
+    zulässt — **vollständig innerhalb des Holzrahmens**. Gerechnet wird mit dem
+    wirklichen Vorschub der Emoji-Schrift (1,2451 em, `EmojiAdvanceEm`; der Test liest
+    ihn aus der Schriftdatei) und mit der Zahl der **Bilder**, nicht der Atome: „Eier",
+    „Äpfel" und „Bäume" sind je zwei Bilder. Ein Fehltipp wird **bewegt** quittiert,
+    nicht gefärbt: die getippte Karte wackelt (`SentencePictureCardShake`), dazu `nudge`-Haptik und der Satz
     erneut — kein Rot, §8 und §10 gelten unverändert. Ein Treffer bringt die
     richtige Karte ins Buch: getippt fliegt sie im Bogen in den Bildrahmen, gezogen
     rastet sie dort ein, wo sie losgelassen wurde; die andere Karte blendet aus, und
@@ -822,12 +825,20 @@ niemals mit einem stummen No-Op.
   eine **Untergrenze für den Antwortblock**, keine feste Höhe für den
   Aufgabenblock: der Antwortblock darf über die Marke hinaus nach oben wachsen,
   wenn Karten und Systemschriftgröße mehr Platz brauchen; das Buch nimmt,
-  was übrig bleibt, und der Rahmen schrumpft zuerst. Bis Oktober 2026 waren es 52 %:
+  was übrig bleibt. **Der Bildrahmen bleibt dabei mindestens 64 dp hoch**
+  (`SentenceBookSizing`), denn er ist das Ziel beim Ziehen; bis Dezember 2026 schrumpfte
+  er zuerst und war auf 360×640 dp nur noch ein Strich. Auf kurzen Geräten gibt
+  stattdessen Leerraum nach, in dieser Reihenfolge: der leere Tisch unter den Karten
+  (die Kartenreihe rückt tiefer), dann alle senkrechten Abstände des Buchs im selben
+  Verhältnis, höchstens auf 6 dp über und 14 dp unter dem Buch, 14 dp Innenrand, 14 dp
+  zwischen Rahmen und Balken und 28 dp Zeilenabstand. Ohne deutsches TTS wird zuletzt
+  der Satz kleiner (24 → 16 sp). Die Karten behalten ihre Größe. Prüfung über alle
+  Runden: `SentencePictureFitTest` (instrumentiert). Bis Oktober 2026 waren es 52 %:
   seit „Zeig mir" entfallen ist und das Buch zwei Zeilen Balken, mehr Seitenrand und
   Luft zum Lautsprecher bekommen hat (Nutzer-Feedback „etwas höher"), blieb dort unter
   den Karten nur leerer Tisch, während der Rahmen zu flach wurde. Proportionen der
-  Seite: 14 dp Luft unter dem Lautsprecher, Innenrand 38/30 dp seitlich und 26 dp oben
-  und unten, 28 dp zwischen Rahmen und Balken, 38 dp Zeilenabstand der Balken. Für alle
+  Seite, wo genug Höhe ist (alle üblichen Telefone): 14 dp Luft unter dem
+  Lautsprecher, Innenrand 38/30 dp seitlich und 26 dp oben und unten, 28 dp zwischen Rahmen und Balken, 38 dp Zeilenabstand der Balken. Für alle
   anderen Übungen bleibt `AnswerAnchor.Bottom` die Vorbelegung und damit die
   Grundform.
 

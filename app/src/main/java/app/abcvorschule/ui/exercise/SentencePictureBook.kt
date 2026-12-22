@@ -35,7 +35,9 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -67,7 +69,6 @@ internal data class BookPageContent(
     val sentence: String,
     /** Die Emojis der richtigen Karte — das Bild, das am Ende im Rahmen steht. */
     val picture: String,
-    val pictureCount: Int,
 )
 
 /**
@@ -91,18 +92,33 @@ internal fun ReadingBook(
     onFrameBounds: (Rect) -> Unit,
     onPictureSp: (Float) -> Unit,
     modifier: Modifier = Modifier,
-) {
+) = BoxWithConstraints(modifier) {
+    // Drei Zeilen Satz als Maß, wie drei Zeilen Balken: das Buch bleibt über die Runden gleich groß.
+    val sentenceDp = if (ttsAvailable) {
+        null
+    } else {
+        with(LocalDensity.current) {
+            val line = SentenceBookSizing.SentenceSp.first() * SentenceBookSizing.SentenceLineEm
+            SentenceBookSizing.ReferenceRows * line.sp.toDp().value
+        }
+    }
+    val sizing = SentenceBookSizing.fit(maxHeight.value, sentenceDp)
     Box(
-        modifier = modifier
+        modifier = Modifier
+            .fillMaxSize()
             // Die Seite reicht etwas weiter an die Bildschirmränder als der übrige
             // Aufgabenblock — der Falz sitzt nah am linken Rand, damit vom linken
             // Blatt nur ein Streifen bleibt, und der Einband endet knapp vor dem rechten.
             .bleed(start = BleedStartDp.dp, end = BleedEndDp.dp)
-            .padding(top = BookTopGapDp.dp + CoverMarginDp.dp, bottom = CoverMarginDp.dp + BookBottomGapDp.dp)
-            .drawBehind { drawBookBinding() },
+            .padding(
+                top = (sizing.topGapDp + sizing.coverDp).dp,
+                bottom = (sizing.coverDp + sizing.bottomGapDp).dp,
+            )
+            .drawBehind { drawBookBinding(sizing.coverDp.dp) },
     ) {
         BookPage(
             content = page,
+            sizing = sizing,
             ttsAvailable = ttsAvailable,
             landed = landed,
             glow = glow,
@@ -123,6 +139,7 @@ internal fun ReadingBook(
             // Vorderseite: die alte Seite mit ihrem Bild klappt um den Falz nach links.
             BookPage(
                 content = turningFrom,
+                sizing = sizing,
                 ttsAvailable = ttsAvailable,
                 landed = { if (turningFromFilled) 1f else 0f },
                 glow = { 0f },
@@ -158,6 +175,7 @@ internal fun ReadingBook(
 @Composable
 private fun BookPage(
     content: BookPageContent,
+    sizing: SentenceBookSizing,
     ttsAvailable: Boolean,
     landed: () -> Float,
     glow: () -> Float,
@@ -165,9 +183,11 @@ private fun BookPage(
     onPictureSp: (Float) -> Unit,
     tagged: Boolean,
     modifier: Modifier = Modifier,
-) {
+) = BoxWithConstraints(modifier) {
+    val pageHeightDp = maxHeight.value
     Column(
-        modifier = modifier
+        modifier = Modifier
+            .fillMaxSize()
             .drawBehind {
                 drawRoundRect(PagePaper, cornerRadius = CornerRadius(4.dp.toPx()))
                 // Der Falz: links ein weicher Schatten, der nach 12 % der Seite ausläuft.
@@ -180,12 +200,12 @@ private fun BookPage(
                     ),
                 )
             }
-            .padding(start = PagePadStartDp.dp, end = PagePadEndDp.dp, top = PagePadVerticalDp.dp, bottom = PagePadVerticalDp.dp),
-        verticalArrangement = Arrangement.spacedBy(FrameToBarsDp.dp),
+            .padding(start = PagePadStartDp.dp, end = PagePadEndDp.dp, top = sizing.pagePadVerticalDp.dp, bottom = sizing.pagePadVerticalDp.dp),
+        verticalArrangement = Arrangement.spacedBy(sizing.frameToBarsDp.dp),
     ) {
         PictureFrame(
             picture = content.picture,
-            pictureCount = content.pictureCount,
+            insetDp = sizing.pictureInsetDp,
             landed = landed,
             onPictureSp = onPictureSp,
             modifier = Modifier
@@ -202,20 +222,48 @@ private fun BookPage(
                 ),
         )
         if (ttsAvailable) {
-            WordBars(sentence = content.sentence, glow = glow, modifier = Modifier.fillMaxWidth())
+            WordBars(sentence = content.sentence, glow = glow, rowGapDp = sizing.barRowGapDp, modifier = Modifier.fillMaxWidth())
         } else {
             // Ohne deutsches TTS liest ein Erwachsener vor — die eine Situation, in der
             // der Satz als Text auf der Seite steht (§7). Er ersetzt die Balken.
-            Text(
-                text = content.sentence,
-                style = MaterialTheme.typography.headlineSmall,
-                color = WarmInk,
-                textAlign = TextAlign.Start,
+            FallbackSentence(
+                sentence = content.sentence,
+                maxHeightDp = pageHeightDp - 2 * sizing.pagePadVerticalDp - sizing.frameToBarsDp - SentenceBookSizing.MinFrameDp,
                 modifier = Modifier
                     .fillMaxWidth()
                     .then(if (tagged) Modifier.testTag("sentence_picture_fallback_text") else Modifier),
             )
         }
+    }
+}
+
+/**
+ * Der Satz als Text, in der größten Schrift aus [SentenceBookSizing.SentenceSp], die in
+ * [maxHeightDp] passt — der Rest der Seite gehört dem Bildrahmen.
+ */
+@Composable
+private fun FallbackSentence(sentence: String, maxHeightDp: Float, modifier: Modifier = Modifier) {
+    val measurer = rememberTextMeasurer()
+    val base = MaterialTheme.typography.headlineSmall
+    BoxWithConstraints(modifier) {
+        val density = LocalDensity.current
+        val width = constraints.maxWidth
+        val style = remember(sentence, width, maxHeightDp, density, base) {
+            val styles = SentenceBookSizing.SentenceSp.map { sp ->
+                base.copy(fontSize = sp.sp, lineHeight = (sp * SentenceBookSizing.SentenceLineEm).sp)
+            }
+            val maxPx = with(density) { maxHeightDp.dp.toPx() }
+            styles.firstOrNull { style ->
+                measurer.measure(sentence, style, constraints = Constraints(maxWidth = width)).size.height <= maxPx
+            } ?: styles.last()
+        }
+        Text(
+            text = sentence,
+            style = style,
+            color = WarmInk,
+            textAlign = TextAlign.Start,
+            modifier = Modifier.fillMaxWidth(),
+        )
     }
 }
 
@@ -226,7 +274,7 @@ private fun BookPage(
 @Composable
 private fun PictureFrame(
     picture: String,
-    pictureCount: Int,
+    insetDp: Float,
     landed: () -> Float,
     onPictureSp: (Float) -> Unit,
     modifier: Modifier = Modifier,
@@ -239,11 +287,11 @@ private fun PictureFrame(
         // Dieselbe Breitenrechnung wie auf der Karte, dazu ein Deckel aus der Höhe:
         // der Rahmen ist breiter als hoch, die Karte nicht.
         val byWidth = SentencePictureCardSizing.emojiSp(
-            atomCount = pictureCount,
-            contentWidthDp = (maxWidth.value - 2 * FramePictureInsetDp).coerceAtLeast(1f),
+            pictureCount = SentencePictureCardSizing.pictureCount(picture),
+            contentWidthDp = (maxWidth.value - 2 * insetDp).coerceAtLeast(1f),
             fontScale = fontScale,
         )
-        val byHeight = (maxHeight.value - 2 * FramePictureInsetDp) / (EmojiLineEm * maxOf(fontScale, 1f))
+        val byHeight = (maxHeight.value - 2 * insetDp) / (EmojiLineEm * maxOf(fontScale, 1f))
         val pictureSp = minOf(byWidth, byHeight).coerceAtLeast(SentencePictureCardSizing.MinEmojiSp)
         SideEffect { onPictureSp(pictureSp) }
         Text(
@@ -260,17 +308,17 @@ private fun PictureFrame(
 
 /** Die Wort-Balken, ein Balken je Wort; sie leuchten in `SunCoral`, solange vorgelesen wird. */
 @Composable
-private fun WordBars(sentence: String, glow: () -> Float, modifier: Modifier = Modifier) {
+private fun WordBars(sentence: String, glow: () -> Float, rowGapDp: Float, modifier: Modifier = Modifier) {
     BoxWithConstraints(modifier) {
         val layout = remember(sentence, maxWidth) { SentenceBarSizing.layout(sentence, maxWidth.value) }
         Canvas(
             Modifier
                 .fillMaxWidth()
-                .height(layout.heightDp.dp),
+                .height(layout.heightDp(rowGapDp).dp),
         ) {
             val color = lerp(BarIdle, SunCoral, glow().coerceIn(0f, 1f))
             val h = SentenceBarSizing.BarHeightDp.dp.toPx()
-            val pitch = (SentenceBarSizing.BarHeightDp + SentenceBarSizing.RowGapDp).dp.toPx()
+            val pitch = (SentenceBarSizing.BarHeightDp + rowGapDp).dp.toPx()
             layout.bars.forEach { bar ->
                 drawRoundRect(
                     color = color,
@@ -300,8 +348,8 @@ internal fun DrawScope.drawReadingTable() {
 }
 
 /** Einband, linke Seite und Seitendicke — alles außerhalb der rechten Seite. */
-private fun DrawScope.drawBookBinding() {
-    val m = CoverMarginDp.dp.toPx()
+private fun DrawScope.drawBookBinding(cover: Dp) {
+    val m = cover.toPx()
     val far = 400.dp.toPx()
     drawRoundRect(
         CoverRed,
@@ -425,34 +473,16 @@ private fun Modifier.bleed(start: Dp, end: Dp): Modifier = layout { measurable, 
 private const val BleedStartDp = 6f
 private const val BleedEndDp = 12f
 
-/**
- * Luft zwischen Lautsprecher und Oberkante des Einbands. Ohne sie klebte das Buch am
- * Lautsprecher (Nutzer-Feedback Oktober 2026), mit dem Leuchtring des Nacht-Chromes
- * wirkte der Knopf wie aufs Buch gelegt.
- */
-private const val BookTopGapDp = 14f
-
-/** Einband über und unter der Seite. */
-private const val CoverMarginDp = 8f
-
 /** Einband rechts neben der Seite (darin die Seitendicke). */
 private const val CoverRightDp = 12f
-
-/** Luft unter dem Buch bis zur Tischkante. */
-private const val BookBottomGapDp = 22f
 
 /** Die Tischkante liegt so weit über der Oberkante der Kartenreihe. */
 private const val TableAboveCardsDp = 16f
 
-// Innenränder der Seite und Luft zwischen Rahmen und Balken. Großzügiger als im ersten
-// Wurf (34/26/20/18): mit zwei Zeilen Balken soll die Seite wie eine Buchseite mit Rand
-// lesen, nicht wie ein bis an die Kanten gefülltes Formular.
+// Seitliche Innenränder der Seite; die Maße in der Höhe stehen in SentenceBookSizing.
 private const val PagePadStartDp = 38f
 private const val PagePadEndDp = 30f
-private const val PagePadVerticalDp = 26f
-private const val FrameToBarsDp = 28f
 private const val FrameCornerDp = 16f
-private const val FramePictureInsetDp = 14f
 
 /** Zeilenhöhe eines Emoji-Glyphen als Vielfaches der Schriftgröße. */
 private const val EmojiLineEm = 1.25f

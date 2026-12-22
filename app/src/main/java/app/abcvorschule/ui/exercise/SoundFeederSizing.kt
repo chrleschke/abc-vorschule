@@ -32,8 +32,9 @@ object SoundFeederSizing {
      * mehr so breit wie der alte Geisterkörper, und der Fleck muss innerhalb bleiben.
      */
     const val BellyWidthFraction = 0.62f
-    /** Vorschub eines Buchstabens als Vielfaches der Schriftgröße (Näherung wie
-     * `SentencePictureCardSizing.EmojiAdvanceEm`). */
+    /** Vorschub eines Buchstabens als Vielfaches der Schriftgröße, eine Näherung für
+     * Silbo Fibel: „S" 0,61, „Sch" 0,57, „Ei" 0,45. Nur „M" (0,91) und „W" (1,04) sind
+     * breiter — als einzelner Buchstabe deckelt sie [MaxBellyGlyphSp] lange vorher. */
     const val GlyphAdvanceEm = 0.62f
     const val MaxBellyGlyphSp = 36f
     /**
