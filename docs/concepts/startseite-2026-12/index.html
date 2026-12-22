@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><title>Silbo Startseite Konzept</title>
+<meta name="claude:search" content="Konzeptseite für die Startseite einer Lern-App für Vorschulkinder: vier Richtungen als bedienbare Telefon-Entwürfe im Vergleich zum heutigen Lernpfad, darunter ein Karussell mit Bildkarten. Mit Empfehlung, Nachteilen und einem kleinen Kindertest. Dunkle Abendlandschaft, warme Papierkarten.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="proto.css">
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:20px}
+body{margin:0;background:#1c1a42;color:#f3ead6;font:17px/1.55 Fibel,Verdana,sans-serif;overflow-x:clip}
+section,header{padding:clamp(36px,5vw,72px) max(5vw,18px)}
+section>*,header>*{max-width:1240px;margin-inline:auto}
+h1,h2,h3{font-family:Baloo,Verdana,sans-serif;line-height:1.08;margin:0 0 .5em;text-wrap:balance}
+h1{font-size:clamp(34px,4.6vw,52px);font-weight:700}h2{font-size:clamp(28px,3.2vw,38px);font-weight:700}h3{font-size:21px;font-weight:700;margin-bottom:.3em}
+p{margin:0 0 1em;max-width:66ch}a{color:#ffce8a}ul,ol{margin:0 0 1em;padding-left:1.2em;max-width:66ch}li{margin-bottom:.45em}
+.klein{font-size:15px;color:#d3c8c9}
+.b2{background:#2a2350}.b3{background:#4b2f58}.b4{background:#132327}.b5{background:#1d3035}
+header{display:grid}.kopf{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,300px);gap:clamp(24px,5vw,72px);align-items:center;width:100%}
+.lead{font-size:20px;line-height:1.45}
+.cap{min-height:3.2em;margin:16px 0 0;font-size:15px;line-height:1.4;text-align:center;color:#f3ead6}
+.cap b{color:#ffce8a}
+.knopf{font:600 16px Baloo,sans-serif;color:#1c1a42;background:#ffce8a;border:0;border-radius:24px;padding:11px 20px;min-height:46px;cursor:pointer}
+.knopf.z{background:#ffffff1c;color:#f3ead6}.knopf[aria-pressed=true]{background:#f3ead6;color:#1c1a42}
+.knopf:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.reihe{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 18px}
+.befund{display:grid;grid-template-columns:minmax(0,270px) minmax(0,1fr);gap:clamp(24px,5vw,64px);align-items:start}
+.bild{display:block;width:100%;border-radius:20px;box-shadow:0 0 0 5px #0b0a1c}
+.sechs{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:22px 34px}
+.sechs p{margin:0}
+.zwei{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:20px 56px}
+.streifen{overflow-x:auto;padding:8px 6px 22px;margin-bottom:22px;max-width:1252px}
+.fuenf{display:grid;grid-template-columns:repeat(5,minmax(196px,1fr));gap:20px;min-width:1070px}
+.fuenf h3{font-size:18px;text-align:center;margin:0 0 12px}
+.fuenf img{display:block;width:100%;aspect-ratio:400/860;object-fit:cover;object-position:top;border-radius:9%/4.2%;box-shadow:0 0 0 5px #0b0a1c}
+.richt{display:grid;grid-template-columns:minmax(0,310px) minmax(0,1fr);gap:clamp(24px,5vw,72px);align-items:start}
+.richt dl{margin:0 0 1em;display:grid;gap:14px}.richt dt{font:700 17px Baloo,sans-serif;color:#ffce8a}.richt dd{margin:0;max-width:62ch}
+.rang{display:inline-block;font:700 15px Baloo,sans-serif;background:#ffce8a;color:#1c1a42;border-radius:14px;padding:3px 13px;margin-bottom:12px}
+.rang.r{background:#ffffff24;color:#f3ead6}
+table{border-collapse:collapse;width:100%;font-size:16px}th,td{text-align:left;padding:11px 14px 11px 0;border-bottom:1px solid #ffffff2b;vertical-align:top}th{font-family:Baloo;font-weight:700}td:first-child{font-weight:700}
+#voll{position:fixed;inset:0;z-index:50;background:#0b0a1c;display:none;place-items:center}#voll.an{display:grid}
+#voll .ph{border-radius:0;box-shadow:none;width:min(100vw,calc(100dvh*400/860))}
+#voll .zu{position:absolute;right:4px;bottom:4px;z-index:3;font:14px Baloo;color:#ffffffb0;background:#0006;border:0;border-radius:12px;min-height:44px;padding:0 12px}
+@media(max-width:760px){.kopf,.befund,.richt{grid-template-columns:minmax(0,1fr)}.kopf .ph,.richt .ph,.befund img{max-width:300px;margin-inline:auto}table{font-size:14px}}
+</style></head><body>
+
+<header><div class="kopf"><div>
+<h1>Die Startseite soll wie eine Auswahl aussehen, nicht wie ein Spielbrett</h1>
+<p class="lead">Empfehlung: Richtung B, ein Karussell aus großen Bildkarten in der vorhandenen Abendlandschaft. Eine Karte ist eine Lektion, die Nachbarkarten ragen ins Bild, die Karte in der Mitte sagt ihre Laute an.</p>
+<p>Orientierung gibt das Anlautbild, die Reihenfolge bleibt die der Fibel. Das ABC kommt nur dort vor, wo jemand einen bestimmten Buchstaben sucht. Der Entwurf ist bedienbar: wischen, Karte antippen, oben rechts das Raster öffnen.</p>
+<p class="klein">Entwurf, nichts davon ist in der App. Laute und Bilder stammen aus dem echten Lektionsinhalt, der Punktestand 148 ist ein Beispiel.</p>
+</div><div><div class="ph" data-live="B" data-n="1"></div><p class="cap" aria-live="off"></p></div></div></header>
+
+<section class="b2"><h2>Was heute nach Spielfeld aussieht</h2>
+<div class="befund"><img class="bild" src="heute-lektion12.webp" alt="Heutige Startseite bei Lektion 12: bunte Buchstabenklötze auf einem gepunkteten Weg, darüber ein goldener Pfeil, ringsum Himmelslaternen">
+<div class="sechs">
+<div><h3>Die Lektionen sehen aus wie Spielsteine</h3><p>Glänzende, bunte Klötze, gestapelt und leicht schief. In den Übungen selbst werden Klötze gezogen und zusammengesetzt. Dieselbe Form bedeutet hier plötzlich „öffnen“.</p></div>
+<div><h3>Der Weg ist ein Brettspiel</h3><p>Gepunktete Schlangenlinie, Figur am Start, Haus im Ziel. Das legt nahe: Es gibt Regeln, und ich muss etwas richtig machen.</p></div>
+<div><h3>Der Pfeil sagt „hier“, nicht „öffnen“</h3><p>Er hüpft wie ein Ball und zeigt nach unten auf einen Stapel. Das kann auch heißen: fallen lassen, fangen, stapeln.</p></div>
+<div><h3>Die Deko ist so laut wie der Inhalt</h3><p>Rund ein Dutzend leuchtende Laternen, einige fast so groß wie ein Klotz. Tippt man sie an, fliegen sie einen Looping. Ein Klotz antwortet nur mit dem üblichen Aufleuchten von Android.</p></div>
+<div><h3>Der Inhalt bleibt unsichtbar</h3><p>Zu sehen sind Buchstaben, die das Kind noch nicht kennt. Das Anlautbild zeigt nur ein einziges Schild, etwa alle neun Sekunden für 1,6 Sekunden.</p></div>
+<div><h3>Die Seite schweigt</h3><p>Jede Übung spricht, der Pfad nicht. Im Code der Startseite gibt es keine Ansage, weder beim Öffnen noch beim Scrollen.</p></div>
+</div></div>
+<p class="klein" style="margin-top:26px">Gesehen ist: Formen, Größen, Bewegung und fehlender Ton (Emulator und Code, 22. Dezember 2026). Wie Kinder das deuten, ist meine Vermutung. Berichtet ist bisher nur, dass sie die Seite für ein Spiel halten. Klotz, Ring und Pfeil verstärken jeweils die Markierung. Das Problem liegt eine Stufe davor: Die Seite wird nicht als Auswahl erkannt.</p>
+</section>
+
+<section class="b3"><h2>Wie andere es lösen</h2><div class="zwei">
+<div><h3>Beobachtet und nachgelesen</h3><ul>
+<li><a href="https://joanganzcooneycenter.org/wp-content/uploads/2020/02/SesameWorkshop-2012.pdf">Sesame Workshop</a> hält Scrollen nach unten für Vorschulkinder für schwer verständlich, seitliches Scrollen wie bei einem Filmstreifen für eingängiger. Mehr Inhalt soll man am angeschnittenen nächsten Element erkennen. Tippbares muss sich deutlich vom Hintergrund abheben. Ansagen allein reichen nicht, es braucht ein Bild dazu.</li>
+<li><a href="https://www.nngroup.com/articles/children-ux-physical-development/">Nielsen Norman Group</a> sah eine Dreijährige in der Nick-Jr.-App die Figurenleiste seitlich durchwischen und wählen. Empfohlen werden Flächen ab 2 × 2 cm. Doppelte Navigation <a href="https://www.nngroup.com/articles/childrens-websites-usability-issues/">verwirrt Kinder</a>.</li>
+<li><a href="https://faculty.washington.edu/alexisr/HiddenSymbols.pdf">Hiniker und andere (2016)</a> testeten Fortschrittsbalken und Zeigehände mit 34 Kindern von 2 bis 5: Schmuck an Symbolen erschwert das Verstehen, unter 3 klappte es gar nicht.</li>
+<li><a href="https://khankids.zendesk.com/hc/en-us/articles/360041615571">Khan Academy Kids</a> hat einen großen Startknopf für den Lernweg und getrennt davon eine Bibliothek mit Bildkacheln.</li>
+<li><a href="https://apps.apple.com/us/app/letterschool-block-letters/id435476174">LetterSchool</a> zeigt in den Store-Bildern alle Buchstaben als dichtes Kachelfeld.</li></ul></div>
+<div><h3>Meine Schlüsse daraus</h3><ul>
+<li>Ein Karussell passt zu dem, was kleine Kinder können, wenn die Nachbarkarte sichtbar angeschnitten ist.</li>
+<li>Alphabetische Folge hilft vor allem Menschen, die das ABC schon können. Für ein Kind, das nicht liest, ist „die Karte mit dem Fuchs“ der bessere Griff.</li>
+<li>Viele Apps trennen „weitermachen“ und „etwas suchen“. Silbo sollte das auch tun, aber den Suchweg klein halten.</li>
+<li>Heute lösen wir das Verständnis mit immer mehr Symbolen über den Klötzen. Die Studie spricht dafür, das Ding selbst verständlich zu machen.</li></ul>
+<p class="klein">Grenzen: Die Apps habe ich nicht selbst bedient, sondern Store-Bilder, Hilfetexte und Suchergebnisse ausgewertet. Die Sesame-Regeln sind von 2012 und stammen vom Tablet. Eine Untersuchung zu Karussells mit Kindern, die noch nicht lesen, habe ich nicht gefunden.</p></div>
+</div></section>
+
+<section><h2>Alle Richtungen nebeneinander</h2>
+<h3>Erster Start</h3><div class="streifen" tabindex="0" aria-label="Vergleich erster Start"><div class="fuenf" data-reihe="1"></div></div>
+<h3>Mitten im Lernweg, Lektion 12 ist dran</h3><div class="streifen" tabindex="0" aria-label="Vergleich Lektion 12"><div class="fuenf" data-reihe="12"></div></div>
+<p class="klein">Lektion 12 ist mit vier Lauten der engste Fall. „Heute“ sind echte Bilder aus dem Emulator.</p></section>
+
+<div id="richtungen"></div>
+
+<section class="b4"><h2>Ein bestimmter Buchstabe unter 34 Lektionen</h2><div class="richt"><div><div class="ph" data-live="B" data-n="12" data-offen="1"></div><p class="cap"></p></div><div>
+<p>Kind und Elternteil suchen verschieden. Das Kind sucht ein Bild, das es schon gesehen hat. Das Elternteil sucht das M und erwartet es zwischen L und N.</p>
+<p>Deshalb liegt hinter dem Raster oben rechts eine Anlauttabelle: alle 40 Laute von A bis Z, jeder mit seinem Bild. Ein Tipp auf das M springt im Karussell zur Lektion „M A“. Das ist der einzige Ort, an dem das ABC die Reihenfolge bestimmt.</p>
+<p>Laute kommen in mehreren Lektionen vor, das M zum Beispiel in 1, 19 und 31. Der Sprung führt zur ersten, dort wird der Laut eingeführt. Die Kacheln sind kleiner als 2 cm, weil hier vor allem Erwachsene suchen.</p>
+<p>Die vier Papierfarben der Karten gliedern grob: einzelne Laute (1 bis 8), Lautgruppen und seltene Zeichen (9 bis 18), Wiederholung (19 bis 26), lange Wörter (27 bis 34).</p></div></div></section>
+
+<section class="b3"><h2>Empfehlung: B bauen, A nur als Notlösung</h2><div class="zwei" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr))">
+<div><h3>Warum B</h3><ul>
+<li>Eine große Karte mit angeschnittenem Nachbarn wirkt am ehesten wie „such dir etwas aus“. Es gibt keine Figur, keine Bahn und kein Ziel, das nach Regeln fragt.</li>
+<li>Das Bild steht immer da, nicht nur für 1,6 Sekunden. Es ist dasselbe, das das Kind im Spurensucher bekommt.</li>
+<li>Die Seite spricht. Die Ansagen „M wie Mond“ gibt es schon als Übungstexte, es braucht kaum neue Aufnahmen.</li>
+<li>Himmel, Hügel, Sterne, einzelne Laternen und das Haus bleiben. Karten und Bilder entstehen aus Code und vorhandener Bildschrift, also ohne neue Bilddateien.</li></ul></div>
+<div><h3>Was dagegen spricht</h3><ul>
+<li>Der Pfad verschwindet, und mit ihm Drehwürfel, Nebelring und Pfeil, die du bewusst gewählt hast. Der Weg bleibt nur als Lichterkette unter der Karte.</li>
+<li>Man sieht nur eine Lektion richtig. Von 1 bis 34 wischt man lange, darum die Suche.</li>
+<li>Wischen am Bildschirmrand kann die Zurück-Geste von Android auslösen. Das muss am Gerät geprüft werden.</li>
+<li>Zwei Wege zum selben Inhalt können Kinder verwirren. Wenn der Test das zeigt, wandert die Suche in den Elternbereich.</li></ul></div>
+<div><h3>Bereits Abgelehntes</h3><p>Nichts davon empfehle ich erneut: kein Play-Knopf, keine Zeigehand, kein Button unten, keine Holzschilder. Nah dran sind zwei Dinge: In B zupft das Karussell beim ersten Start einmal zur Seite, damit man die zweite Karte bemerkt. Und in D liegt die Auswahl im unteren Drittel, wenn auch nicht am Rand.</p></div>
+<div><h3>Reihenfolge, falls du B wählst</h3><ol><li>Kindertest mit den Entwürfen hier, vor jeder Zeile App-Code.</li><li>Karussell mit Ansage und Lichterkette.</li><li>Sprung zur nächsten Karte nach dem Lektionsende.</li><li>Suche erst danach, wenn sie jemand vermisst.</li></ol></div>
+</div></section>
+
+<section class="b5"><h2>Kleiner Test mit zwei oder drei Kindern</h2>
+<p>Fünf bis zehn Minuten je Kind, 4 bis 6 Jahre, möglichst ohne Silbo-Erfahrung. Verglichen werden „Heute“ (die echte App) und B (Vollbild hier, auf einem Android-Telefon). Ein Kind beginnt mit B, das nächste mit der App. Ein Kind, das die App schon kennt, erzählt vor allem, woran es gewöhnt ist.</p>
+<div class="reihe"><button class="knopf" data-voll="B" data-n="1">B im Vollbild, erster Start</button><button class="knopf z" data-voll="B" data-n="12">B im Vollbild, Lektion 12</button><button class="knopf z" data-voll="A" data-n="1">A im Vollbild, erster Start</button></div>
+<div class="scroll" style="overflow-x:auto"><table><thead><tr><th>Du sagst</th><th>Verstanden</th><th>Nicht verstanden</th></tr></thead><tbody>
+<tr><td>Nichts, 15 Sekunden warten</td><td>Tippt auf eine Karte oder wischt</td><td>Zieht Dinge herum, tippt auf Deko, schaut dich an</td></tr>
+<tr><td>„Was kann man hier machen?“</td><td>„Aussuchen“, „das mit dem Mond machen“</td><td>„Das ist ein Spiel“, „Was muss ich machen?“</td></tr>
+<tr><td>„Mach mal was anderes auf.“</td><td>Öffnet ohne Hilfe eine andere Lektion</td><td>Öffnet dieselbe wieder oder findet keine zweite</td></tr>
+<tr><td>„Wo ist der Fuchs?“</td><td>Wischt und erkennt das Bild</td><td>Sucht nur auf der sichtbaren Karte</td></tr>
+<tr><td>Nach einer Lektion: „Und jetzt?“</td><td>Nimmt die neue Karte in der Mitte</td><td>Wartet oder geht zurück zur alten</td></tr></tbody></table></div>
+<p style="margin-top:22px">B trägt, wenn mindestens zwei Kinder in den ersten 15 Sekunden von sich aus eine Karte öffnen und alle ohne Hilfe eine zweite finden. Ziehen sie an den Karten, tippen auf Laternen oder fragen nach der Regel, ist auch B noch ein Spielfeld. Zwei oder drei Kinder beweisen nichts. Ein grobes Missverständnis wie das heutige fällt dabei aber auf.</p>
+<p class="klein">Nicht helfen, nicht „tipp mal drauf“ sagen, auch nicht loben, bevor das Kind fertig ist. Die Stimme im Vollbild kommt vom Browser und klingt anders als in der App. Fehlt sie auf dem Gerät, lies die Ansage selbst vor.</p></section>
+
+<div id="voll" role="dialog" aria-label="Entwurf im Vollbild"><div class="ph"></div><button class="zu">schließen</button></div>
+
+<script src="lektionen.js"></script><script src="proto.js"></script>
+<script>
+{
+const R = [
+ ['A','Der Pfad, aufgeräumt','Kleinster Eingriff',[
+  ['Idee','Der Weg bleibt. Aus Klötzen werden Bildtafeln, die nächste ist etwa viermal so groß wie die anderen. Die Laternen gehen bis auf eine, Pfeil und Nebelring entfallen, weil Größe und Licht der Tafel ihre Aufgabe übernehmen.'],
+  ['Orientierung ohne ABC','Anlautbild, Lernfolge von oben nach unten, warmer Weg hinter dem Kind.'],
+  ['Einen Buchstaben wiederfinden','Schwach. Man scrollt und achtet auf Bilder. Bei 34 Tafeln ist das ein langer Weg.'],
+  ['Bewegung und Ton','Die große Tafel atmet ruhig und sagt beim Öffnen „M wie Mond, A wie Ampel“.'],
+  ['Nachteil','Es bleibt eine Schlangenlinie mit Ziel. Ob das Spielbrett-Gefühl weggeht, ist offen. Betroffen sind vor allem die Schilder und Abstände des Pfads.']]],
+ ['B','Karussell in der Abendlandschaft','Empfehlung',[
+  ['Idee','Eine große Papierkarte in der Mitte, links und rechts schauen die Nachbarn herein. Antippen öffnet. Eine Nachbarkarte rückt beim ersten Tipp in die Mitte.'],
+  ['Orientierung ohne ABC','Anlautbild als Hauptmotiv, Lernfolge von links nach rechts, vier Papierfarben für vier Abschnitte, darunter eine Lichterkette mit einem Licht je Lektion bis zum Haus.'],
+  ['Einen Buchstaben wiederfinden','Kind: wischen und Bild erkennen, die Karte spricht, sobald sie steht. Eltern: Raster oben rechts, Laut antippen, Sprung zur Karte.'],
+  ['Bewegung und Ton','Beim ersten Start zupft das Karussell einmal zur Seite. Nach einer Lektion bekommt die Karte ihren Stern, dann rückt die nächste nach.'],
+  ['Nachteil','Kein Überblick auf einen Blick, der Weg tritt zurück. Der Bildschirm wird neu gebaut, die Logik dahinter (nächste Lektion, Lesestellen) bleibt.']]],
+ ['C','Das Buchstabenhaus','Bester Überblick',[
+  ['Idee','Alle 34 Lektionen als Fenster eines Hauses, ohne Scrollen. Geschaffte Fenster leuchten warm, das nächste ist größer und am hellsten.'],
+  ['Orientierung ohne ABC','Fester Platz: „der Fuchs wohnt oben links“. Zeilen in Leserichtung und Lernfolge.'],
+  ['Einen Buchstaben wiederfinden','Am besten von allen, für Kind und Eltern ohne zweiten Bildschirm.'],
+  ['Bewegung und Ton','Nur das nächste Fenster atmet. Ein neues Licht geht an, wenn eine Lektion fertig ist.'],
+  ['Nachteil','34 Dinge auf einmal, das ist viel für ein vierjähriges Kind. Die Fenster sind mit rund 13 × 10 mm deutlich kleiner als empfohlen, bei vier Lauten wird es winzig. Kühle Fenster könnten gesperrt wirken.']]],
+ ['D','Eine große Laterne','Am klarsten für „weiter“',[
+  ['Idee','Nur eine Sache steht im Bild: die nächste Lektion als große Papierlaterne. Die übrigen hängen klein an einer Leine darunter. Tippt man eine an, wird sie groß. Aus der Deko von heute wird damit der Inhalt.'],
+  ['Orientierung ohne ABC','Anlautbild und Lernfolge an der Leine, Stern an fertigen Laternen.'],
+  ['Einen Buchstaben wiederfinden','Mittel. Drei bis vier kleine Laternen sind gleichzeitig zu sehen, man zieht die Leine durch.'],
+  ['Bewegung und Ton','Die große Laterne atmet und spricht. Beim Wechsel wird sie sofort ersetzt und sagt den neuen Laut.'],
+  ['Nachteil','Zeigt eher „weiter“ als „such dir etwas aus“. Zum Öffnen einer anderen Lektion braucht es immer zwei Schritte, und die Leine liegt dort, wo die Hand beim Halten aufliegt.']]]
+];
+const hoertIn = c => t => { c.replaceChildren('Man hört: ', Object.assign(document.createElement('b'), { textContent: '„' + t + '“' })); };
+document.querySelector('#richtungen').innerHTML = R.map(([k, n, r, d], i) => `<section class="${['b2','b3','b2','b4'][i]}" id="richtung-${k.toLowerCase()}"><div class="richt"><div><div class="ph" data-live="${k}" data-n="1"></div><p class="cap"></p></div><div><span class="rang ${k === 'B' ? '' : 'r'}">${r}</span><h2>${k}: ${n}</h2><div class="reihe"><button class="knopf z" data-stand="1" aria-pressed="true">Erster Start</button><button class="knopf z" data-stand="12" aria-pressed="false">Lektion 12</button><button class="knopf" data-voll="${k}">Im Vollbild, mit Stimme</button></div><dl>${d.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl></div></div></section>`).join('');
+document.querySelectorAll('[data-reihe]').forEach(e => {
+  const n = +e.dataset.reihe;
+  e.innerHTML = `<div><h3>Heute</h3><img src="heute-${n === 1 ? 'start' : 'lektion12'}.webp" alt="Heutige Startseite, ${n === 1 ? 'erster Start' : 'Lektion 12'}"></div>` + R.map(([k, t]) => `<div><h3>${k}: ${({A:'Pfad',B:'Karussell',C:'Haus',D:'Laterne'})[k]}</h3><div class="ph" data-bild="${k}" role="img" aria-label="Richtung ${k}: ${t}"></div></div>`).join('');
+  e.querySelectorAll('[data-bild]').forEach(p => telefon(p, p.dataset.bild, n));
+});
+const starte = p => telefon(p, p.dataset.live, +p.dataset.n, { live: true, offen: !!p.dataset.offen, hoert: hoertIn(p.nextElementSibling) });
+document.querySelectorAll('[data-live]').forEach(starte);
+const voll = document.querySelector('#voll'); let zurueck;
+const zu = () => { voll.classList.remove('an'); voll.querySelector('.ph').replaceChildren(); window.speechSynthesis?.cancel(); zurueck?.focus(); };
+voll.querySelector('.zu').onclick = zu;
+addEventListener('keydown', e => e.key === 'Escape' && voll.classList.contains('an') && zu());
+document.addEventListener('click', e => {
+  const s = e.target.closest('[data-stand]'), v = e.target.closest('[data-voll]');
+  if (s) { const r = s.closest('.richt'), p = r.querySelector('.ph'); p.dataset.n = s.dataset.stand; r.querySelectorAll('[data-stand]').forEach(b => b.setAttribute('aria-pressed', b === s)); starte(p); }
+  if (v) { zurueck = v; voll.classList.add('an'); const n = v.dataset.n || v.closest('.richt').querySelector('.ph').dataset.n; telefon(voll.querySelector('.ph'), v.dataset.voll, +n, { live: true, ton: true }).start(); voll.querySelector('.zu').focus({ preventScroll: true }); }
+});
+}
+</script></body></html>

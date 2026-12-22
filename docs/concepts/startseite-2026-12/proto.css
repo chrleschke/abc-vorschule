@@ -1,0 +1,80 @@
+@font-face{font-family:Baloo;src:url(baloo2.woff2);font-weight:400 800}
+@font-face{font-family:Fibel;src:url(fibel.woff2);font-weight:400}
+@font-face{font-family:Fibel;src:url(fibel-bold.woff2);font-weight:700}
+@font-face{font-family:Bild;src:url(emoji.woff2)}
+/* Telefon: 400 x 860 Einheiten, per --s auf die Breite des Rahmens skaliert */
+.ph{position:relative;width:100%;aspect-ratio:400/860;border-radius:9%/4.2%;overflow:hidden;background:#1c1a42;box-shadow:0 0 0 5px #0b0a1c,0 18px 40px #0007;user-select:none;-webkit-user-select:none}
+.st{position:absolute;left:0;top:0;width:400px;height:860px;transform-origin:0 0;transform:scale(var(--s,.6));overflow:hidden;font-family:Fibel,sans-serif;color:#2a2018}
+.st *{box-sizing:border-box;min-width:0}
+.st button{font:inherit;color:inherit;border:0;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.st button:not(.pap,.off,.x,.haus *,.top *){background:none}
+.st button:focus-visible{outline:4px solid #fff3c4;outline-offset:4px}
+.bg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.top{position:absolute;z-index:5;left:20px;right:18px;top:26px;height:48px;display:flex;align-items:center;gap:8px;font:700 24px Baloo,sans-serif;color:#f6ebcf;pointer-events:none}
+.top svg{width:26px;height:26px}.top .sp{flex:1}.top button{pointer-events:auto;width:52px;height:52px;border-radius:50%;background:#f6ebcf1f;display:grid;place-items:center}
+.top .d{width:44px;height:44px;border-radius:50%;background:#f6ebcf1f;display:grid;place-items:center}
+.b{font-family:Bild,"Noto Color Emoji",sans-serif;line-height:1;font-weight:400}
+.g{font-family:Fibel;font-weight:700;line-height:1}
+/* Papiertafel: matt, von innen warm beleuchtet, Tinte auf Licht */
+.pap{position:relative;border-radius:26px;background:radial-gradient(90% 70% at 50% 40%,var(--p1,#fbeccb),var(--p2,#e9c998) 78%,var(--p3,#cfa06b));box-shadow:0 0 0 2px #0003 inset,0 14px 26px #0008;display:grid}
+.pap::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:.16;mix-blend-mode:multiply;background-image:var(--korn)}
+.t2{--p1:#fae3cf;--p2:#e7b795;--p3:#c98d6d}.t3{--p1:#e6ebee;--p2:#b9c7d3;--p3:#8fa3b5}.t4{--p1:#eaefd6;--p2:#c2cda0;--p3:#98a878}
+.lt{display:grid;place-items:center;align-content:center;gap:var(--gap,14px)}
+.lt .b{font-size:var(--b,96px)}.lt .g{font-size:var(--g,72px)}
+.n1{grid-template-columns:1fr}.n2{grid-template-columns:1fr 1fr}.n3,.n4{grid-template-columns:1fr 1fr}.n3 .lt:first-child{grid-column:1/3}
+.mk{position:absolute;z-index:2;right:-6px;top:-10px;width:44px;height:44px;border-radius:50%;background:#201812;border:2px solid #f0a818;display:grid;place-items:center}.mk svg{width:26px;height:26px}
+.rv{position:absolute;z-index:2;left:-6px;top:-10px;width:40px;height:40px;border-radius:50%;background:#8fb8d9;display:grid;place-items:center}.rv svg{width:24px}
+@keyframes atem{50%{transform:scale(1.028);filter:brightness(1.05)}}
+@keyframes zupf{0%,100%{translate:0}35%,60%{translate:-64px}}
+@keyframes schein{50%{opacity:.95}}
+@keyframes auf{from{transform:scale(.68);opacity:.3}}
+@keyframes stern{0%{transform:scale(0) rotate(-60deg)}60%{transform:scale(1.35)}}
+.live .atem{animation:atem 3.6s ease-in-out infinite}
+.hof{position:absolute;inset:-46px;border-radius:70px;background:radial-gradient(closest-side,#ffbe6480,#ffbe6400);opacity:.6}
+.live .hof{animation:schein 3.6s ease-in-out infinite}
+/* B Karussell */
+.kar{position:absolute;inset:92px 0 150px;overflow-x:auto;overflow-y:hidden;display:flex;gap:16px;padding:0 62px;scroll-snap-type:x mandatory;scrollbar-width:none;align-items:center}
+.kar::-webkit-scrollbar,.pf::-webkit-scrollbar,.lk::-webkit-scrollbar,.abc::-webkit-scrollbar{display:none}
+.kar>button{position:relative;flex:0 0 276px;height:440px;scroll-snap-align:center;transform:scale(var(--k,.88));opacity:var(--o,.8)}
+.kar .pap{width:100%;height:100%;--b:86px;--g:92px;--gap:16px;padding:12px}.kar .n1{--b:170px;--g:116px}.kar .n3,.kar .n4{--b:78px;--g:56px;--gap:8px}
+.live .kar.z>button{animation:zupf 1.8s ease-in-out 1.2s 1}
+/* Bild als kleines Nachtfenster im Papierpassepartout, Buchstabe auf Papier */
+.kar .lt{width:100%;height:100%;grid-template-rows:1fr auto;align-content:stretch;padding:6px}
+.kar .lt .b{width:100%;height:100%;display:grid;place-items:center;border-radius:18px;background:radial-gradient(circle at 50% 50%,#e0a679 0,#b87775 38%,#74486f 74%,#46315f);box-shadow:0 2px 7px #0007 inset}
+.kar .lt .g{padding-bottom:8px}
+.kette{position:absolute;left:24px;right:24px;bottom:92px;height:40px;pointer-events:none}
+/* A Pfad */
+.pf{position:absolute;inset:0;overflow-y:auto;scrollbar-width:none}
+.pf .in{position:relative}.pf button{position:absolute;transform:translate(-50%,-50%)}
+.pf .pap{width:150px;height:118px;--b:46px;--g:40px;--gap:4px;border-radius:20px;padding:6px}
+.pf .n3,.pf .n4{height:132px;--b:32px;--g:28px;--gap:2px}
+.pf .ak .pap{width:290px;height:250px;--b:102px;--g:82px;--gap:12px;border-radius:26px}.pf .ak .n3,.pf .ak .n4{height:290px;--b:64px;--g:52px;--gap:6px}
+.pf .mk{width:34px;height:34px}.pf .mk svg{width:20px}
+/* C Haus */
+.haus{position:absolute;left:14px;right:14px;top:174px;bottom:26px;background:linear-gradient(#5d4150,#432f42);border-radius:4px;padding:12px 10px;display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:1fr;gap:9px 8px;box-shadow:0 -8px 40px #0006}
+.haus button{position:relative;border-radius:9px;background:#aab6c6;box-shadow:0 0 0 3px #2b1d2b,0 5px 0 3px #35243180;display:flex;flex-wrap:wrap;place-content:center;gap:1px 5px;padding:2px}
+.haus .lt{--b:29px;--g:21px;--gap:2px}.haus .v .lt{--b:20px;--g:15px;--gap:0;width:34px}
+.haus .fe{background:radial-gradient(circle at 50% 45%,#fff0c2,#ffcf7e)}
+.haus .ak{background:radial-gradient(circle at 50% 45%,#fff8e0,#ffd98f);z-index:2;transform:scale(1.15);box-shadow:0 0 0 3px #2b1d2b,0 0 34px 12px #ffbe64c0}
+.haus .tuer{background:#2b1d2b;border-radius:40px 40px 4px 4px;grid-column:span 2;width:72px;justify-self:center;display:block}
+.live .haus .ak{animation:hausatem 3.6s ease-in-out infinite}@keyframes hausatem{50%{transform:scale(1.2)}}
+/* D eine Laterne */
+.gr{position:absolute;left:46px;top:128px;width:308px;height:420px}
+.gr .pap{width:100%;height:100%;clip-path:polygon(9% 0,91% 0,100% 88%,86% 97%,50% 100%,14% 97%,0 88%);border-radius:0;--b:104px;--g:92px;--gap:22px;padding:22px 26px;--p1:#fff3cf;--p2:#ffc877;--p3:#dc7f43}
+.gr .n1{--b:176px;--g:120px}.gr .n3,.gr .n4{--b:88px;--g:64px;--gap:8px}
+.gr>i{position:absolute;left:7%;right:7%;top:-8px;height:18px;background:#8d4727;border-radius:5px;z-index:2}
+.lk{position:absolute;left:0;right:0;top:604px;height:150px;overflow-x:auto;display:flex;gap:14px;padding:0 22px;scrollbar-width:none;align-items:flex-start}
+.lk button{flex:0 0 92px;height:112px;position:relative;margin-top:calc(16px + var(--h)*1px)}
+.lk .pap{width:92px;height:104px;--b:32px;--g:27px;--gap:3px;border-radius:14px;padding:6px 2px;box-shadow:0 6px 12px #0006}
+.lk .n3,.lk .n4{--b:22px;--g:18px;--gap:0}.lk button::before{content:"";position:absolute;left:45px;top:-34px;height:36px;width:2px;background:#f6ebcf80}
+.lk .an .pap{box-shadow:0 0 0 4px #fff3c4,0 0 26px #ffbe64}.lk .mk{width:30px;height:30px;top:-6px}.lk .mk svg{width:17px}
+/* Suche */
+.abc{position:absolute;z-index:8;inset:0;background:#1c1a42f5;padding:92px 16px 40px;overflow-y:auto;scrollbar-width:none;display:grid;grid-template-columns:repeat(5,1fr);gap:9px;align-content:start}
+.abc button.k{height:86px;border-radius:14px;--b:30px;--g:27px;--gap:3px}.abc .x{position:absolute;right:18px;top:24px;width:52px;height:52px;border-radius:50%;background:#f6ebcf24;color:#f6ebcf;display:grid;place-items:center}
+.abc .x svg{width:24px}
+/* Lektion offen */
+.off{position:absolute;z-index:9;inset:0;background:#0f1d2c;display:grid;place-items:center;align-content:center;gap:40px;color:#f6ebcf}
+.off .pap{width:330px;height:430px;color:#2a2018;--b:130px;--g:104px;--gap:24px;padding:16px;animation:auf .45s cubic-bezier(.2,.8,.2,1)}.off .n3,.off .n4{--b:92px;--g:70px;--gap:10px}.off .n1{--b:180px;--g:130px}
+.off span{font:600 19px/1.3 Baloo;text-align:center;opacity:.85}
+.neu .mk{animation:stern .7s ease-out}
+@media(prefers-reduced-motion:reduce){.st *,.st{animation:none!important;scroll-behavior:auto!important}}
