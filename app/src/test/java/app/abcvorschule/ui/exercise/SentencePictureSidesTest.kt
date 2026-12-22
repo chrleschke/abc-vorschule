@@ -2,6 +2,8 @@ package app.abcvorschule.ui.exercise
 
 import app.abcvorschule.content.ContentRepository
 import app.abcvorschule.content.SentencePictureSpec
+import java.io.File
+import java.io.RandomAccessFile
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -81,15 +83,18 @@ class SentencePictureSidesTest {
     @Test
     fun emojiRowFitsTheNarrowestSupportedCardForEveryValidatorPermittedCount() {
         // 320dp Gerät − 2 × 20dp AbcDimens.screenHorizontal = 280dp für die Reihe,
-        // − 8dp Kartenabstand, / 2 Karten = 136dp Karte, − 2 × 4dp Karteninnen-
-        // abstand = 128dp Inhaltsbreite. Der Validator erlaubt 1..3 Atome je Karte;
-        // ein Test, der nur 2 prüft, würde die 3-Atom-Karten übersehen — genau die,
-        // bei denen vorher das letzte Emoji verschwand.
-        val narrowestCardContentWidthDp = 128f
-        (1..3).forEach { count ->
+        // − 8dp Kartenabstand, / 2 Karten = 136dp Karte, − 2 × 6dp Karteninnen-
+        // abstand = 124dp Inhaltsbreite. Der Validator erlaubt 1..3 Atome je Karte,
+        // und ein Atom kann zwei Bilder tragen („Eier"); ein Test, der nur 2 prüft,
+        // würde genau die Karten übersehen, bei denen vorher das letzte Emoji verschwand.
+        // Gerechnet mit dem Vorschub aus der Schriftdatei, nicht mit der Konstante, die
+        // geprüft werden soll.
+        val advanceEm = emojiAdvanceFromFont()
+        val narrowestCardContentWidthDp = 124f
+        (1..4).forEach { count ->
             listOf(1f, 1.3f, 2f).forEach { fontScale ->
                 val sp = SentencePictureCardSizing.emojiSp(count, narrowestCardContentWidthDp, fontScale)
-                val renderedDp = count * sp * SentencePictureCardSizing.EmojiAdvanceEm * fontScale
+                val renderedDp = count * sp * advanceEm * fontScale
                 assertTrue(
                     "row of $count emojis renders ${renderedDp}dp wide at fontScale " +
                         "$fontScale, card content is only ${narrowestCardContentWidthDp}dp",
@@ -100,11 +105,54 @@ class SentencePictureSidesTest {
     }
 
     @Test
+    fun emojiAdvanceMatchesTheBundledFont() {
+        // Zu klein schneidet die Karte das letzte Bild an (bis Dezember 2026: 1.2 statt
+        // 1.2451), zu groß verschenkt Bildgröße.
+        val fromFont = emojiAdvanceFromFont()
+        val constant = SentencePictureCardSizing.EmojiAdvanceEm
+        assertTrue("Konstante $constant < Schrift $fromFont", constant >= fromFont)
+        assertTrue("Konstante $constant verschenkt Platz, Schrift $fromFont", constant <= fromFont * 1.02f)
+    }
+
+    @Test
+    fun picturesAreCountedNotAtomsOrCodepoints() {
+        fun count(vararg ids: String) =
+            SentencePictureCardSizing.pictureCount(ids.joinToString("") { pack.atoms.getValue(it).emoji })
+        assertEquals(1, count("mama"))
+        assertEquals(1, count("lennard")) // Hautton
+        assertEquals(1, count("sofa")) // Variantenwähler
+        assertEquals(1, count("freund")) // drei Emojis, mit ZWJ zu einem verbunden
+        assertEquals(1, count("eisbaer"))
+        assertEquals(2, count("eisbaer", "pirat"))
+        assertEquals(2, count("eier")) // ein Atom, zwei Bilder
+        assertEquals(3, count("tom", "eier"))
+        assertEquals(0, SentencePictureCardSizing.pictureCount(""))
+    }
+
+    /** Der breiteste Vorschub in `silbo_emoji.ttf` in em, aus den Tabellen `head`, `hhea` und `hmtx`. */
+    private fun emojiAdvanceFromFont(): Float =
+        RandomAccessFile(File("src/main/res/font/silbo_emoji.ttf"), "r").use { font ->
+            fun u16(at: Long): Int {
+                font.seek(at)
+                return font.readUnsignedShort()
+            }
+            val tables = (0 until u16(4)).associate { i ->
+                font.seek(12L + 16 * i)
+                val tag = ByteArray(4).also(font::readFully).toString(Charsets.US_ASCII)
+                font.skipBytes(4)
+                tag to font.readInt().toLong()
+            }
+            val unitsPerEm = u16(tables.getValue("head") + 18)
+            val metrics = u16(tables.getValue("hhea") + 34)
+            (0 until metrics).maxOf { u16(tables.getValue("hmtx") + 4L * it) } / unitsPerEm.toFloat()
+        }
+
+    @Test
     fun emojiSizeIsTheFullBaseAtFontScaleOneWhenThereIsRoom() {
         // Kein-Regressions-Anker für die *Staffelung*, nicht für die Zahlen von
         // gestern: auf einer Karte, die breit genug ist, greift die Basis. 400dp
         // reicht für alle drei Stufen (bei 3 Emojis liegt der Deckel bei
-        // 400 / 3.6 = 111sp, also über der Basis 56). Alle drei Werte müssen hier
+        // 400 / 3.75 = 106sp, also über der Basis 56). Alle drei Werte müssen hier
         // stehen — ohne den 3er-Wert ist die Basis 56 von keinem Test festgehalten,
         // weil emojiShrinksWithMoreAtoms nur die Monotonie prüft.
         val wide = 400f
@@ -116,13 +164,10 @@ class SentencePictureSidesTest {
     @Test
     fun theFloorBeatsTheWidthBudgetForDegenerateWidths() {
         // Die eine benannte Ausnahme vom Breitenbudget: sobald weniger als
-        // 14.4dp × Atomzahl × fontScale übrig sind, gewinnt MinEmojiSp und die
+        // 15dp × Bilderzahl × fontScale übrig sind, gewinnt MinEmojiSp und die
         // gerenderte Reihe wird breiter als die Karte. Das ist Absicht — der Boden
         // verhindert 0sp (oder Negatives), wenn die Breite vor der ersten Messung
-        // noch 0 ist. Harmlos, weil im laufenden Layout nur ein Aufrufer in diese
-        // Zone kommt: die Verliererkarte der Erfolgsanimation, die auf weight 0.001f
-        // schrumpft. Die verblasst dabei ohnehin (Alpha ≤ 0.5), und softWrap = false
-        // schneidet die Reihe an statt sie umzubrechen.
+        // noch 0 ist. Im laufenden Layout kommt keine Karte in diese Zone.
         val degenerateWidthDp = 20f
         val fontScale = 1.3f
         val sp = SentencePictureCardSizing.emojiSp(3, degenerateWidthDp, fontScale)
@@ -168,7 +213,7 @@ class SentencePictureSidesTest {
 
         // Auf einer schmalen Karte bleibt der Deckel die Obergrenze: baseScale
         // darf ihn nicht aushebeln, sonst kehrt der Überlauf-Bug zurück.
-        val narrow = 128f
+        val narrow = 124f
         val capped = SentencePictureCardSizing.emojiSp(3, narrow, 1f, 1.6f)
         val renderedDp = 3 * capped * SentencePictureCardSizing.EmojiAdvanceEm
         assertTrue("row renders ${renderedDp}dp into a ${narrow}dp card", renderedDp <= narrow)

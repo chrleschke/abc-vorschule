@@ -54,7 +54,11 @@ object SentenceBarSizing {
 
     data class Layout(val bars: List<Bar>, val rows: Int) {
         val heightDp: Float
-            get() = if (rows == 0) 0f else rows * BarHeightDp + (rows - 1) * RowGapDp
+            get() = heightDp(RowGapDp)
+
+        /** Höhe bei engerem Zeilenabstand — auf kurzen Geräten, siehe [SentenceBookSizing]. */
+        fun heightDp(rowGapDp: Float): Float =
+            if (rows == 0) 0f else rows * BarHeightDp + (rows - 1) * rowGapDp
     }
 
     /**

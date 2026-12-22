@@ -22,9 +22,9 @@ object SentencePictureSides {
 }
 
 /**
- * Emoji-Größe der Bildkarten: gestaffelt nach Atomzahl (1–3, siehe Validator)
- * *und* gedeckelt auf die real verfügbare Kartenbreite. Compose-frei, damit die
- * Rechnung testbar bleibt — das Repo hat keine androidTests.
+ * Emoji-Größe der Bildkarten: gestaffelt nach Zahl der Bilder *und*
+ * gedeckelt auf die real verfügbare Kartenbreite. Compose-frei, damit die Rechnung
+ * testbar bleibt; echt gemessen wird sie im `SentencePictureFitTest` (instrumentiert).
  *
  * Der Breitendeckel ist der eigentliche Fix: vorher setzte die Karte ihre Emoji-
  * Reihe fest in 110/76/56sp. Auf einem schmalen Gerät oder bei System-Schrift-
@@ -36,15 +36,15 @@ object SentencePictureSides {
  */
 object SentencePictureCardSizing {
     /**
-     * Vorschub eines Emoji-Glyphen als Vielfaches seiner Schriftgröße. Emoji-Glyphen
-     * sind im Kern quadratisch, brauchen aber Seitenluft; 1.2 em liegt bewusst über
-     * dem 1.0 em, mit dem `FinaleLayout.pictureRowWidthDp` rechnet. Dort steht jedes
-     * Bild in einer eigenen Zelle, hier stehen bis zu drei in *einer* Textzeile, und
-     * eine zu kleine Schätzung führt genau in den Fehler zurück, den dieser Deckel
-     * verhindern soll. Eine Näherung, keine Messung: reale Glyph-Metriken könnten
-     * nur androidTests prüfen, die es hier nicht gibt.
+     * Vorschub eines Emoji-Glyphen als Vielfaches seiner Schriftgröße. Keine Schätzung:
+     * in `res/font/silbo_emoji.ttf` ist jeder Glyph 2550/2048 = 1,2451 em breit, hier
+     * knapp aufgerundet, weil Skia den Vorschub der Bitmap-Glyphen auf ganze Pixel
+     * rundet. `SentencePictureSidesTest` liest den Wert aus der Schriftdatei nach. Bis
+     * Dezember 2026 stand hier 1.2 — zu wenig, und bei Systemschrift 1.0 schnitt die
+     * Karte das letzte Bild an. (Bei 1.3 fiel es nicht auf: Android vergrößert große
+     * Schrift weniger als kleine, die Reihe wurde dort schmaler als gerechnet.)
      */
-    const val EmojiAdvanceEm = 1.2f
+    const val EmojiAdvanceEm = 1.25f
 
     /**
      * Absolute Untergrenze, damit nie 0 (oder Negatives) herauskommt, wenn die Breite
@@ -56,6 +56,28 @@ object SentencePictureCardSizing {
     const val MinEmojiSp = 12f
 
     /**
+     * Wie viele Bilder [emojis] nebeneinander zeigt. **Nicht** die Zahl der Atome: „Eier",
+     * „Äpfel" und „Bäume" tragen zwei Emojis in einem Atom, und eine Karte „Tom, Eier"
+     * ist drei Bilder breit. Umgekehrt sind mehrere Codepoints oft ein Bild: Hautton und
+     * Variantenwähler hängen am Vorgänger, ein ZWJ verbindet ihn mit dem Nachfolger
+     * („Freund", „Eisbär", „Pirat").
+     */
+    fun pictureCount(emojis: String): Int {
+        var count = 0
+        var joined = false
+        emojis.codePoints().forEach { c ->
+            when {
+                c == 0x200D -> joined = true
+                c == 0xFE0F || c == 0x20E3 || c in 0x1F3FB..0x1F3FF -> Unit
+                joined -> joined = false
+                else -> count++
+            }
+        }
+        return count
+    }
+
+    /**
+     * @param pictureCount Bilder in der Reihe, siehe [pictureCount] — nicht Atome.
      * @param contentWidthDp Breite *innerhalb* der Karteninnenabstände.
      * @param fontScale System-Schriftskalierung ([androidx.compose.ui.unit.Density.fontScale]).
      * @param baseScale Faktor auf die Basisgröße. Er hebt die Basis, **nicht** den
@@ -64,14 +86,14 @@ object SentencePictureCardSizing {
      *   in den Rahmen, und alle Aufrufer nehmen die Vorbelegung.
      */
     fun emojiSp(
-        atomCount: Int,
+        pictureCount: Int,
         contentWidthDp: Float,
         fontScale: Float,
         baseScale: Float = 1f,
     ): Float {
-        val count = atomCount.coerceAtLeast(1)
+        val count = pictureCount.coerceAtLeast(1)
         // Die 2er- und 3er-Werte liegen bewusst über dem, was ein 411dp-Telefon
-        // durchlässt (dort deckelt die Breite auf ~72 bzw. ~48sp). Auf breiteren
+        // durchlässt (dort deckelt die Breite auf ~67 bzw. ~45sp). Auf breiteren
         // Geräten darf die Karte den Gewinn mitnehmen; der Deckel unten ist die
         // Instanz, die Überlauf verhindert, nicht diese Staffelung.
         val base = when {
