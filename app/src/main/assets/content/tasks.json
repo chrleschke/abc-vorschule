@@ -518,10 +518,10 @@
       "id": "l04-t10",
       "rounds": [
         {
-          "promptTts": "Wie viel ist acht minus drei?",
-          "left": 8,
+          "promptTts": "Wie viel ist zehn minus drei?",
+          "left": 10,
           "right": 3,
-          "answer": 5,
+          "answer": 7,
           "operation": "subtract"
         },
         {
@@ -554,8 +554,8 @@
           "promptTts": "Zeichne den Buchstaben - U - nach und sammle dabei alle Sterne.",
           "atomId": "letter-u",
           "glyph": "U",
-          "rewardTts": "U - wie Uhu.",
-          "rewardEmoji": "🦉",
+          "rewardTts": "U - wie Ufo.",
+          "rewardEmoji": "🛸",
           "blocks": []
         }
       ]
@@ -565,14 +565,14 @@
       "id": "l05-t5",
       "rounds": [
         {
-          "promptTts": "Schiebe f und u zusammen. Welche Silbe entsteht.",
-          "leftAtomId": "letter-f",
-          "leftDisplay": "f",
+          "promptTts": "Schiebe h und u zusammen. Welche Silbe entsteht.",
+          "leftAtomId": "letter-h",
+          "leftDisplay": "h",
           "rightAtomId": "letter-u",
           "rightDisplay": "u",
-          "resultAtomId": "fu",
-          "resultDisplay": "fu",
-          "stretchTts": "F",
+          "resultAtomId": "hu",
+          "resultDisplay": "hu",
+          "stretchTts": "H",
           "blocks": []
         }
       ]
@@ -965,10 +965,10 @@
       "id": "l07-t10",
       "rounds": [
         {
-          "promptTts": "Wie viel ist neun minus vier?",
-          "left": 9,
-          "right": 4,
-          "answer": 5,
+          "promptTts": "Wie viel ist acht minus fünf?",
+          "left": 8,
+          "right": 5,
+          "answer": 3,
           "operation": "subtract"
         },
         {
@@ -1201,24 +1201,20 @@
       "id": "l09-t7",
       "rounds": [
         {
-          "promptTts": "Baue das Wort Kleid.",
-          "targetAtomId": "kleid",
+          "promptTts": "Baue das Wort Ameise.",
+          "targetAtomId": "ameise",
           "blocks": [
             {
-              "atomId": "letter-k",
-              "display": "K"
+              "atomId": "letter-a",
+              "display": "A"
             },
             {
-              "atomId": "letter-l",
-              "display": "l"
+              "atomId": "mei",
+              "display": "mei"
             },
             {
-              "atomId": "letter-ei",
-              "display": "ei"
-            },
-            {
-              "atomId": "letter-d",
-              "display": "d"
+              "atomId": "se",
+              "display": "se"
             }
           ]
         }
@@ -1309,8 +1305,8 @@
           "promptTts": "Zeichne den Laut - Ch - nach und sammle dabei alle Sterne.",
           "atomId": "letter-ch",
           "glyph": "Ch",
-          "rewardTts": "Ch - wie in Dach.",
-          "rewardEmoji": "🏠",
+          "rewardTts": "Ch - wie in Buch.",
+          "rewardEmoji": "📖",
           "blocks": []
         }
       ]
@@ -1409,10 +1405,10 @@
       "id": "l10-t10",
       "rounds": [
         {
-          "promptTts": "Wie viel ist zwei mal vier?",
-          "left": 2,
-          "right": 4,
-          "answer": 8,
+          "promptTts": "Wie viel ist drei mal zwei?",
+          "left": 3,
+          "right": 2,
+          "answer": 6,
           "operation": "multiply"
         },
         {
@@ -1534,9 +1530,9 @@
       "id": "l11-t10",
       "rounds": [
         {
-          "promptTts": "Wie viel ist sieben minus drei?",
-          "left": 7,
-          "right": 3,
+          "promptTts": "Wie viel ist acht minus vier?",
+          "left": 8,
+          "right": 4,
           "answer": 4,
           "operation": "subtract"
         },
@@ -1701,10 +1697,10 @@
       "id": "l12-t10",
       "rounds": [
         {
-          "promptTts": "Wie viel ist neun minus vier?",
-          "left": 9,
+          "promptTts": "Wie viel ist sieben minus vier?",
+          "left": 7,
           "right": 4,
-          "answer": 5,
+          "answer": 3,
           "operation": "subtract"
         },
         {
@@ -2413,10 +2409,10 @@
       "id": "l17-t10",
       "rounds": [
         {
-          "promptTts": "Wie viel ist acht minus drei?",
+          "promptTts": "Wie viel ist acht minus sechs?",
           "left": 8,
-          "right": 3,
-          "answer": 5,
+          "right": 6,
+          "answer": 2,
           "operation": "subtract"
         },
         {
@@ -2851,10 +2847,10 @@
       "id": "l20-t10",
       "rounds": [
         {
-          "promptTts": "Wie viel ist sechs minus zwei?",
-          "left": 6,
+          "promptTts": "Wie viel ist zehn minus zwei?",
+          "left": 10,
           "right": 2,
-          "answer": 4,
+          "answer": 8,
           "operation": "subtract"
         },
         {
@@ -2984,10 +2980,10 @@
       "id": "l21-t10",
       "rounds": [
         {
-          "promptTts": "Wie viel ist sieben minus drei?",
-          "left": 7,
-          "right": 3,
-          "answer": 4,
+          "promptTts": "Wie viel ist acht minus zwei?",
+          "left": 8,
+          "right": 2,
+          "answer": 6,
           "operation": "subtract"
         },
         {
@@ -3161,8 +3157,8 @@
           "promptTts": "Zeichne den Laut - Ch - nach und sammle dabei alle Sterne.",
           "atomId": "letter-ch",
           "glyph": "Ch",
-          "rewardTts": "Ch - wie in Dach.",
-          "rewardEmoji": "🏠"
+          "rewardTts": "Ch - wie in Buch.",
+          "rewardEmoji": "📖"
         }
       ]
     },
@@ -3852,7 +3848,7 @@
           ],
           "wrongAtomIds": [
             "opa",
-            "tee"
+            "salat"
           ]
         },
         {
@@ -3924,7 +3920,7 @@
             "lama"
           ],
           "wrongAtomIds": [
-            "opa",
+            "oma",
             "pferd"
           ]
         }
@@ -4283,7 +4279,7 @@
           ],
           "wrongAtomIds": [
             "drache",
-            "weg"
+            "strasse"
           ]
         },
         {
@@ -4561,12 +4557,12 @@
           "correctAtomIds": [
             "vogel",
             "vogel",
-            "sand"
+            "strand"
           ],
           "wrongAtomIds": [
             "vogel",
             "vogel",
-            "wasser"
+            "baum"
           ]
         },
         {
@@ -4622,10 +4618,12 @@
           "sentenceTts": "Das Pferd hat zwei Äpfel gefuttert.",
           "correctAtomIds": [
             "pferd",
-            "aepfel"
+            "apfel",
+            "apfel"
           ],
           "wrongAtomIds": [
             "pferd",
+            "banane",
             "banane"
           ]
         },
@@ -4697,7 +4695,9 @@
             "stern"
           ],
           "wrongAtomIds": [
-            "mond"
+            "wolke",
+            "wolke",
+            "wolke"
           ]
         },
         {
@@ -4861,14 +4861,14 @@
       "instructionTts": "Ordne das richtige Bild zu.",
       "rounds": [
         {
-          "sentenceTts": "Die Maus hat den Käse geklaut.",
+          "sentenceTts": "Die Ameise hat den Apfel getragen.",
           "correctAtomIds": [
-            "maus",
-            "kaese"
+            "ameise",
+            "apfel"
           ],
           "wrongAtomIds": [
-            "ameise",
-            "kaese"
+            "maus",
+            "apfel"
           ]
         },
         {
@@ -4886,13 +4886,11 @@
           "sentenceTts": "Zwei Mäuse sitzen auf dem Tisch.",
           "correctAtomIds": [
             "maus",
-            "maus",
-            "tisch"
+            "maus"
           ],
           "wrongAtomIds": [
-            "maus",
-            "maus",
-            "stuhl"
+            "katze",
+            "katze"
           ]
         },
         {
@@ -4943,18 +4941,18 @@
           ],
           "wrongAtomIds": [
             "mia",
-            "tee"
+            "keks"
           ]
         },
         {
-          "sentenceTts": "Opa liest ein dickes Buch.",
+          "sentenceTts": "Opa hat im Radio Musik gehört.",
           "correctAtomIds": [
             "opa",
-            "buch"
+            "radio"
           ],
           "wrongAtomIds": [
             "opa",
-            "handy"
+            "buch"
           ]
         },
         {
@@ -4967,7 +4965,7 @@
           "wrongAtomIds": [
             "igel",
             "igel",
-            "park"
+            "gras"
           ]
         },
         {
@@ -5053,12 +5051,10 @@
         {
           "sentenceTts": "Auf der Pizza liegt Salami.",
           "correctAtomIds": [
-            "pizza",
-            "salami"
+            "pizza"
           ],
           "wrongAtomIds": [
-            "pizza",
-            "banane"
+            "brot"
           ]
         },
         {
@@ -5076,13 +5072,11 @@
           "sentenceTts": "Zwei Kinder spielen im Park.",
           "correctAtomIds": [
             "kind",
-            "kind",
-            "park"
+            "kind"
           ],
           "wrongAtomIds": [
             "baby",
-            "baby",
-            "park"
+            "baby"
           ]
         },
         {
@@ -5146,16 +5140,14 @@
           ]
         },
         {
-          "sentenceTts": "Zwei Eier liegen im Vogelnest.",
+          "sentenceTts": "Das Schwein hat den Eimer umgeworfen.",
           "correctAtomIds": [
-            "ei",
-            "ei",
-            "vogelnest"
+            "schwein",
+            "eimer"
           ],
           "wrongAtomIds": [
-            "ei",
-            "ei",
-            "dose"
+            "schaf",
+            "eimer"
           ]
         },
         {
@@ -5221,11 +5213,9 @@
         {
           "sentenceTts": "Auf dem Tisch steht eine Lampe.",
           "correctAtomIds": [
-            "tisch",
             "lampe"
           ],
           "wrongAtomIds": [
-            "tisch",
             "vase"
           ]
         },
@@ -5250,7 +5240,7 @@
           "wrongAtomIds": [
             "schaf",
             "schaf",
-            "sand"
+            "strasse"
           ]
         }
       ]
@@ -5292,16 +5282,18 @@
           ],
           "wrongAtomIds": [
             "spinne",
-            "tisch"
+            "bett"
           ]
         },
         {
-          "sentenceTts": "Am Himmel steht ein Regenbogen.",
+          "sentenceTts": "Opa hat den Spiegel geputzt.",
           "correctAtomIds": [
-            "regenbogen"
+            "opa",
+            "spiegel"
           ],
           "wrongAtomIds": [
-            "wolke"
+            "opa",
+            "fenster"
           ]
         },
         {
@@ -5327,7 +5319,7 @@
           "wrongAtomIds": [
             "stern",
             "stern",
-            "park"
+            "baum"
           ]
         }
       ]
@@ -5912,7 +5904,7 @@
           ],
           "wrongAtomIds": [
             "tom",
-            "suppe",
+            "nudeln",
             "loeffel"
           ]
         },
@@ -6133,13 +6125,11 @@
           "sentenceTts": "Mia fährt mit dem Roller zum Park.",
           "correctAtomIds": [
             "mia",
-            "roller",
-            "park"
+            "roller"
           ],
           "wrongAtomIds": [
             "mia",
-            "fahrrad",
-            "park"
+            "fahrrad"
           ]
         }
       ]
@@ -6149,10 +6139,10 @@
       "id": "l29-r1",
       "rounds": [
         {
-          "promptTts": "Wie viel ist acht minus drei?",
-          "left": 8,
-          "right": 3,
-          "answer": 5,
+          "promptTts": "Wie viel ist zehn minus sieben?",
+          "left": 10,
+          "right": 7,
+          "answer": 3,
           "operation": "subtract"
         },
         {
@@ -6316,7 +6306,7 @@
           ],
           "wrongAtomIds": [
             "eisbaer",
-            "sand"
+            "gras"
           ]
         },
         {
@@ -6342,7 +6332,7 @@
           "wrongAtomIds": [
             "pinguin",
             "pinguin",
-            "sand"
+            "strasse"
           ]
         },
         {
@@ -6363,10 +6353,10 @@
       "id": "l30-r1",
       "rounds": [
         {
-          "promptTts": "Wie viel ist neun minus vier?",
+          "promptTts": "Wie viel ist neun minus drei?",
           "left": 9,
-          "right": 4,
-          "answer": 5,
+          "right": 3,
+          "answer": 6,
           "operation": "subtract"
         },
         {
@@ -6548,7 +6538,7 @@
       "instructionTts": "Ordne das richtige Bild zu.",
       "rounds": [
         {
-          "sentenceTts": "Der Schneemann trägt einen roten Hut.",
+          "sentenceTts": "Der Schneemann trägt einen schwarzen Hut.",
           "correctAtomIds": [
             "schneemann",
             "hut"
@@ -6579,7 +6569,7 @@
           ],
           "wrongAtomIds": [
             "schnee",
-            "baumhaus"
+            "baum"
           ]
         },
         {
@@ -6600,10 +6590,10 @@
       "id": "l31-r1",
       "rounds": [
         {
-          "promptTts": "Wie viel ist neun minus vier?",
-          "left": 9,
-          "right": 4,
-          "answer": 5,
+          "promptTts": "Wie viel ist sieben minus fünf?",
+          "left": 7,
+          "right": 5,
+          "answer": 2,
           "operation": "subtract"
         },
         {
@@ -6848,10 +6838,10 @@
       "id": "l32-r1",
       "rounds": [
         {
-          "promptTts": "Wie viel ist zwei mal fünf?",
-          "left": 2,
-          "right": 5,
-          "answer": 10,
+          "promptTts": "Wie viel ist vier mal vier?",
+          "left": 4,
+          "right": 4,
+          "answer": 16,
           "operation": "multiply"
         },
         {
@@ -7083,10 +7073,10 @@
       "id": "l33-r1",
       "rounds": [
         {
-          "promptTts": "Wie viel ist sechs minus zwei?",
-          "left": 6,
-          "right": 2,
-          "answer": 4,
+          "promptTts": "Wie viel ist zehn minus vier?",
+          "left": 10,
+          "right": 4,
+          "answer": 6,
           "operation": "subtract"
         },
         {
@@ -7335,10 +7325,10 @@
       "id": "l34-r1",
       "rounds": [
         {
-          "promptTts": "Wie viel ist acht minus drei?",
-          "left": 8,
-          "right": 3,
-          "answer": 5,
+          "promptTts": "Wie viel ist neun minus fünf?",
+          "left": 9,
+          "right": 5,
+          "answer": 4,
           "operation": "subtract"
         },
         {
