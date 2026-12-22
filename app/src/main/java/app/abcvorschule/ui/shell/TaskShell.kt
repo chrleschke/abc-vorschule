@@ -76,6 +76,7 @@ import app.abcvorschule.ui.rewards.playBlockedBlip
 import app.abcvorschule.ui.theme.AbcDimens
 import app.abcvorschule.ui.theme.AbcMotion
 import app.abcvorschule.ui.theme.Cream
+import app.abcvorschule.ui.theme.DuskSkyTop
 import app.abcvorschule.ui.theme.PaperCenter
 import app.abcvorschule.ui.theme.PaperEdge
 import app.abcvorschule.ui.world.LocalChromeColors
@@ -137,10 +138,19 @@ fun TaskShell(
     // bekannt, und ohne sie ließen sich Mitte und Radius nicht relativ setzen —
     // `Brush.radialGradient` würde auf die halbe *kürzere* Kante zurückfallen und den
     // Verlauf schon an den Seitenrändern auslaufen lassen.
+    //
+    // Papier nur dort, wo es jemand braucht: unter der Übung und unter der Fehlermeldung.
+    // Sonst der obere Pfad-Himmel, derselbe Ton wie Fenster und Splash: solange geladen
+    // wird, darf unter der Ausblende des Splash nichts Helles liegen.
+    val onPaper = state.error != null || (state.ready && state.screen == AppScreen.Practice)
     Box(
         modifier = modifier
             .fillMaxSize()
             .drawBehind {
+                if (!onPaper) {
+                    drawRect(DuskSkyTop)
+                    return@drawBehind
+                }
                 drawRect(
                     Brush.radialGradient(
                         colors = listOf(PaperCenter, PaperEdge),
@@ -166,13 +176,10 @@ fun TaskShell(
             !state.ready || pack == null -> {
                 // Absichtlich leer. Über dieser Fläche liegt noch der Splash —
                 // MainActivity hält ihn, bis Pack oder Fehlermeldung stehen, und
-                // beides führt in einen anderen Zweig. Sichtbar würde hier also
-                // nur der Papierverlauf der umschließenden Box — PaperCenter am
-                // Lichtpunkt (42 % Höhe) bis PaperEdge (#C5CDC9) an den Rändern.
-                // Hex-gleich mit dem Splash-Grund im Hellen ist nur der
-                // Lichtpunkt selbst, nicht die Fläche. Ein Platzhalter
-                // („Silbo …", bis 2026-09) konnte nur noch als Aufblitzen
-                // erscheinen.
+                // beides führt in einen anderen Zweig. Darunter zeichnet die
+                // umschließende Box DuskSkyTop, hex-gleich mit dem Splash-Grund. Ein
+                // Platzhalter („Silbo …", bis 2026-09) konnte nur noch als
+                // Aufblitzen erscheinen.
             }
             state.screen == AppScreen.RewardSummary -> {
                 RewardSummaryScreen(

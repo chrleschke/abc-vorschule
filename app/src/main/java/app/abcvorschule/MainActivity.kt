@@ -55,10 +55,9 @@ class MainActivity : ComponentActivity() {
         // ließe den Splash für immer stehen. hasShowableContent nimmt den
         // Fehlerzweig deshalb mit.
         splashScreen.setKeepOnScreenCondition { !contentReady }
-        // Auf alpha(0f) fährt die ganze Splash-View — samt dem zentrierten
-        // Launcher-Icon. Die Blende löst genau dieses Icon auf, statt es hart
-        // wegspringen zu lassen; das gilt in beiden Modi. Im Dark Mode trägt sie
-        // zusätzlich den Helligkeitssprung vom Nachthimmel auf den Papiergrund.
+        // Auf alpha(0f) fährt die ganze Splash-View samt den ABC-Klötzen: sie lösen
+        // sich im Abendhimmel des Pfads auf (oder in der Welt der fortgesetzten
+        // Lektion), statt hart wegzuspringen.
         splashScreen.setOnExitAnimationListener { splashProvider ->
             splashProvider.view.animate()
                 .alpha(0f)
@@ -83,16 +82,12 @@ class MainActivity : ComponentActivity() {
         // Klingeltonspur, und der Erwachsene dreht am falschen Regler.
         volumeControlStream = AudioManager.STREAM_MUSIC
         enableEdgeToEdge(
-            // Status bar: API 26 has windowLightStatusBar, so a fully transparent
-            // darkScrim fallback never actually gets used — safe to leave transparent.
-            statusBarStyle = SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT),
-            // Nav bar: the second argument is the darkScrim shown on API 26 devices,
-            // which lack windowLightNavigationBar and so can't tint the (white) nav
-            // icons dark themselves. A transparent scrim there left white icons
-            // invisible on the Cream background; a translucent dark scrim keeps them
-            // legible without visibly darkening the bar on the newer devices that
-            // don't need the fallback.
-            navigationBarStyle = SystemBarStyle.light(AndroidColor.TRANSPARENT, 0x66000000),
+            // Helle Symbole auf durchsichtigen Leisten: jeder Screen ist oben und unten
+            // dunkel (Pfad, End-Screen, alle Trainer-Welten). Sichtbar sind die Leisten
+            // nur kurz, beim Start und nach einem Randwisch. `dark` heißt „dunkler
+            // Grund" und hängt nicht am Systemmodus.
+            statusBarStyle = SystemBarStyle.dark(AndroidColor.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(AndroidColor.TRANSPARENT),
         )
         hideSystemBars()
         setContent {
@@ -135,9 +130,9 @@ class MainActivity : ComponentActivity() {
 }
 
 /**
- * Dauer des Übergangs vom Splash in die App. Lang genug, dass der Sprung vom
- * Nachthimmel auf den Papiergrund im Dark Mode als Blende gelesen wird und nicht
- * als Umschalten; kurz genug, dass niemand darauf wartet.
+ * Dauer des Übergangs vom Splash in die App. Lang genug, dass das Verschwinden der
+ * Klötze als Blende gelesen wird und nicht als Umschalten; kurz genug, dass niemand
+ * darauf wartet.
  */
 private const val SPLASH_FADE_MILLIS = 300L
 

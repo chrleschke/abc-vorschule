@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- DuskSkyTop aus ui/theme/Color.kt. Themes können keine Kotlin-Konstante lesen;
+         SplashThemeManifestTest prüft, dass beide Werte gleich bleiben. -->
+    <color name="dusk_sky_top">#FF1C1A42</color>
+</resources>

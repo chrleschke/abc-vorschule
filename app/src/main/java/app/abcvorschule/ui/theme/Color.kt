@@ -150,6 +150,9 @@ val GraphemeRust = Color(0xFF8A2E12)
  * UI-Komponente — Schilder, Trittspuren und Kopfzeile tragen ihre Kontraste selbst.
  * Das Launcher-Icon zeigt weiter den Tag; es ist ein eigenes Motiv mit eigenen Hexwerten
  * (`ic_launcher_background.xml`).
+ *
+ * [DuskSkyTop] ist auch der Grund von Fenster und Splash: `dusk_sky_top` in
+ * `values/colors.xml` ist hex-gleich (`SplashThemeManifestTest`).
  */
 val DuskSkyTop = Color(0xFF1C1A42)
 val DuskSkyUpper = Color(0xFF342A60)

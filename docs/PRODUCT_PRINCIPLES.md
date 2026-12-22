@@ -1162,6 +1162,13 @@ niemals mit einem stummen No-Op.
   ExtraBold (OFL) als Pfade; Erzeugung im Kommentar des Vordergrund-Drawables. Verworfen:
   ein „A mit Schallwellen" (austauschbar) und drei bunte Jagd-Kugeln A/B/C (bricht die
   Farbrollen, zerfällt bei 48 dp).
+- **Der Start ist dunkel, in beiden Systemmodi.** Splash, Fenstergrund und der Ladegrund in
+  `TaskShell` tragen denselben Ton wie der obere Pfad-Himmel (`DuskSkyTop` #1C1A42, als
+  Ressource `dusk_sky_top`; `SplashThemeManifestTest` hält beide gleich). Das Motiv sind drei
+  matte ABC-Klötze im Laternenschein (`splash_blocks.xml`), dieselben wie auf dem Pfad, ohne
+  deren Glanzstreifen. Die Leistensymbole sind immer hell. Bis Dezember 2026 zeigte der Splash
+  das Launcher-Icon auf Papierweiß und blitzte vor dem Abendpfad auf. Das Launcher-Icon ist
+  seitdem eine eigene Ressource und zeigt noch Holzschild und Tageshimmel.
 
 
 
