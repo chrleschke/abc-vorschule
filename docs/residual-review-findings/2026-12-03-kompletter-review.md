@@ -152,8 +152,9 @@ mitten in der Lektion.
 
 ## 4. Gestaltung — Entscheidung des Nutzers nötig
 
-- **Splash/Fenstergrund** sind Papierweiß, die erste sichtbare Fläche ist seit
-  September immer dunkel (weißer Blitz im hellen Systemmodus).
+- **Splash/Fenstergrund** waren Papierweiß, die erste sichtbare Fläche ist seit
+  September immer dunkel (weißer Blitz im hellen Systemmodus). **Erledigt am
+  2026-12-22:** beide tragen den oberen Pfad-Himmel, das Motiv sind ABC-Klötze.
 - **Elterntür:** 1,5 s Halten, ein Toast erklärt es bei jedem Tipp. Dahinter
   nichts Destruktives, aber „Reihenfolge frei" ist nicht rücksetzbar.
 - **Spurensucher:** 32 von 109 Strichen haben nur einen Stern am Ende; ein

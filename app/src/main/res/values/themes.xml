@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <!--
       Basis-Theme: alles, was auf jedem unterstützten API-Level (min 26) gilt.
       Die API-spezifischen Aufsätze in values-vNN erben davon, statt es zu
@@ -9,51 +9,48 @@
     -->
     <style name="Base.Theme.AbcVorschule" parent="android:Theme.Material.Light.NoActionBar">
         <!--
-          PaperCenter aus Color.kt (#F8F9F8, paper green 50) — der Ton, in dem der
-          radiale Grund der App startet. Das Fenster zeigt diese Farbe, bevor Compose
-          zeichnet; träfe sie den Grund nicht, blitzte beim Start eine fremde Fläche auf.
-          Die Systemleisten liegen zwar über dem dunkleren Rand des Verlaufs, tragen dort
-          aber nichts Eigenes — ein Ton reicht, und der helle ist der unauffälligere.
-          Frühere Cream-Fassung: #FFFBF3E4.
+          dusk_sky_top = DuskSkyTop aus Color.kt, der Ton, in dem der Abendhimmel des
+          Pfads oben beginnt. Das Fenster zeigt ihn, bevor Compose zeichnet, und alles,
+          was danach kommt, ist dunkel: der Pfad ebenso wie jede Trainer-Welt. Bis
+          Dezember 2026 stand hier Papierweiß (PaperCenter); seit der Pfad in der
+          Dämmerung liegt, blitzte es beim Start.
+          Helle Leistensymbole (windowLightStatusBar=false) gehören dazu; zur Laufzeit
+          setzt MainActivity dasselbe über SystemBarStyle.dark.
         -->
-        <item name="android:statusBarColor">#FFF8F9F8</item>
-        <item name="android:navigationBarColor">#FFF8F9F8</item>
-        <item name="android:windowBackground">#FFF8F9F8</item>
-        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:statusBarColor">@color/dusk_sky_top</item>
+        <item name="android:navigationBarColor">@color/dusk_sky_top</item>
+        <item name="android:windowBackground">@color/dusk_sky_top</item>
+        <item name="android:windowLightStatusBar">false</item>
     </style>
 
     <style name="Theme.AbcVorschule" parent="Base.Theme.AbcVorschule" />
 
     <!--
-      Splash. Bis hierher malte das System selbst, weil nichts vorgegeben war —
-      auf einem Motorola edge 60 pro im Dark Mode schwarz. Der Grund ist jetzt
-      festgelegt, und zwar auf PaperCenter (#F8F9F8): denselben Ton, in dem der
-      radiale Papiergrund der App startet und den auch android:windowBackground
-      oben trägt. Splash und Fenstergrund sind damit hex-gleich; weicht einer der
-      drei Werte ab, blitzt beim Start eine fremde Fläche auf. Die erste App-Fläche
-      ist der Pfad unter dem Abendhimmel (DuskSky*, Color.kt) — den Übergang
-      dorthin trägt die Ausblende des Splash in MainActivity (SPLASH_FADE_MILLIS).
+      Splash. Ohne Vorgabe malte das System selbst (auf einem Motorola edge 60 pro im
+      Dark Mode schwarz). Grund ist derselbe Ton wie android:windowBackground oben und
+      wie der obere Pfad-Himmel; weicht einer ab, blitzt beim Start eine fremde Fläche
+      auf (SplashThemeManifestTest hält sie zusammen).
 
-      Das Icon ist bewusst das Launcher-Icon selbst und keine eigene Zeichnung:
-      es zeigt genau das Symbol, das eben angetippt wurde, und läuft beim
-      nächsten Icon-Wechsel nicht davon.
+      Hell- und Dunkelmodus sehen gleich aus, deshalb gibt es kein values-night/ mehr:
+      die App kennt keinen Tag-Zustand, zu dem ein heller Splash passen würde.
 
-      Warum eine Basis und nicht ein einzelner Style: values-night/ überschreibt
-      den Grund, und ein gleichnamiger Style in einem Qualifier-Ordner ersetzt
-      den aus values/ vollständig — Item für Item wird nichts gemischt, dieselbe
-      Falle wie beim v29-Aufsatz. Ohne Basis müsste der Nacht-Aufsatz Icon und
-      postSplashScreenTheme wiederholen.
+      Das Motiv ist eine eigene Zeichnung (splash_blocks.xml) und nicht das
+      Launcher-Icon: das zeigt noch das Holzschild vor dem Tageshimmel.
 
-      Das ausdrückliche parent ist Pflicht: bei einem gepunkteten Namen leitet
-      Android den Elternstyle sonst aus dem Präfix ab, und
-      Base.Theme.AbcVorschule.Splash erbte dann von Base.Theme.AbcVorschule
-      statt von Theme.SplashScreen.
+      windowLightStatusBar steht hier noch einmal, weil das Splash-Fenster dieses Theme
+      nutzt und nicht das App-Theme: die Symbole müssen schon dort hell sein.
+
+      Das ausdrückliche parent ist Pflicht: bei einem gepunkteten Namen leitet Android
+      den Elternstyle sonst aus dem Präfix ab, und der Splash erbte dann von
+      Theme.AbcVorschule statt von Theme.SplashScreen.
     -->
-    <style name="Base.Theme.AbcVorschule.Splash" parent="Theme.SplashScreen">
-        <item name="windowSplashScreenBackground">#FFF8F9F8</item>
-        <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher</item>
+    <style name="Theme.AbcVorschule.Splash" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/dusk_sky_top</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_blocks</item>
+        <!-- Ohne das zeigt Android die Klötze nur beim Start vom Homescreen; nach
+             „Öffnen" im Play Store bliebe der Grund leer. Gibt es erst ab API 33. -->
+        <item name="android:windowSplashScreenBehavior" tools:targetApi="33">icon_preferred</item>
         <item name="postSplashScreenTheme">@style/Theme.AbcVorschule</item>
+        <item name="android:windowLightStatusBar">false</item>
     </style>
-
-    <style name="Theme.AbcVorschule.Splash" parent="Base.Theme.AbcVorschule.Splash" />
 </resources>
