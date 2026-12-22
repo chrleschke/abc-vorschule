@@ -131,8 +131,7 @@ Play Console > „Wachstum" > „Store-Präsenz" > „Haupt-Store-Eintrag". Text
       und `wm density 360` (gleiches dp-Layout wie 720 × 1280/240, anderthalbfache Auflösung),
       `font_scale` 1.0, Vollbild ohne Statusleiste; danach `wm size reset` und
       `wm density reset`. Zu den Trainern springt man mit den Vor/Zurück-Pfeilen der Lektion;
-      Lektionen ab L03 (Laut-Fresser) öffnet die Elterntür → „Reihenfolge frei wählbar“, die
-      Option danach wieder ausschalten. Nach jedem Schritt ≥ 5 s warten, sonst stehen Kacheln
+      jede Lektion ist direkt vom Pfad aus antippbar. Nach jedem Schritt ≥ 5 s warten, sonst stehen Kacheln
       noch halb eingeblendet im Bild. Play verlangt PNG **ohne Alphakanal** (24 Bit),
       `adb screencap` liefert RGBA — vor dem Ablegen nach RGB konvertieren.
 - [ ] Tablet-Screenshots (7 Zoll / 10 Zoll): optional, aber empfohlen, wenn Tablets unterstützt

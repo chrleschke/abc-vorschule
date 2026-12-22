@@ -146,13 +146,13 @@ def test_extra_strings_include_detective_intro_phrases(content_dir):
 
 def test_extra_strings_become_ui_items(content_dir):
     extra = {"version": 1, "strings": [
-        {"id": "lockedLessonCue", "text": "Das üben wir später.",
-         "note": "SessionViewModel.lockedLessonCue()"},
+        {"id": "genericMiss", "text": "Probiere eine andere Antwort",
+         "note": "SessionViewModel.missCueForCurrent()"},
     ]}
     by_id = {i.id: i for i in extract_items(content_dir, extra_strings=extra)}
-    assert by_id["ui:lockedLessonCue"].text == "Das üben wir später."
-    assert by_id["ui:lockedLessonCue"].field == "uiText"
-    assert by_id["ui:lockedLessonCue"].source == "extra-strings.json"
+    assert by_id["ui:genericMiss"].text == "Probiere eine andere Antwort"
+    assert by_id["ui:genericMiss"].field == "uiText"
+    assert by_id["ui:genericMiss"].source == "extra-strings.json"
 
 
 def test_blank_text_is_skipped(tmp_path):

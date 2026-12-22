@@ -89,7 +89,6 @@ import kotlin.math.roundToInt
 fun PathScreen(
     lessons: List<Lesson>,
     states: Map<String, LessonState>,
-    unlockAllLessons: Boolean,
     signsByLessonId: Map<String, LessonSign>,
     highlightedLessonId: String?,
     advanceFromLessonId: String?,
@@ -102,7 +101,6 @@ fun PathScreen(
      */
     allFinished: Boolean = false,
     onOpenLesson: (String) -> Unit,
-    onLockedTap: () -> Unit,
     onAdvanceAnimated: () -> Unit,
     onParentGateUnlocked: () -> Unit,
     modifier: Modifier = Modifier,
@@ -165,6 +163,7 @@ fun PathScreen(
         val contentTopPx = with(density) { contentTop.toPx() }
         val spacingPx = with(density) { PathGeometry.DefaultSpacing.dp.toPx() }
         val marginPx = with(density) { PathGeometry.DefaultMargin.dp.toPx() }
+        val goalMarginPx = with(density) { PathGoal.BottomDp.dp.toPx() }
         val horizontalMarginPx = with(density) { PathGeometry.DefaultHorizontalMargin.dp.toPx() }
         val dotSpacingPx = with(density) { PathTrail.DefaultDotSpacing.dp.toPx() }
         val dotRadiusPx = with(density) { PathTrail.DefaultDotRadius.dp.toPx() }
@@ -182,7 +181,7 @@ fun PathScreen(
                         .fillMaxWidth()
                         .height(
                             with(density) {
-                                PathGeometry.contentHeight(lessons.size, spacingPx, marginPx).toDp()
+                                PathGeometry.contentHeight(lessons.size, spacingPx, marginPx, goalMarginPx).toDp()
                             },
                         ),
                 ) {
@@ -194,6 +193,10 @@ fun PathScreen(
                     // state change elsewhere on screen) would be pointless churn.
                     val nodePoints = remember(lessons.size, widthPx, spacingPx, marginPx, horizontalMarginPx) {
                         PathGeometry.points(lessons.size, widthPx, spacingPx, marginPx, horizontalMarginPx)
+                    }
+                    // Eine Station weiter als das letzte Schild: das Haus am Ende (PathGoal).
+                    val goal = remember(lessons.size, widthPx, spacingPx, marginPx, horizontalMarginPx) {
+                        PathGeometry.goal(lessons.size, widthPx, spacingPx, marginPx, horizontalMarginPx)
                     }
                     // PathTrail.dots() maps each dot onto the node chain by dividing
                     // its polyline sample index by samplesPerSegment, which is only
@@ -209,6 +212,7 @@ fun PathScreen(
                     // rebuilding a spline of several hundred points.
                     val dots = remember(
                         nodePoints,
+                        goal,
                         lessons.size,
                         widthPx,
                         spacingPx,
@@ -216,17 +220,17 @@ fun PathScreen(
                         horizontalMarginPx,
                     ) {
                         PathTrail.dots(
-                            polyline = PathTrail.polyline(nodePoints),
+                            polyline = PathTrail.polyline(nodePoints + goal),
                             spacing = dotSpacingPx,
                             radius = dotRadiusPx,
                         )
                     }
 
-                    val headIndex = PathFocus.headIndex(lessons, states, highlightedLessonId)
+                    val headIndex = PathFocus.headIndex(lessons, highlightedLessonId)
                     // Starts on the sign the child came back from, so the very first
                     // frame after a finished lesson still shows the old position; the
                     // effect below then walks it to the new one. A from-lesson AHEAD
-                    // of the head (free-order detour) starts on the head instead —
+                    // of the head (left midway) starts on the head instead —
                     // see PathFocus.markerStartIndex — so the marker never hops
                     // backwards. Deliberately key-less remember: leaving the path
                     // disposes this composable, so the flag from the session state is
@@ -306,7 +310,8 @@ fun PathScreen(
                     Canvas(Modifier.fillMaxSize()) {
                         // Read inside the draw lambda, so a hop frame repaints the
                         // dots without recomposing the path.
-                        val head = markerIndex.value
+                        // Das letzte Stück zum Haus wird erst warm, wenn alles beendet ist.
+                        val head = if (allFinished) lessons.size.toFloat() else markerIndex.value
                         dots.forEach { dot ->
                             drawCircle(
                                 color = if (dot.nodeProgress <= head) {
@@ -320,24 +325,25 @@ fun PathScreen(
                                 center = Offset(dot.x, dot.y),
                             )
                         }
+                        drawPathGoal(Offset(goal.x, goal.y))
                     }
 
-                    val canTurn = remember(lessons, states, signsByLessonId) {
+                    val canTurn = remember(lessons, signsByLessonId) {
                         lessons.map { lesson ->
-                            signsByLessonId[lesson.id]?.let { sign ->
-                                signCanTurn(states[lesson.id] ?: LessonState.Locked, sign)
-                            } ?: false
+                            signsByLessonId[lesson.id]?.blocks.orEmpty().any { it.emoji != null }
                         }
                     }
                     // Derived, so scrolling recomposes the signs only when the turn
                     // actually passes to another one.
-                    val turningIndex by remember(nodePoints, canTurn, contentTopPx) {
+                    val turningIndex by remember(nodePoints, canTurn, contentTopPx, headIndex) {
                         derivedStateOf {
                             PathFocus.turningIndex(
                                 nodeYs = nodePoints.map { it.y + contentTopPx },
                                 eligible = canTurn,
                                 scroll = scrollState.value,
                                 viewportHeight = scrollState.viewportSize,
+                                maxScroll = scrollState.maxValue,
+                                headIndex = headIndex,
                             )
                         }
                     }
@@ -352,7 +358,6 @@ fun PathScreen(
                     PathSigns(
                         lessons = lessons,
                         states = states,
-                        unlockAllLessons = unlockAllLessons,
                         signsByLessonId = signsByLessonId,
                         // „Aktuell" gibt es nicht mehr, wenn alles geschafft ist.
                         highlightedLessonId = highlightedLessonId.takeUnless { allFinished },
@@ -360,7 +365,6 @@ fun PathScreen(
                         turnDelayMs = if (entryTurnDone) SignTurnChoreo.FocusDelayMs else SignTurnChoreo.FirstDelayMs,
                         points = nodePoints,
                         onOpenLesson = onOpenLesson,
-                        onLockedTap = onLockedTap,
                         lift = { index -> if (index == celebrateIndex) PathCelebration.signLift(celebration.value) else 0f },
                         ringFor = { index ->
                             if (allFinished || headIndex < 0 || (index != headIndex && index != ringFrom)) {
@@ -399,10 +403,6 @@ fun PathScreen(
                         }
                         val arcPx = with(density) { PathArrowMotion.HopArcDp.dp.toPx() }
                         val headLesson = lessons[headIndex]
-                        val headPlayable = LessonGating.isPlayable(
-                            states[headLesson.id] ?: LessonState.Locked,
-                            unlockAllLessons,
-                        )
                         // Still in the air while waiting for, or doing, the hop.
                         val grounded = { !markerIndex.isRunning && markerIndex.value == headIndex.toFloat() }
                         PathArrow(
@@ -413,7 +413,7 @@ fun PathScreen(
                             squash = {
                                 if (ringStill || !grounded()) 0f else PathArrowMotion.squash(ringSeconds.value - bounceOrigin)
                             },
-                            onClick = { if (headPlayable) onOpenLesson(headLesson.id) else onLockedTap() },
+                            onClick = { onOpenLesson(headLesson.id) },
                         )
                     }
                 }
@@ -536,14 +536,12 @@ private fun AutoScrollToHead(
 private fun PathSigns(
     lessons: List<Lesson>,
     states: Map<String, LessonState>,
-    unlockAllLessons: Boolean,
     signsByLessonId: Map<String, LessonSign>,
     highlightedLessonId: String?,
     turningIndex: Int?,
     turnDelayMs: Long,
     points: List<PathPoint>,
     onOpenLesson: (String) -> Unit,
-    onLockedTap: () -> Unit,
     lift: (Int) -> Float,
     ringFor: (Int) -> FogRing?,
 ) {
@@ -552,8 +550,6 @@ private fun PathSigns(
 
     lessons.forEachIndexed { index, lesson ->
         val point = points.getOrNull(index) ?: return@forEachIndexed
-        val state = states[lesson.id] ?: LessonState.Locked
-        val playable = LessonGating.isPlayable(state, unlockAllLessons)
         val sign = signsByLessonId[lesson.id] ?: LessonSign(blocks = emptyList(), review = false)
         // The geometry point is the tower's foot, so the sign is drawn fully above it
         // and the trail arrives at the fog ring under the blocks.
@@ -561,8 +557,7 @@ private fun PathSigns(
         PathSignNode(
             sign = sign,
             tag = lesson.nodeLabel,
-            state = state,
-            playable = playable,
+            state = states[lesson.id] ?: LessonState.Available,
             highlighted = lesson.id == highlightedLessonId,
             turning = index == turningIndex,
             turnDelayMs = turnDelayMs,
@@ -581,9 +576,7 @@ private fun PathSigns(
                     scaleY = 1f + 0.06f * l
                     transformOrigin = TransformOrigin(0.5f, 1f)
                 },
-            onClick = {
-                if (playable) onOpenLesson(lesson.id) else onLockedTap()
-            },
+            onClick = { onOpenLesson(lesson.id) },
         )
     }
 }

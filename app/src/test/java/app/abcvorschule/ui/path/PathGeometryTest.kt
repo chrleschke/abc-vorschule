@@ -127,14 +127,20 @@ class PathGeometryTest {
     }
 
     @Test
-    fun contentHeightIsLastNodePlusMargin() {
-        assertEquals(2 * margin, PathGeometry.contentHeight(1, spacing, margin), 0.01f)
+    fun contentHeightEndsBelowTheHouse() {
+        val goal = PathGeometry.goal(26, 1080f, spacing, margin)
+        assertEquals(goal.y + 56f, PathGeometry.contentHeight(26, spacing, margin, goalMargin = 56f), 0.01f)
         assertEquals(0f, PathGeometry.contentHeight(0, spacing, margin), 0.01f)
-        assertEquals(
-            points(26).last().y + margin,
-            PathGeometry.contentHeight(26, spacing, margin),
-            0.01f,
-        )
+    }
+
+    @Test
+    fun theHouseStandsClearOfTheLastSign() {
+        // In dp auf dem schmalsten Telefon: Nebelring unter dem letzten Schild (~25dp)
+        // und Hausgiebel dürfen sich nicht berühren, das Haus bleibt im Bild.
+        val last = PathGeometry.points(34, 360f).last()
+        val goal = PathGeometry.goal(34, 360f)
+        assertTrue(goal.y - PathGoal.WallDp - PathGoal.RoofDp > last.y + 25f)
+        assertTrue(goal.x - PathGoal.WidthDp / 2f > 0f && goal.x + PathGoal.WidthDp / 2f < 360f)
     }
 
     @Test

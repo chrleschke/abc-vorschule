@@ -169,10 +169,9 @@ val TreeTrunk = Color(0xFF0B1518)
 val DuskSun = Color(0xFFF7A864)
 
 /**
- * Last hold-over from the retired night palette — kept solely because it still
- * has live callers on the path signs: the dimmed letters of locked blocks
- * ([SignBlockLocked]) and the lock badge. (Until October 2026 it was the label
- * lettering on the wood boards, measured in the notes below.) Every sibling constant from that palette (NightInk, NightPanel,
+ * Last hold-over from the retired night palette, today the gloss on the hunt tiles
+ * (`SymbolHuntTrainer`). Until October 2026 it was the label lettering on the path's
+ * wood boards, measured in the notes below. Every sibling constant from that palette (NightInk, NightPanel,
  * NightElevated, NightDeep, NightHorizon, SoftMint, SoftCoral, SoftSky,
  * SoftGold, MutedText) has been removed as unreferenced.
  */
@@ -218,9 +217,6 @@ val SignBlockTones = listOf(
     SignBlockTone(Color(0xFFF0A889), Color(0xFFFBD3C1), Color(0xFFD7825F), Color(0xFFB0603F)), // Koralle
     SignBlockTone(Color(0xFFC9B2E6), Color(0xFFE6DAF5), Color(0xFFA287CB), Color(0xFF7F64A8)), // Flieder
 )
-
-/** Gesperrte Klötze: dunkles Holz. [SoftSand] bei 0.6 liegt darauf bei 4.97:1. */
-val SignBlockLocked = SignBlockTone(Color(0xFF3A2E23), Color(0xFF46382B), Color(0xFF2C221A), Color(0xFF241B14))
 
 /**
  * Leuchtschrift des Wort-Detektivs unter dem Sternenhimmel (seit Oktober 2026,

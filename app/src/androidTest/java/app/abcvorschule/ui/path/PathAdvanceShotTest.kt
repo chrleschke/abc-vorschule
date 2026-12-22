@@ -42,22 +42,19 @@ class PathAdvanceShotTest {
         // Mit „Zeig mir" durchgespielt: das Schild bleibt „angefangen", der Pfad zieht trotzdem weiter.
         val progress = LearnerProgress(
             taskStats = pack.tasksOf(first).associate { it.id to SkillStats(attempts = 1, resolves = 1) },
-            lastFinishedLessonId = first.id,
-        )
+        ).let { LessonGating.finish(pack, it, first.id) }
         rule.mainClock.autoAdvance = false
         rule.setContent {
             AbcTheme {
                 PathScreen(
                     lessons = pack.lessons,
                     states = LessonGating.states(pack, progress),
-                    unlockAllLessons = false,
                     signsByLessonId = pack.lessons.associate { it.id to LessonSigns.forLesson(pack, it) },
-                    highlightedLessonId = LessonGating.nextPlayable(pack, progress)?.id,
+                    highlightedLessonId = LessonGating.nextLesson(pack, progress)?.id,
                     advanceFromLessonId = first.id,
                     advanceFinished = true,
                     points = 12,
                     onOpenLesson = {},
-                    onLockedTap = {},
                     onAdvanceAnimated = {},
                     onParentGateUnlocked = {},
                     modifier = Modifier.fillMaxSize().testTag("shot"),
@@ -70,6 +67,34 @@ class PathAdvanceShotTest {
             t = at
             save("advance_%04d.png".format(at))
         }
+    }
+
+    /** Das Pfadende mit dem Haus, alles beendet: kein Pfeil, kein Ring, der ganze Weg warm. */
+    @Test
+    fun theFinishedPathEndsAtTheHouse() {
+        val pack = ContentRepository.fromContext(context).load()
+        val progress = pack.authoredLessons.fold(LearnerProgress()) { p, lesson -> LessonGating.finish(pack, p, lesson.id) }
+        rule.mainClock.autoAdvance = false
+        rule.setContent {
+            AbcTheme {
+                PathScreen(
+                    lessons = pack.lessons,
+                    states = LessonGating.states(pack, progress),
+                    signsByLessonId = pack.lessons.associate { it.id to LessonSigns.forLesson(pack, it) },
+                    highlightedLessonId = LessonGating.nextLesson(pack, progress)?.id,
+                    advanceFromLessonId = null,
+                    advanceFinished = false,
+                    points = 312,
+                    allFinished = true,
+                    onOpenLesson = {},
+                    onAdvanceAnimated = {},
+                    onParentGateUnlocked = {},
+                    modifier = Modifier.fillMaxSize().testTag("shot"),
+                )
+            }
+        }
+        rule.mainClock.advanceTimeBy(1000L)
+        save("goal.png")
     }
 
     private fun save(name: String) {

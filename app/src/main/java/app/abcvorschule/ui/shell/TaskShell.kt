@@ -105,7 +105,6 @@ fun TaskShell(
     onStopSpeak: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val haptics = LocalAbcHaptics.current
     // Der Erfolgs-Stern fliegt in den Punktestand (StarFlight); die Zahl dort springt
     // erst beim Einschlag. Bis dahin zeigt die Kopfzeile den alten Stand, obwohl der
     // Punkt schon verbucht ist — sonst wäre er da, bevor der Stern ankommt.
@@ -195,7 +194,6 @@ fun TaskShell(
                 PathScreen(
                     lessons = viewModel.pathLessons(),
                     states = viewModel.lessonStates(),
-                    unlockAllLessons = state.unlockAllLessons,
                     signsByLessonId = viewModel.lessonSigns(),
                     highlightedLessonId = viewModel.highlightedLessonId(),
                     advanceFromLessonId = state.pathAdvanceFromLessonId,
@@ -203,12 +201,6 @@ fun TaskShell(
                     points = state.points,
                     allFinished = viewModel.pathAllFinished(),
                     onOpenLesson = { viewModel.openLesson(it) },
-                    onLockedTap = {
-                        // A tap must never be a silent no-op, with or without TTS.
-                        haptics.nudge()
-                        playBlockedBlip()
-                        if (ttsAvailable) onSpeak(viewModel.lockedLessonCue())
-                    },
                     onAdvanceAnimated = viewModel::onPathAdvanceAnimated,
                     onParentGateUnlocked = viewModel::openDifficultySheet,
                     modifier = Modifier.fillMaxSize(),
@@ -238,9 +230,9 @@ fun TaskShell(
         if (state.showDifficultySheet) {
             ParentSheet(
                 currentMode = state.parentMode,
-                unlockAllLessons = state.unlockAllLessons,
+                finishedLessons = viewModel.finishedLessonCount(),
+                totalLessons = viewModel.pathLessons().size,
                 onSelectMode = viewModel::setParentMode,
-                onToggleUnlockAll = viewModel::setUnlockAllLessons,
                 onDismiss = viewModel::dismissDifficultySheet,
             )
         }

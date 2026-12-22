@@ -7,7 +7,7 @@ enum class LessonStatus {
     /** Fully authored: seven trainer types in non-decreasing rank, playable. */
     authored,
 
-    /** Declared in the Fibel order, content still to come. Shown locked on the path. */
+    /** Declared in the Fibel order, content still to come. Not shown on the path. */
     planned,
 }
 

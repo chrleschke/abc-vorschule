@@ -53,10 +53,7 @@ class SessionViewModel(
     private var progress: LearnerProgress = LearnerProgress()
 
     private val _ui = MutableStateFlow(
-        SessionUiState(
-            parentMode = progress.parentMode,
-            unlockAllLessons = progress.unlockAllLessons,
-        ),
+        SessionUiState(parentMode = progress.parentMode),
     )
     val ui: StateFlow<SessionUiState> = _ui.asStateFlow()
 
@@ -73,32 +70,10 @@ class SessionViewModel(
             lessonSignsByLessonId = pack.lessons.associate { it.id to LessonSigns.forLesson(pack, it) }
             progress = progressRepository.current()
             val snapshot = progress.unfinishedSession
-            val resumable = snapshot != null &&
-                snapshot.packId == pack.manifest.packId &&
-                pack.lessons.any { it.id == snapshot.lessonId } &&
-                LessonGating.isPlayable(
-                    LessonGating.stateOf(pack, progress, snapshot.lessonId),
-                    progress.unlockAllLessons,
-                )
-            if (resumable) {
-                openLesson(
-                    snapshot!!.lessonId,
-                    snapshot.trainerIndex,
-                    snapshot.roundIndex,
-                    expectedTrainerCount = snapshot.trainerCount,
-                )
+            if (snapshot != null && snapshot.packId == pack.manifest.packId) {
+                openLesson(snapshot.lessonId)
             } else {
-                // A stale snapshot (e.g. a content edit changed the lesson's taskIds
-                // without bumping packId) must not strand the app on the loading
-                // screen forever — clear it and fall through to the Path.
-                if (snapshot != null) progressRepository.saveSession(null)
-                _ui.value = SessionUiState(
-                    screen = AppScreen.Path,
-                    points = progress.points,
-                    parentMode = progress.parentMode,
-                    unlockAllLessons = progress.unlockAllLessons,
-                    ready = true,
-                )
+                showPath()
             }
         }.onFailure { error ->
             _ui.update {
@@ -107,17 +82,32 @@ class SessionViewModel(
         }
     }
 
+    /** Der Pfad als frischer Zustand: beim Start und wenn sich eine Lektion nicht öffnen lässt. */
+    private fun showPath() {
+        _ui.value = SessionUiState(
+            screen = AppScreen.Path,
+            points = progress.points,
+            parentMode = progress.parentMode,
+            ready = true,
+        )
+    }
+
     fun contentPack(): ContentPack? = if (this::pack.isInitialized) pack else null
 
-    fun pathLessons(): List<Lesson> = if (this::pack.isInitialized) pack.lessons else emptyList()
+    /** Nur autorierte Lektionen: eine geplante hat keinen Inhalt und bekäme ein totes Schild. */
+    fun pathLessons(): List<Lesson> = if (this::pack.isInitialized) pack.authoredLessons else emptyList()
 
     fun lessonStates(): Map<String, LessonState> =
         if (this::pack.isInitialized) LessonGating.states(pack, progress) else emptyMap()
 
     fun highlightedLessonId(): String? =
-        if (this::pack.isInitialized) LessonGating.nextPlayable(pack, progress)?.id else null
+        if (this::pack.isInitialized) LessonGating.nextLesson(pack, progress)?.id else null
 
-    /** Alles geschafft — der Pfad blendet Pfeil und Ring dann aus ([LessonGating.allFinished]). */
+    /** Beendete Lektionen für den Lernstand im Eltern-Menü. */
+    fun finishedLessonCount(): Int =
+        if (this::pack.isInitialized) LessonGating.finishedCount(pack, progress) else 0
+
+    /** Alles beendet — der Pfad blendet Pfeil und Ring dann aus ([LessonGating.allFinished]). */
     fun pathAllFinished(): Boolean =
         this::pack.isInitialized && LessonGating.allFinished(pack, progress)
 
@@ -130,9 +120,6 @@ class SessionViewModel(
      */
     fun lessonSigns(): Map<String, LessonSign> =
         if (this::pack.isInitialized) lessonSignsByLessonId else emptyMap()
-
-    /** Spoken cue for a locked/planned node — a tap must always produce feedback. */
-    fun lockedLessonCue(): String = "Das üben wir später."
 
     /**
      * The path has picked up [SessionUiState.pathAdvanceFromLessonId] and its marker
@@ -149,37 +136,29 @@ class SessionViewModel(
         }
     }
 
-    fun openLesson(
-        lessonId: String,
-        trainerIndex: Int = 0,
-        roundIndex: Int = 0,
-        expectedTrainerCount: Int? = null,
-    ) {
+    /**
+     * Öffnet eine Lektion dort, wo das Kind sie verlassen hat, sonst von vorn — vom Pfad
+     * aus genauso wie nach einem Neustart.
+     */
+    fun openLesson(lessonId: String) {
         viewModelScope.launch {
             runCatching {
                 progress = progressRepository.current()
-                val lesson = pack.lessons.firstOrNull { it.id == lessonId }
-                val playable = lesson != null &&
-                    LessonGating.isPlayable(
-                        LessonGating.stateOf(pack, progress, lessonId),
-                        progress.unlockAllLessons,
-                    )
-                if (lesson == null || !playable) {
-                    // Never leave the UI hanging on the loading screen: a lesson that
-                    // turned out not to be playable (e.g. a stale resume snapshot)
-                    // must fall back to the Path, not a silent no-op.
-                    progressRepository.saveSession(null)
-                    _ui.value = SessionUiState(
-                        screen = AppScreen.Path,
-                        points = progress.points,
-                        parentMode = progress.parentMode,
-                        unlockAllLessons = progress.unlockAllLessons,
-                        ready = true,
-                    )
+                val lesson = pack.authoredLessons.firstOrNull { it.id == lessonId }
+                if (lesson == null) {
+                    // Never leave the UI hanging on the loading screen: a resume snapshot
+                    // for a lesson the pack no longer has must fall back to the Path.
+                    showPath()
                     return@runCatching
                 }
+                val paused = LessonGating.pausedSession(pack, progress, lessonId)
                 val trainers = SessionTrainers.assemble(pack, lesson, ::schedule)
-                val step = SessionProgression.resumeSafe(expectedTrainerCount, trainers.size, trainerIndex, roundIndex)
+                val step = SessionProgression.resumeSafe(
+                    expectedCount = paused?.trainerCount,
+                    actualCount = trainers.size,
+                    trainerIndex = paused?.trainerIndex ?: 0,
+                    roundIndex = paused?.roundIndex ?: 0,
+                )
                 val counts = trainers.map { it.spec.rounds.size }
                 val safeRound = step.roundIndex.coerceIn(0, (counts.getOrElse(step.trainerIndex) { 1 } - 1).coerceAtLeast(0))
                 _ui.value = SessionUiState(
@@ -190,7 +169,6 @@ class SessionViewModel(
                     roundIndex = safeRound,
                     points = progress.points,
                     parentMode = progress.parentMode,
-                    unlockAllLessons = progress.unlockAllLessons,
                     ready = true,
                 )
                 persistSnapshot()
@@ -203,23 +181,13 @@ class SessionViewModel(
     }
 
     /**
-     * @param clearSnapshot Whether to discard the resume snapshot. An unfinished
-     * lesson resumes where the child left off, so a hardware-back exit keeps it;
-     * only a genuine finish (already cleared in [advance]) or an explicit
-     * [continueAfterSummary] ends the session for good.
+     * Zurück zum Pfad, aus der laufenden Übung (ohne End-Screen) wie vom End-Screen. Die
+     * Lesestelle steht da schon richtig: [persistSnapshot] schreibt sie bei jedem Schritt,
+     * [advance] löscht sie am Ende der Lektion.
      */
-    fun backToPath(clearSnapshot: Boolean) {
-        // Schon auf dem Pfad (Doppeltipp auf „Weiter" oder den Zurück-Pfeil): nichts tun.
-        if (_ui.value.screen == AppScreen.Path) return
-        viewModelScope.launch {
-            _ui.update { it.returnedToPath(points = progress.points) }
-            // Nach dem Screenwechsel, nicht davor: advance() hat den Snapshot beim
-            // Abschluss schon gelöscht, das hier ist nur noch ein Sicherheitsnetz —
-            // und auf einen DataStore-Schreibvorgang (50–200 ms) soll der Tipp auf
-            // „Weiter" nicht warten.
-            if (clearSnapshot) progressRepository.saveSession(null)
-        }
-    }
+    fun exitLesson() = _ui.update { it.returnedToPath(points = progress.points) }
+
+    fun continueAfterSummary() = exitLesson()
 
     private fun schedule(spec: TaskSpec): ScheduledTrainer {
         val atomIds = spec.rounds.flatMap { round ->
@@ -403,37 +371,13 @@ class SessionViewModel(
         }
     }
 
-    fun setUnlockAllLessons(enabled: Boolean) {
-        viewModelScope.launch {
-            progress = progressRepository.setUnlockAllLessons(enabled)
-            _ui.update { it.copy(unlockAllLessons = progress.unlockAllLessons) }
-        }
-    }
-
-    /**
-     * Exits a lesson in progress directly, without showing the end screen — used by
-     * both the close button and the back handler so the two behave identically.
-     */
-    fun exitLesson() = backToPath(clearSnapshot = false)
-
     /** @return true when the Activity should finish. */
     fun onBackPressed(): Boolean = when (_ui.value.screen) {
         AppScreen.Path -> true
-        AppScreen.Practice -> {
+        AppScreen.Practice, AppScreen.RewardSummary -> {
             exitLesson()
             false
         }
-        AppScreen.RewardSummary -> {
-            // Der Summary ist nur über den echten Abschluss erreichbar, und advance()
-            // hat den Snapshot dort bereits gelöscht — clearSnapshot=false ist also
-            // ein No-Op-Schutz, kein zweiter Abbruchpfad.
-            backToPath(clearSnapshot = false)
-            false
-        }
-    }
-
-    fun continueAfterSummary() {
-        backToPath(clearSnapshot = true)
     }
 
     fun submitRoundResult(correct: Boolean, resolved: Boolean, atomIds: List<String>) {
@@ -593,12 +537,12 @@ class SessionViewModel(
         if (step == null) {
             val finaleId = state.lessonId?.let { pack.finaleIdOf(it) }
             // Zustandswechsel VOR dem Speichern und im Update noch einmal geprüft:
-            // `saveSession` suspendiert, und in genau diesem Fenster ist die Übung
+            // Das Speichern suspendiert, und in genau diesem Fenster ist die Übung
             // wieder bedienbar (`successPhase` steht bereits auf Idle, der
             // Schließen-Pfeil hat ohnehin keinen Guard). Wer dort die Lektion
             // verlässt, bekam den Pfad hin und den RewardSummary gleich wieder
             // darüber gelegt; wer stattdessen zurückblätterte, schrieb hinter dem
-            // `saveSession(null)` einen neuen Snapshot — eine Leiche, in die der
+            // `LessonGating.finish` einen neuen Snapshot — eine Leiche, in die der
             // nächste App-Start zurücksprang.
             var entered = false
             _ui.update {
@@ -617,10 +561,10 @@ class SessionViewModel(
                 }
             }
             if (entered) {
-                // Ein Schreibvorgang für beides: ohne Snapshot und mit der beendeten
+                // Ein Schreibvorgang für beides: ohne Lesestelle und mit der beendeten
                 // Lektion als Ausgangspunkt für das nächste Ziel auf dem Pfad.
-                progress = progressRepository.update {
-                    it.copy(unfinishedSession = null, lastFinishedLessonId = state.lessonId)
+                state.lessonId?.let { id ->
+                    progress = progressRepository.update { LessonGating.finish(pack, it, id) }
                 }
             }
             return
@@ -647,19 +591,18 @@ class SessionViewModel(
         // gehört hierher und nicht an die Aufrufer: `persistNavigation` läuft
         // nebenläufig, und der Zustand kann zwischen Auslösen und Schreiben auf
         // den RewardSummary gewechselt sein — dann schriebe der Chevron-Tipp
-        // hinter dem `saveSession(null)` von advance() einen Snapshot für eine
+        // hinter dem `LessonGating.finish` von advance() einen Snapshot für eine
         // bereits beendete Lektion zurück, in die der nächste Start zurücksprang.
         if (state.screen != AppScreen.Practice) return
         val lessonId = state.lessonId ?: return
-        progressRepository.saveSession(
-            SessionSnapshot(
-                lessonId = lessonId,
-                trainerIndex = state.trainerIndex,
-                roundIndex = state.roundIndex,
-                packId = pack.manifest.packId,
-                trainerCount = state.trainers.size,
-            ),
+        val session = SessionSnapshot(
+            lessonId = lessonId,
+            trainerIndex = state.trainerIndex,
+            roundIndex = state.roundIndex,
+            packId = pack.manifest.packId,
+            trainerCount = state.trainers.size,
         )
+        progress = progressRepository.update { LessonGating.pause(pack, it, session) }
     }
 
     fun scaffoldFor(atomId: String): ScaffoldLevel =

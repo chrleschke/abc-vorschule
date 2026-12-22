@@ -1,36 +1,12 @@
 package app.abcvorschule.progress
 
-import androidx.datastore.core.DataStore
-import androidx.datastore.preferences.core.Preferences
-import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.preferencesOf
 import androidx.datastore.preferences.core.stringPreferencesKey
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-
-/**
- * Minimal in-memory [DataStore] so [ProgressRepository] can be exercised without
- * Android's real Preferences DataStore (which needs an instrumented environment).
- */
-private class FakePreferencesDataStore(
-    initial: Preferences = emptyPreferences(),
-) : DataStore<Preferences> {
-    private val state = MutableStateFlow(initial)
-    override val data: Flow<Preferences> = state.asStateFlow()
-
-    override suspend fun updateData(transform: suspend (Preferences) -> Preferences): Preferences {
-        val updated = transform(state.value)
-        state.value = updated
-        return updated
-    }
-}
 
 class ProgressRepositoryTest {
 
@@ -62,6 +38,8 @@ class ProgressRepositoryTest {
                     "task_1" to SkillStats(attempts = 6, correct = 6),
                 ),
                 unfinishedSession = snapshot,
+                pausedSessions = mapOf("lesson_2" to snapshot),
+                finishedLessonIds = setOf("lesson_1"),
             )
         }
 
@@ -78,6 +56,8 @@ class ProgressRepositoryTest {
         )
         assertEquals(SkillStats(attempts = 6, correct = 6), loaded.taskStats["task_1"])
         assertEquals(snapshot, loaded.unfinishedSession)
+        assertEquals(mapOf("lesson_2" to snapshot), loaded.pausedSessions)
+        assertEquals(setOf("lesson_1"), loaded.finishedLessonIds)
     }
 
     @Test
@@ -115,42 +95,27 @@ class ProgressRepositoryTest {
     }
 
     @Test
-    fun setUnlockAllLessonsPersistsWithoutTouchingParentMode() = runTest {
-        val repository = ProgressRepository(FakePreferencesDataStore())
-        repository.setParentMode(ParentMode.Advanced)
-
-        repository.setUnlockAllLessons(true)
-
-        val loaded = repository.current()
-        assertTrue(loaded.unlockAllLessons)
-        assertEquals(ParentMode.Advanced, loaded.parentMode)
-    }
-
-    @Test
-    fun payloadWrittenBeforeTheFlagExistedDecodesToLockedOrder() = runTest {
-        // Progress stored by an older build carries no unlockAllLessons key; the
-        // parent switch must come up off, never silently opening the whole path.
+    fun aSaveFromBeforeTheLocksWereRemovedLoadsWithoutLoss() = runTest {
+        // Echte Form eines Spielstands bis Version 1.2.1, samt der Eltern-Option
+        // „Reihenfolge frei wählbar", die es nicht mehr gibt.
         val payload = """
-            {"parentMode":"Auto","points":3,"atomStats":{},"mathStats":{},
-             "taskStats":{},"unfinishedSession":null}
+            {"parentMode":"Advanced","unlockAllLessons":true,"points":31,
+             "atomStats":{"letter-m":{"attempts":4,"correct":3}},"mathStats":{},
+             "taskStats":{"l01-trace-m":{"attempts":1,"correct":1}},
+             "unfinishedSession":{"lessonId":"l05","trainerIndex":4,"roundIndex":1,
+              "pointsEarned":0,"packId":"fibel-v4","trainerCount":9},
+             "lastFinishedLessonId":"l04"}
         """.trimIndent()
         val repository = ProgressRepository(FakePreferencesDataStore(preferencesOf(rawKey to payload)))
 
         val loaded = repository.current()
-        assertFalse(loaded.unlockAllLessons)
-        assertEquals(3, loaded.points)
-    }
-
-    @Test
-    fun saveSessionPersistsAndClears() = runTest {
-        val repository = ProgressRepository(FakePreferencesDataStore())
-        val snapshot = SessionSnapshot(lessonId = "lesson_1", packId = "pack_v1")
-
-        repository.saveSession(snapshot)
-        assertEquals(snapshot, repository.current().unfinishedSession)
-
-        repository.saveSession(null)
-        assertNull(repository.current().unfinishedSession)
+        assertEquals(ParentMode.Advanced, loaded.parentMode)
+        assertEquals(31, loaded.points)
+        assertEquals(SkillStats(attempts = 4, correct = 3), loaded.atomStats["letter-m"])
+        assertEquals(1, loaded.taskStats["l01-trace-m"]?.correct)
+        assertEquals("l05", loaded.unfinishedSession?.lessonId)
+        assertEquals("l04", loaded.lastFinishedLessonId)
+        assertNull(loaded.finishedLessonIds)
     }
 
     @Test

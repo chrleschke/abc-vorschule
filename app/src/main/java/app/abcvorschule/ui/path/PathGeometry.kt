@@ -45,7 +45,7 @@ object PathGeometry {
     const val DefaultSpacing = 168f
 
     /**
-     * Vertical margin: the gap before the first node and after the last one.
+     * Vertical margin: the gap before the first node.
      * Also fed to [yOffsets]/[contentHeight], so it can't be shrunk to widen the
      * swing — it has a floor of its own or the top of the scroll content clips the
      * first sign. See [DefaultHorizontalMargin] for the horizontal inset, which has
@@ -54,8 +54,8 @@ object PathGeometry {
      * The floor is the tallest sign (`PathSignDimens.MaxHeight`, two rows of
      * blocks: 107dp) plus the room its badges need above it
      * (`PathSignDimens.Headroom`, 14dp) = 121dp; hence 124. The fog ring lies at
-     * the foot of the sign and needs no headroom; below the last node it reaches
-     * some 25dp, well inside the same margin. Asserted in PathGeometryTest. (196
+     * the foot of the sign and needs no headroom; below the last node the trail runs
+     * on to the house ([contentHeight]). Asserted in PathGeometryTest. (196
      * with plank, post and the "you are here" pin above the sign; 168 while every
      * sign was a 116dp board.)
      *
@@ -122,9 +122,23 @@ object PathGeometry {
         }
     }
 
+    /**
+     * Wo das Haus am Ende steht ([PathGoal]): auf dem Platz des nächsten Schilds, damit
+     * der Weg im selben Schwung weiterläuft.
+     */
+    fun goal(
+        count: Int,
+        width: Float,
+        spacing: Float = DefaultSpacing,
+        margin: Float = DefaultMargin,
+        horizontalMargin: Float = DefaultHorizontalMargin,
+    ): PathPoint = points(count + 1, width, spacing, margin, horizontalMargin).last()
+
+    /** Bis unter das Haus: [goalMargin] ist der Platz unter seiner Türschwelle. */
     fun contentHeight(
         count: Int,
         spacing: Float = DefaultSpacing,
         margin: Float = DefaultMargin,
-    ): Float = if (count <= 0) 0f else yOffsets(count, spacing, margin).last() + margin
+        goalMargin: Float = PathGoal.BottomDp,
+    ): Float = if (count <= 0) 0f else yOffsets(count + 1, spacing, margin).last() + goalMargin
 }

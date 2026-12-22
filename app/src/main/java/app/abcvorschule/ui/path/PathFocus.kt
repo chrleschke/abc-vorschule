@@ -1,7 +1,6 @@
 package app.abcvorschule.ui.path
 
 import app.abcvorschule.content.Lesson
-import app.abcvorschule.progress.LessonState
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -47,25 +46,15 @@ internal object PathFocus {
 
     /**
      * The node the marker stands on: the highlighted lesson
-     * ([app.abcvorschule.progress.LessonGating.nextPlayable]) when there is one,
-     * otherwise the furthest lesson actually reached.
+     * ([app.abcvorschule.progress.LessonGating.nextLesson]), or -1 on an empty path.
      *
-     * The same index doubles as the trail's warm/cold boundary, which is why it is
-     * not [walkedUpToIndex] itself: mastering a lesson moves the highlight to the
-     * next sign, and the trail lights up along with it. That stretch — the dots
-     * between the finished sign and the next one — is exactly "where you came from
-     * and what's next".
-     *
-     * Under free order this also means the trail follows the Fibel order rather than
-     * an out-of-order detour: a lesson finished far ahead shows its own progress on
-     * its own sign (warm board, star) without claiming the child walked the whole
-     * way there.
+     * The same index doubles as the trail's warm/cold boundary: finishing a lesson
+     * moves the highlight to the next sign, and the trail lights up along with it.
+     * That stretch — the dots between the finished sign and the next one — is exactly
+     * "where you came from and what's next".
      */
-    fun headIndex(
-        lessons: List<Lesson>,
-        states: Map<String, LessonState>,
-        highlightedLessonId: String?,
-    ): Int = indexOf(lessons, highlightedLessonId) ?: walkedUpToIndex(lessons, states)
+    fun headIndex(lessons: List<Lesson>, highlightedLessonId: String?): Int =
+        indexOf(lessons, highlightedLessonId) ?: -1
 
     fun indexOf(lessons: List<Lesson>, lessonId: String?): Int? =
         lessonId?.let { id -> lessons.indexOfFirst { it.id == id }.takeIf { it >= 0 } }
@@ -75,8 +64,8 @@ internal object PathFocus {
      *
      * Normally the sign the child just came back from ([fromIndex]), so the hop to
      * [headIndex] reads as "I finished this one, that one is next". A from-lesson
-     * *ahead* of the head — a free-order detour the parent unlocked — must not play
-     * that hop: on the first frame the trail would be warm all the way out to the
+     * *ahead* of the head — one the child picked further along and left again — must
+     * not play that hop: on the first frame the trail would be warm all the way out to the
      * far sign, and the marker would then visibly walk BACKWARDS along it, which
      * reads as progress being taken away (§2: no punishment language, visual or
      * otherwise). The marker starts directly on the head instead; the detour lesson
@@ -152,6 +141,11 @@ internal object PathFocus {
      * the sign's middle: the sign stands above its node, and its middle would hand a
      * resting head's turn to the sign below it.
      *
+     * While the path rests where [scrollTarget] parked the head, the head turns even if
+     * another node lies closer to the line: at both ends of the path the scroll clamps,
+     * and the first sign can never reach the line. Without this the second sign would
+     * turn on a fresh install, right below the one the arrow points at.
+     *
      * Null when no eligible node is inside the viewport — nothing turns off screen.
      *
      * @param nodeYs Node positions in scroll-content coordinates.
@@ -161,8 +155,16 @@ internal object PathFocus {
         eligible: List<Boolean>,
         scroll: Int,
         viewportHeight: Int,
+        maxScroll: Int,
+        headIndex: Int,
     ): Int? {
         if (viewportHeight <= 0) return null
+        val headY = nodeYs.getOrNull(headIndex)
+        if (headY != null && eligible.getOrElse(headIndex) { false } &&
+            scroll == scrollTarget(headY, viewportHeight, maxScroll)
+        ) {
+            return headIndex
+        }
         val anchor = scroll + viewportHeight * ViewportAnchor
         return nodeYs.indices
             .filter { eligible.getOrElse(it) { false } && nodeYs[it] in scroll.toFloat()..(scroll + viewportHeight).toFloat() }
