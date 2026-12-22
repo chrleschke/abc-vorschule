@@ -69,6 +69,34 @@ class PathAdvanceShotTest {
         }
     }
 
+    /** Das Pfadende mit dem Haus, alles beendet: kein Pfeil, kein Ring, der ganze Weg warm. */
+    @Test
+    fun theFinishedPathEndsAtTheHouse() {
+        val pack = ContentRepository.fromContext(context).load()
+        val progress = pack.authoredLessons.fold(LearnerProgress()) { p, lesson -> LessonGating.finish(pack, p, lesson.id) }
+        rule.mainClock.autoAdvance = false
+        rule.setContent {
+            AbcTheme {
+                PathScreen(
+                    lessons = pack.lessons,
+                    states = LessonGating.states(pack, progress),
+                    signsByLessonId = pack.lessons.associate { it.id to LessonSigns.forLesson(pack, it) },
+                    highlightedLessonId = LessonGating.nextLesson(pack, progress)?.id,
+                    advanceFromLessonId = null,
+                    advanceFinished = false,
+                    points = 312,
+                    allFinished = true,
+                    onOpenLesson = {},
+                    onAdvanceAnimated = {},
+                    onParentGateUnlocked = {},
+                    modifier = Modifier.fillMaxSize().testTag("shot"),
+                )
+            }
+        }
+        rule.mainClock.advanceTimeBy(1000L)
+        save("goal.png")
+    }
+
     private fun save(name: String) {
         val bitmap = rule.onNodeWithTag("shot").captureToImage().asAndroidBitmap()
         File(dir, name).outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }

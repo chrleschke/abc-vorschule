@@ -379,6 +379,9 @@ Der Bildwortschatz ist der Teil des Contents, der am schnellsten altert. Zwei Re
   aktuellen Schilds und steht bei „Bewegung reduzieren" still. Der Nebelring bleibt dabei
   immer unter dem aktuellen Schild, auch wenn ein anderes im Fokus dreht. Der bereits zurückgelegte Teil des Weges ist wärmer
   gezeichnet als der Rest.
+- **Am Ende des Pfads steht ein kleines Haus mit Licht in den Fenstern** (`PathGoal`, im Code
+  gezeichnet): der Weg führt hinter der letzten Lektion bis vor die Tür. Reine Landschaft — ohne
+  Bewegung, nicht antippbar. Das letzte Wegstück wird warm, wenn alle Lektionen beendet sind.
 - **Nichts ist gesperrt** (Nutzerentscheidung, Dezember 2026): jede autorierte Lektion ist immer
   antippbar und sieht auch so aus. Bis dahin öffnete eine Lektion erst nach der vorigen, mit
   Schloss, dunklen Klötzen, Ansage „Das üben wir später.“ und einer Eltern-Option zum Aufheben.

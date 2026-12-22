@@ -163,6 +163,7 @@ fun PathScreen(
         val contentTopPx = with(density) { contentTop.toPx() }
         val spacingPx = with(density) { PathGeometry.DefaultSpacing.dp.toPx() }
         val marginPx = with(density) { PathGeometry.DefaultMargin.dp.toPx() }
+        val goalMarginPx = with(density) { PathGoal.BottomDp.dp.toPx() }
         val horizontalMarginPx = with(density) { PathGeometry.DefaultHorizontalMargin.dp.toPx() }
         val dotSpacingPx = with(density) { PathTrail.DefaultDotSpacing.dp.toPx() }
         val dotRadiusPx = with(density) { PathTrail.DefaultDotRadius.dp.toPx() }
@@ -180,7 +181,7 @@ fun PathScreen(
                         .fillMaxWidth()
                         .height(
                             with(density) {
-                                PathGeometry.contentHeight(lessons.size, spacingPx, marginPx).toDp()
+                                PathGeometry.contentHeight(lessons.size, spacingPx, marginPx, goalMarginPx).toDp()
                             },
                         ),
                 ) {
@@ -192,6 +193,10 @@ fun PathScreen(
                     // state change elsewhere on screen) would be pointless churn.
                     val nodePoints = remember(lessons.size, widthPx, spacingPx, marginPx, horizontalMarginPx) {
                         PathGeometry.points(lessons.size, widthPx, spacingPx, marginPx, horizontalMarginPx)
+                    }
+                    // Eine Station weiter als das letzte Schild: das Haus am Ende (PathGoal).
+                    val goal = remember(lessons.size, widthPx, spacingPx, marginPx, horizontalMarginPx) {
+                        PathGeometry.goal(lessons.size, widthPx, spacingPx, marginPx, horizontalMarginPx)
                     }
                     // PathTrail.dots() maps each dot onto the node chain by dividing
                     // its polyline sample index by samplesPerSegment, which is only
@@ -207,6 +212,7 @@ fun PathScreen(
                     // rebuilding a spline of several hundred points.
                     val dots = remember(
                         nodePoints,
+                        goal,
                         lessons.size,
                         widthPx,
                         spacingPx,
@@ -214,7 +220,7 @@ fun PathScreen(
                         horizontalMarginPx,
                     ) {
                         PathTrail.dots(
-                            polyline = PathTrail.polyline(nodePoints),
+                            polyline = PathTrail.polyline(nodePoints + goal),
                             spacing = dotSpacingPx,
                             radius = dotRadiusPx,
                         )
@@ -304,7 +310,8 @@ fun PathScreen(
                     Canvas(Modifier.fillMaxSize()) {
                         // Read inside the draw lambda, so a hop frame repaints the
                         // dots without recomposing the path.
-                        val head = markerIndex.value
+                        // Das letzte Stück zum Haus wird erst warm, wenn alles beendet ist.
+                        val head = if (allFinished) lessons.size.toFloat() else markerIndex.value
                         dots.forEach { dot ->
                             drawCircle(
                                 color = if (dot.nodeProgress <= head) {
@@ -318,6 +325,7 @@ fun PathScreen(
                                 center = Offset(dot.x, dot.y),
                             )
                         }
+                        drawPathGoal(Offset(goal.x, goal.y))
                     }
 
                     val canTurn = remember(lessons, signsByLessonId) {
