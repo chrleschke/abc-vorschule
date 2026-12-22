@@ -53,8 +53,8 @@ android {
         // monoton); versionName ist der sichtbare Text im Store und in den
         // App-Infos. Play App Signing verwaltet den App-Signaturschlüssel, lokal
         // wird nur mit dem Upload-Schlüssel signiert (siehe signingConfigs unten).
-        versionCode = 8
-        versionName = "1.3.0"
+        versionCode = 9
+        versionName = "1.3.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 

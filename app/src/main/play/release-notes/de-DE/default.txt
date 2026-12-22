@@ -1,5 +1,5 @@
-• Neue Startseite: große Bildkarten zum Wischen, dazu eine Anlauttabelle von A bis Z
+• Neues App-Symbol und Startbild: eine Himmelslaterne mit S wie Silbo
+Neu in 1.3.0:
+• Startseite mit großen Bildkarten zum Wischen und Anlauttabelle von A bis Z
 • Alle Lektionen sind von Anfang an offen, angefangene gehen an ihrer Stelle weiter
 • Buchstaben und Wörter lassen sich schon während der Ansage ziehen
-• Bilder und lange Wörter passen jetzt auch auf kleine Handys
-• Korrigierte Wörter, Bilder und Rechenaufgaben
